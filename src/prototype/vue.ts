@@ -177,6 +177,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       }, 60)
     }
   }
+  // Les miniatures utilisent le même renderer : seule la scène complète compte.
+  let signalerAffichage: (() => void) | undefined
+  const premierAffichage = new Promise<void>((resolve) => { signalerAffichage = resolve })
   function afficher(temps: number) {
     if (renduMiniature) {
       renderer.setSize(width, height, false)
@@ -226,6 +229,10 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       el.style.top = `${y}px`
     }
     suivreMenu?.(projeter)
+    if (signalerAffichage && width && height) {
+      signalerAffichage()
+      signalerAffichage = undefined
+    }
   }
   function dessiner() {
     if (frame) return
@@ -388,6 +395,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     dessiner()
   }
   return {
+    premierAffichage,
     // Garder aussi la fonction de parcours : elle contient le sens et la position exacte du train.
     suspendre() {
       const avant = {

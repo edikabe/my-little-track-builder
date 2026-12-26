@@ -10,8 +10,55 @@
     />
     <meta name="author" content="Edikabe" />
     <title>My Little Track Builder · Mon circuit</title>
+    <!-- Le plateau doit garder ses dimensions même avant l’arrivée du CSS de Vite. -->
+    <style>
+      #splash:not(.ready) ~ * { visibility: hidden }
+      #splash {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-content: center;
+        justify-items: center; overflow: hidden; text-align: center; color: #20445a;
+        background: radial-gradient(ellipse 75% 30% at 82% 111%, #91cb85 99%, transparent 100%),
+          radial-gradient(ellipse 76% 34% at 18% 110%, #b9da87 99%, transparent 100%),
+          linear-gradient(#c4eef4, #fff8df 80%);
+        font: 700 16px/1.35 ui-rounded, system-ui, sans-serif;
+        transition: opacity .22s, visibility 0s .22s;
+      }
+      #splash.ready { opacity: 0; visibility: hidden; pointer-events: none }
+      #splash b { font-size: clamp(24px, 6vw, 36px); letter-spacing: -.04em; margin: 18px 0 6px }
+      #splash small { color: #36576a; font: inherit; font-size: 15px }
+      #splash a { color: inherit; margin-top: 8px }
+      #splash img { width: min(112px, 25vh); height: auto; transform-origin: bottom }
+      #splash .track {
+        width: 204px; height: 12px; border-top: 4px solid #37576a;
+        background: repeating-linear-gradient(90deg, #ba7548 0 10px, transparent 10px 24px);
+        mask-image: linear-gradient(90deg, transparent, black 20% 80%, transparent);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #splash:not(.ready) img { animation: tchou .38s ease-in-out infinite alternate }
+        #splash:not(.ready) .track { animation: rails .45s linear infinite }
+      }
+      @media (prefers-reduced-motion: reduce) { #splash { transition: none } }
+      @keyframes tchou { to { transform: translateY(-2px) rotate(-1deg) } }
+      @keyframes rails { to { background-position: -24px 0 } }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status">
+      <img src="/locomotive.svg" width="112" height="102" alt="" />
+      <div class="track"></div>
+      <b>My Little Track Builder</b>
+      <small>On prépare le circuit…</small>
+      <a href="" hidden>Réessayer</a>
+      <noscript>Active JavaScript pour ouvrir le plateau.</noscript>
+    </div>
+    <script>
+      // Rester utilisable même si le module ne se charge pas ou si WebGL échoue.
+      setTimeout(() => {
+        const splash = document.getElementById('splash')
+        if (splash.classList.contains('ready')) return
+        splash.querySelector('small').textContent = 'Le plateau tarde à démarrer.'
+        splash.querySelector('a').hidden = false
+      }, 12000)
+    </script>
     <header>
       <h1>
         <img src="/locomotive.svg" alt="" /><span>My Little <strong>Track Builder</strong></span>

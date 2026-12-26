@@ -697,3 +697,6 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('variant')) 
 }
 actualiser()
 vue.taille()
+vue.premierAffichage.then(() => {
+  requestAnimationFrame(() => el('splash').classList.add('ready'))
+})
