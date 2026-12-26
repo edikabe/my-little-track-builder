@@ -106,6 +106,7 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 - [x] **Pont monobloc.** Une seule pièce de 400 mm sur l’axe, avec une arche pour laisser passer une voie droite perpendiculaire.
 - [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.
 - [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
+- [ ] **Aiguillages mécaniques à levier.** Concevoir des aiguillages imprimables qu’on peut actionner à la main. Le levier déplace une languette qui guide les roues et reste en position jusqu’au prochain changement. Reproduire ce mouvement dans l’éditeur avec **Dévier**. Conserver l’entraxe de 25 mm et tester le passage des trains BRIO dans les deux sens.
 
 ## Direction artistique et commandes
 
