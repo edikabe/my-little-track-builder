@@ -4,6 +4,7 @@ import '@fontsource-variable/nunito'
 import './style.css'
 import {
   ArrowLeftRight,
+  Construction,
   Flashlight,
   Megaphone,
   Blocks,
@@ -61,6 +62,7 @@ import {
   type Piece,
   type Rail,
 } from './reseau'
+import { acceptePassage } from './passage'
 import { obstacle, sommets } from './rails'
 import { chercherArrivees, relier, type Resultat } from './relier'
 import { boiteDeSession } from './boite'
@@ -82,6 +84,7 @@ const icone = (node: Parameters<typeof createElement>[0]) =>
 createIcons({
   icons: {
     ArrowLeftRight,
+    Construction,
     Flashlight,
     Megaphone,
     Blocks,
@@ -529,6 +532,20 @@ function commandes() {
         'soft devier',
       )
     }
+    if (acceptePassage(rail.piece)) {
+      const suivant: Rail = { ...rail, passage: rail.passage ? undefined : true }
+      const autres = rails.filter((r) => r !== rail)
+      const erreur = suivant.passage && obstacle(suivant, autres, connexions(autres))
+      const passage = action(rail.passage ? 'Ôter route' : 'Passage', Construction, () => {
+        memoriser(rails.map((r) => r === rail ? suivant : r))
+      }, 'soft passage')
+      passage.title = rail.passage ? 'Enlever le passage à niveau' : 'Ajouter un passage à niveau'
+      passage.setAttribute('aria-label', passage.title)
+      if (erreur) {
+        passage.disabled = true
+        indication(erreur, true)
+      }
+    }
     action('Retirer', Trash2, () => memoriser(rails.filter((r) => r !== actif.rail)), 'remove')
     action('Départ ici', TrainFront, () => jouer(actif.rail), 'accept')
     action('Annuler', X, annuler, 'cancel')
@@ -650,7 +667,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
   b.onclick = () => {
     dialogue.close()
     const ex = b.dataset.example
-    memoriser(ex === 'vide' ? [] : exemple(ex === 'huit' || ex === 'boucle' || ex === 'pont' ? ex : 'lac'))
+    const modele = ex === 'huit' || ex === 'boucle' || ex === 'pont' || ex === 'village' ? ex : 'lac'
+    memoriser(ex === 'vide' ? [] : exemple(modele))
     vue.cadrer()
   }
 document.addEventListener('keydown', (e) => {

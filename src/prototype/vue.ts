@@ -5,6 +5,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { modele, sommets, traitsDeJonction } from './rails'
 import { connexions, profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
+import { installerPassage } from './passage-3d'
 import { paysage } from './paysage'
 import { eclairerVoiture, rames, type Rame } from './rames'
 import { parcours } from './train'
@@ -66,6 +67,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const decor = paysage(scene)
+  const passages: ReturnType<typeof installerPassage>[] = []
   let railsEnApercu: Rail[] = []
   let replacerDecor = true
   const posees = new THREE.Group(),
@@ -196,6 +198,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     const poses = trainVisible ? trajet?.((dt * rame.vitesse * facteurVitesse) / 1000, rame.reculs) : undefined
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
+    for (const passage of passages) passage(dt / 1000, trainVisible ? trajet : undefined, reduireMouvements.matches)
     const recule = trajet?.recule() ?? false
     if (recule !== enRecul) {
       enRecul = recule
@@ -376,18 +379,22 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     souris.set(((e.clientX - rect.left) * 2) / width - 1, 1 - ((e.clientY - rect.top) * 2) / height)
     rayon.setFromCamera(souris, camera)
     const hit = rayon.intersectObjects(posees.children, true)[0]
-    const rail = hit?.object.parent?.userData.rail as Rail | undefined
+    let objet: THREE.Object3D | undefined = hit?.object
+    while (objet && !objet.userData.rail) objet = objet.parent ?? undefined
+    const rail = objet?.userData.rail as Rail | undefined
     if (rail) return { rail, point: { x: hit.point.x, y: -hit.point.z } }
   }
   function circuit(liste: Rail[], reseau: Reseau, selection?: Rail, depart?: Rail) {
     rails = liste
     posees.clear()
+    passages.length = 0
     joints(reseau)
     trainVisible = !selection && rails.length >= 3
     for (const rail of rails) {
       const modeleRail = modele(rail)
       modeleRail.userData.rail = rail
       if (rail === selection) teinter(modeleRail, 2)
+      if (rail.passage) passages.push(installerPassage(rail, modeleRail))
       posees.add(modeleRail)
     }
     trajet = rails.length ? parcours(depart ?? rails[0], reseau, !!depart) : undefined

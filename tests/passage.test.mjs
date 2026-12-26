@@ -65,3 +65,21 @@ test('la route réserve ses deux abords contre les rails et les décors', () => 
     assert.notDeepEqual(repartir([arbre], [route]), [arbre])
   }
 })
+
+test('les feux précèdent les lisses, une pause les fige et les voitures repartent à la réouverture', () => {
+  const avancer = passageAutomatique()
+  avancer(0, Infinity, Infinity)
+  const alerte = avancer(0.05, 290, Infinity)
+  assert.ok(alerte.rouge && !alerte.fermeture)
+  for (let i = 0; i < 10; i++) avancer(0.05, 220, Infinity)
+  const pause = structuredClone(avancer(0, 220, Infinity))
+  assert.ok(pause.fermeture > 0 && pause.fermeture < 1)
+  assert.deepEqual(avancer(0, 220, Infinity), pause)
+  for (let i = 0; i < 15; i++) avancer(0.05, 0, 0)
+  const debut = avancer(0.05, Infinity, 10)
+  assert.ok(debut.rouge && debut.fermeture < 1)
+  assert.deepEqual(debut.voitures, [-55, -55])
+  for (let i = 0; i < 20; i++) avancer(0.05, Infinity, 250)
+  const fin = avancer(0.05, Infinity, 250)
+  assert.ok(!fin.rouge && fin.fermeture === 0 && fin.voitures.every((x) => x > 0))
+})
