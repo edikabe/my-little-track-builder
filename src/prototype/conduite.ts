@@ -1,3 +1,4 @@
+import { avertisseur } from './avertisseur'
 import type { Rame } from './rames'
 import type { atelier } from './vue'
 
@@ -62,35 +63,5 @@ export function poste(vue: ReturnType<typeof atelier>, rame: () => Rame) {
   return (visible: boolean) => {
     if (visible) nommer()
     document.getElementById('controls')!.hidden = !visible
-  }
-}
-
-// Un souffle aigu pour la vapeur, deux tons simultanés pour les électriques.
-// Aucun contexte audio avant le premier appui. Limiter les appuis rapprochés.
-function avertisseur() {
-  let audio: AudioContext | undefined
-  let fin = 0
-  return async ({ id, avertisseur }: Rame) => {
-    audio ??= new AudioContext()
-    if (audio.state !== 'running') await audio.resume()
-    const debut = audio.currentTime
-    if (debut < fin) return
-    const vapeur = id === 'vapeur'
-    fin = debut + (vapeur ? 0.72 : 0.43)
-    const volume = audio.createGain()
-    volume.connect(audio.destination)
-    volume.gain.setValueAtTime(0, debut)
-    volume.gain.linearRampToValueAtTime(vapeur ? 0.045 : 0.085, debut + 0.045)
-    volume.gain.setTargetAtTime(0, fin - 0.19, 0.035)
-    for (const hz of avertisseur) {
-      const ton = audio.createOscillator()
-      ton.type = vapeur ? 'sine' : 'triangle'
-      ton.frequency.setValueAtTime(hz * (vapeur ? 0.83 : 0.97), debut)
-      ton.frequency.linearRampToValueAtTime(hz, debut + (vapeur ? 0.13 : 0.04))
-      ton.frequency.linearRampToValueAtTime(hz * 0.94, fin)
-      ton.connect(volume)
-      ton.start(debut)
-      ton.stop(fin)
-    }
   }
 }

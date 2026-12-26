@@ -286,7 +286,7 @@ function porteConteneurs() {
 export const rames = [
   {
     id: 'tgv-m',
-    avertisseur: [380, 485],
+    avertisseur: [370, 466],
     nom: 'TGV M',
     detail: 'Grande vitesse · Deux niveaux',
     vitesse: 165,
@@ -306,7 +306,7 @@ export const rames = [
   },
   {
     id: 'voyageurs',
-    avertisseur: [315, 405],
+    avertisseur: [311, 392],
     nom: 'Le régional',
     detail: 'Train de voyageurs',
     vitesse: 110,
@@ -316,7 +316,7 @@ export const rames = [
   },
   {
     id: 'fret',
-    avertisseur: [225, 286],
+    avertisseur: [196, 247],
     nom: 'Le fret',
     detail: 'BB 27000 · Conteneurs',
     vitesse: 75,
