@@ -1,0 +1,25 @@
+# Historique de My Little Track Builder
+
+## 0.1.0 — 26 décembre 2026
+
+Première version numérotée du prototype. [Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/) dans un navigateur compatible WebGL 2, sans compte ni installation.
+
+**À essayer :** choisir **Circuits → Le petit pont**, sélectionner **Neige**, toucher la lune puis **Jouer**. Les phares suivent la pente du pont et le train repasse sous l’arche au même endroit.
+
+### Construire le circuit
+
+- La gamme comprend 9 familles et 42 références sur une grille invisible de 50 mm. Les joints entre les pièces restent visibles sans écarter les rails.
+- **Dévier** change la direction de chaque aiguillage, y compris les modèles en Y. **La grande boucle** et **Le petit pont** rejoignent les exemples du lac et du huit.
+- **Relier** cherche comment raccorder deux extrémités, indique les arrivées possibles et montre le tracé avant la pose. **Ma boîte** permet de limiter cette recherche aux rails disponibles. Une seule annulation retire toute la liaison.
+- Le cadrage reste stable pendant la construction. L’aide illustre les gestes tactiles et les commandes de la souris, dont les boutons de navigation peuvent être inversés. La poubelle demande confirmation avant de vider le plateau.
+
+### Faire rouler le train
+
+- **Mon train** propose quatre rames : le TGV M, la vapeur, le régional et le fret. Changer de rame conserve le circuit et le zoom.
+- Le soleil, le temps couvert, la pluie et la neige se combinent avec le jour ou la nuit. Les phares, les voitures voyageurs, les maisons, la gare et les lampadaires s’éclairent la nuit.
+- Deux vaches et un veau se promènent et broutent. Les éléments du décor se déplacent pour laisser passer les voies dès l’aperçu.
+- Le train conserve son sens de circulation lorsqu’il rejoint une boucle après un premier trajet différent.
+
+### À savoir
+
+Seules les préférences d’interface sont mémorisées dans le navigateur. Le circuit, le stock et les commandes simulées sont réinitialisés au rechargement. Les bons restent exportables en CSV. La compatibilité des rails imprimés avec les trains BRIO reste à vérifier sur du matériel réel.
