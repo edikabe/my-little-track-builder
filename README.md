@@ -24,7 +24,23 @@ mise run dev
 
 Ouvrir l’adresse locale indiquée par Vite. La tâche de développement installe automatiquement les dépendances npm à partir de `package-lock.json`. Les fichiers STL et le PDF locaux ne sont pas nécessaires.
 
-1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Ou, dès le premier **+**, choisir **Relier** et valider les deux pièces proposées. Appuyer sur **Jouer**.
+### Visite guidée
+
+Sur le lac de départ, toucher la petite locomotive **Visite guidée** en bas du plateau. On peut aussi lancer la visite à tout moment depuis **? → Aide**. Quatre défis permettent de poser un rail, de fermer la boucle avec **Relier**, de choisir et démarrer un train, puis d’allumer les phares et de faire tomber la neige.
+
+Suivre la main et toucher les boutons entourés de jaune. La baguette **Montre-moi** actionne le bouton indiqué. Pour les enfants qui ne lisent pas encore, le haut-parleur active la lecture des consignes en français si le navigateur propose la synthèse vocale. Le son est désactivé au départ.
+
+L’exercice se déroule sur un lac d’essai, sans utiliser le stock de **Ma boîte**. La croix ou **Échap** permet de quitter la visite en cours. À la fin, toucher **Mon circuit** pour retrouver son plateau, son cadrage, sa rame et son ambiance. Si le train roulait, il reprend son trajet.
+
+### Piloter le train
+
+En bas à gauche, à côté de **Mon train**, toucher **Démarrer** ou **Pause**. Sur le plateau, **Espace** fait la même chose. Quand un bouton a le focus, Espace active ce bouton. Le raccourci reste inactif pendant une construction, dans les menus et pendant la visite.
+
+Toucher **×1** pour passer à **×1,5**, puis **×0,5**, puis revenir à la vitesse normale. Chaque rame conserve sa vitesse de base. On peut régler l’allure avant le départ ou en roulant, sans repartir du début.
+
+### Construire et jouer librement
+
+1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Ou, dès le premier **+**, choisir **Relier** et valider les deux pièces proposées. Appuyer sur **Démarrer**.
 2. **Inventer un circuit.** Dans **Circuits**, choisir **Plateau vide**, puis toucher le **+** central pour ouvrir le catalogue. Choisir une pièce pour en voir l’aperçu. **Orienter** parcourt les assemblages possibles, y compris les deux faces des pièces réversibles. Un obstacle signalé en rouge empêche la pose. **Changer** rouvre le catalogue au même endroit et **Annuler** ferme le menu sans toucher au réseau.
 3. **Corriger.** Toucher un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, **Dévier** change la direction indiquée par la flèche verte. La poubelle demande confirmation avant de vider le plateau. Même après **Tout retirer**, un seul **Annuler** restaure le circuit entier.
 4. **Explorer.** Le **?** en haut à gauche illustre les commandes. Par défaut, glisser avec le bouton gauche pour déplacer le plateau et avec le droit pour tourner la vue en **3D**. La roue dentée **Réglages** permet d’inverser ces deux gestes sans changer le clic gauche de sélection. La molette règle le zoom. Sur écran tactile, glisser avec un doigt pour se déplacer, pincer pour zoomer ou glisser avec deux doigts pour tourner en 3D. En vue **Dessus**, la rotation est désactivée. Le zoom et la position restent fixes pendant les aperçus, les poses, les retraits et les retours en arrière. Pour revoir tout le circuit, utiliser **Recentrer** sous le zoom. Dans **Circuits**, essayer **Le petit pont** : la rame monte sur le pont, puis repasse dessous au milieu de ce huit de 18 pièces.
@@ -45,6 +61,10 @@ Le train repart en marche arrière en bout de voie. En arrivant par le tronc d�
 | `mise run preview` | Compiler et servir localement le résultat. |
 
 Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
+
+Le [test du poste de conduite](tests/conduite.html) vérifie le raccourci Espace, le sélecteur de vitesse et la disposition des commandes sur huit formats d’écran. Ouvrir `/tests/conduite.html`.
+
+Le [test navigateur de la visite guidée](tests/visite.html) se lance de la même façon sur `/tests/visite.html`. Il termine les quatre défis puis interrompt une nouvelle visite pour vérifier la restauration du plateau, de l’historique, du cadrage et de l’aperçu en cours.
 
 Pour comparer les dispositions du catalogue sur ordinateur, ouvrir `/?variant=A` en développement et utiliser les flèches gauche/droite : **A** grille, **B** bandeau, **C** liste avec quantités posées. Les trois menus s’ouvrent au niveau du **+**. Changer de disposition conserve le réseau.
 
@@ -106,16 +126,7 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 
 ### Feuille de route
 
-- [x] **Finir le circuit automatiquement.** [Relier deux extrémités](#relier-deux-extrémités) avec contrôle des raccords, des obstacles et du stock facultatif, aperçu et validation groupée.
-- [x] **Choisir son train.** Sélectionner une des quatre rames de la galerie illustrée sans reconstruire le circuit.
-- [x] **Pont monobloc.** Une seule pièce de 400 mm sur l’axe, avec une arche pour laisser passer une voie droite perpendiculaire.
-- [x] **Météo sur le plateau.** Choisir un ciel clair, un temps couvert, la pluie ou la neige sans ouvrir les réglages.
-- [x] **Jour et nuit.** Allumer les phares, les voitures voyageurs, les fenêtres des maisons et de la gare et les lampadaires à la tombée de la nuit. Les éteindre au retour du jour.
-- [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.
-- [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
-- [ ] **Aiguillages mécaniques à levier.** Concevoir des aiguillages imprimables qu’on peut actionner à la main. Le levier déplace une languette qui guide les roues et reste en position jusqu’au prochain changement. Reproduire ce mouvement dans l’éditeur avec **Dévier**. Conserver l’entraxe de 25 mm et tester le passage des trains BRIO dans les deux sens.
-- [ ] **Raccourcis clavier.** Utiliser la barre d’espace pour démarrer le train ou le mettre en pause. Conserver le rôle habituel d’Espace dans les menus, les champs et les boutons qui ont le focus. Présenter les raccourcis dans l’aide.
-- [ ] **Commandes du train.** Renommer « Jouer » en « Démarrer » et garder « Pause » quand le train roule. Tester un emplacement près de **Mon train**, en bas à gauche, pour faciliter l’accès sur ordinateur et tablette.
+[Consulter la feuille de route](ROADMAP.md) pour les fonctionnalités réalisées, le poste de conduite en cours et les prochaines étapes, jusqu’aux essais des rails imprimés.
 
 ## Direction artistique et commandes
 

@@ -1,5 +1,10 @@
 # Historique de My Little Track Builder
 
+## Non publié
+
+- Une visite guidée propose quatre défis sur un lac d’essai, avec lecture facultative des consignes et retour au circuit initial.
+- Le poste de conduite réunit **Mon train**, **Démarrer / Pause** et trois allures en bas à gauche. Sur le plateau, **Espace** démarre ou suspend le trajet.
+
 ## 0.1.0 — 26 décembre 2026
 
 Première version numérotée du prototype. [Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/) dans un navigateur compatible WebGL 2, sans compte ni installation.
