@@ -282,3 +282,4 @@ body[data-variant] #frame {bottom:115px}
 #points .repere {width:29px;height:29px;border-width:3px;box-shadow:0 2px 6px #19344a55}
 #points .repere svg {width:17px;height:17px}
 #points .arrivee[data-etat=trouve] {background:var(--green)}
+#save-warning {position:fixed;top:var(--header);left:50%;transform:translateX(-50%);z-index:5;max-width:95vw;width:max-content;padding:6px 12px;border-radius:0 0 12px 12px;background:#fff2ce;color:#853318;font-size:14px;pointer-events:none}

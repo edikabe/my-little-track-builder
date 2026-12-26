@@ -22,6 +22,10 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 - [x] Inverser le sens de marche sans déplacer la rame, y compris sur une boucle et après un aiguillage.
 - [x] Ajouter un klaxon ou un sifflet selon le train, et des phares automatiques ou manuels.
 
+## Sauvegarde locale — avancée avant la bibliothèque
+
+- [x] Sauvegarder automatiquement le circuit et retrouver le tracé et l’historique récent à la prochaine ouverture.
+
 ## 0.3.0 — Attention au train !
 
 - [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
@@ -29,7 +33,6 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 
 ## 0.4.0 — Mes petits circuits
 
-- [ ] Sauvegarder automatiquement le circuit et le retrouver à la prochaine ouverture.
 - [ ] Afficher des miniatures, gérer les favoris, renommer et dupliquer les circuits.
 - [ ] Importer, exporter et partager des créations. Classer les exemples par difficulté et nombre de pièces.
 

@@ -57,7 +57,13 @@ Quand le train roule, un pupitre s’ouvre au-dessus de **Pause** :
 
 **Aucune commande réelle n’est envoyée et aucun paiement n’est effectué.** Les bons sont consultables via **Commander → Commandes** jusqu’au rechargement de la page. Pour en conserver une copie, télécharger le CSV. Le choix des quantités ne modifie pas le circuit. Chaque aiguillage est compté comme une seule pièce, mécanisme et éventuels raccords compris.
 
-Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique. **Recharger la page réinitialise le circuit.** Il n’y a pas encore de sauvegarde du tracé, d’inventaire persistant ni d’export pour l’impression.
+Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique.
+
+### Retrouver son circuit
+
+**Chaque modification validée enregistre le plateau dans ce navigateur**, même un changement d’aiguillage, une liaison, un changement de circuit ou un vidage. Recharger la page retrouve le tracé et jusqu’à 20 étapes dans chaque sens (**Annuler** et **Rétablir**). Les aperçus et la visite guidée ne remplacent jamais le plateau. Le train revient à l’arrêt et la vue est recentrée.
+
+Un seul circuit est conservé par navigateur et par origine (protocole, adresse et port). Les adresses locale, réseau et publique ne partagent pas le même stockage. Effacer les données du site supprime le circuit. Un avertissement signale un stockage indisponible, une sauvegarde illisible ou un conflit avec un autre onglet. Le stock et les commandes ne sont pas conservés après rechargement.
 
 | Tâche Mise | Effet |
 | --- | --- |
@@ -68,6 +74,8 @@ Le train repart en marche arrière en bout de voie. En arrivant par le tronc d�
 | `mise run preview` | Compiler et servir localement le résultat. |
 
 Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
+
+Le [test de sauvegarde](tests/sauvegarde.html) recharge le plateau après une pose, une annulation, un rétablissement, une visite et un vidage. Il utilise un emplacement distinct du circuit du joueur.
 
 Le [test du poste de conduite](tests/conduite.html) vérifie le raccourci Espace, la manette, le sens de marche, les modes de phares, le choix de l’avertisseur et la disposition des commandes sur huit formats d’écran. Ouvrir `/tests/conduite.html`.
 
@@ -93,7 +101,7 @@ Toucher le **+** de départ puis **Relier**. S’il ne reste qu’un seul autre 
 
 Le tracé vert est un aperçu : **Poser** ajoute toutes les pièces en une fois, **Annuler** l’abandonne. Une seule annulation après la pose retire tout le raccord. Pour voir une grande proposition sans perdre son zoom de travail par surprise, utiliser **Recentrer**.
 
-Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la relire, ouvrir **? → Revoir l’aide de Relier**. Pour la réactiver, utiliser **Réglages → Afficher l’aide de Relier**. Si le stockage local est disponible, le navigateur mémorise ce choix, l’inversion des boutons de la souris, la météo et le mode nuit, mais pas le circuit ni le stock.
+Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la relire, ouvrir **? → Revoir l’aide de Relier**. Pour la réactiver, utiliser **Réglages → Afficher l’aide de Relier**. Si le stockage local est disponible, le navigateur mémorise ce choix, l’inversion des boutons de la souris, la météo et le mode nuit et le circuit, mais pas le stock.
 
 Le [finisseur](src/prototype/relier.ts) cherche parmi les droites, virages et ponts, avec leurs variantes diagonales et leurs embouts réels. Il évite les collisions avec le circuit et avec son propre tracé, sans déplacer l’existant ni utiliser une autre extrémité libre. Les aiguillages et croisements restent à poser manuellement. La recherche privilégie les trajets courts et les voies au sol. Elle s’arrête à 18 pièces par tracé et 2 400 étapes de recherche ; un échec ne prouve pas qu’il n’existe aucune solution.
 

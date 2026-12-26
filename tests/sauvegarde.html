@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : sauvegarde du plateau</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="1024" height="720"></iframe>
+  <script type="module">
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    const essai = `sauvegarde-${Date.now()}`
+    const cle = `edikabe.my-little-track-builder.circuit.test.${essai}`
+    const el = (s) => cadre.contentDocument.querySelector(s)
+    function exiger(condition, message) {
+      if (!condition) throw new Error(message)
+    }
+    async function charger(nombre) {
+      await new Promise((resolve) => {
+        cadre.onload = resolve
+        cadre.src = `../?essai=${essai}`
+      })
+      exiger(el('#count').textContent === `${nombre} pièces`, `Reprise attendue : ${nombre} pièces`)
+    }
+    try {
+      await charger(10)
+      el('.plus').click()
+      el('[data-famille=droite]').click()
+      exiger(!localStorage.getItem(cle), 'Aperçu enregistré')
+      el('#bar .accept').click()
+      await charger(11)
+      el('#undo').click()
+      await charger(10)
+      el('#redo').click()
+      await charger(11)
+      const avant = localStorage.getItem(cle)
+      el('#help').click()
+      el('#tour-start').click()
+      for (let i = 0; i < 3; i++) el('#tour-assist').click()
+      exiger(localStorage.getItem(cle) === avant, 'La visite a écrasé le circuit')
+      await charger(11)
+      el('#clear').click()
+      el('#clear-confirm').click()
+      await charger(0)
+      el('#undo').click()
+      await charger(11)
+      localStorage.setItem(cle, avant)
+      el('#undo').click()
+      exiger(!el('#save-warning').hidden && localStorage.getItem(cle) === avant, 'Conflit entre onglets ignoré')
+      localStorage.setItem(cle, 'invalide')
+      await charger(10)
+      exiger(!el('#save-warning').hidden, 'Erreur de lecture silencieuse')
+      el('#presets').click()
+      el('[data-example=pont]').click()
+      exiger(localStorage.getItem(cle) === 'invalide', 'Sauvegarde illisible écrasée')
+      resultat.textContent = 'OK : reprise, historique, visite et plateau vide.'
+    } catch (e) {
+      resultat.textContent = `Échec : ${e.message}`
+      throw e
+    } finally {
+      localStorage.removeItem(cle)
+    }
+  </script>
+</html>

@@ -104,6 +104,8 @@
         throw e
       }
     }
-    cadre.src = '../'
+    const essai = `visite-${Date.now()}`
+    addEventListener('pagehide', () => localStorage.removeItem(`edikabe.my-little-track-builder.circuit.test.${essai}`))
+    cadre.src = `../?essai=${essai}`
   </script>
 </html>

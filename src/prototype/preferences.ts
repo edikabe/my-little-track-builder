@@ -1,4 +1,4 @@
-// Seules les préférences d’interface sont conservées, jamais le contenu du plateau.
+// Les préférences d’interface sont indépendantes de la sauvegarde du plateau.
 export function choix<const T extends string>(nom: string, valeurs: readonly [T, ...T[]]) {
   const cle = `edikabe.my-little-track-builder.${nom}`
   const defaut = valeurs[0]

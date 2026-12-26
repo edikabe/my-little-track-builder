@@ -72,6 +72,7 @@ import { poste, indiquerSens } from './conduite'
 import { galerie } from './galerie'
 import { guide } from './guide'
 import { commandesCiel } from './ciel'
+import { sauvegarde } from './sauvegarde'
 import { visiteGuidee } from './visite'
 
 const el = (id: string) => document.getElementById(id)!
@@ -122,10 +123,23 @@ const bar = el('bar')
 const dialogue = el('dialog') as HTMLDialogElement
 guide(dialogue, vue)
 const ciel = commandesCiel(vue.ambiance)
-let rails = exemple('lac'),
+// Les tests navigateur ont leur propre emplacement et ne touchent pas au circuit du joueur.
+const essai = import.meta.env.DEV && new URLSearchParams(location.search).get('essai')
+const alerte = document.createElement('div')
+alerte.id = 'save-warning'
+alerte.setAttribute('role', 'alert')
+alerte.hidden = true
+document.body.append(alerte)
+const cleCircuit = 'edikabe.my-little-track-builder.circuit' + (essai ? `.test.${essai}` : '')
+const sauvegardeLocale = sauvegarde(cleCircuit, (message) => {
+  alerte.textContent = message
+  alerte.hidden = !message
+})
+const reprise = sauvegardeLocale.initial
+let rails = reprise?.rails ?? exemple('lac'),
   reseau = connexions(rails)
-const passe: Rail[][] = [],
-  futur: Rail[][] = []
+const passe = reprise?.passe ?? [],
+  futur = reprise?.futur ?? []
 const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
@@ -269,6 +283,7 @@ bouton('cancel-choice').onclick = annuler
 function changer(liste: Rail[], selection?: Selection) {
   quitter()
   rails = liste
+  if (!enVisite) sauvegardeLocale.enregistrer({ rails, passe, futur })
   outil = selection
   reseau = connexions(rails)
   actualiser()
@@ -527,7 +542,7 @@ function commandes() {
     hint.innerHTML = `${icone(CircleCheck)} Circuit fermé ! Lance le train.`
   } else {
     hint.innerHTML = `${icone(MousePointerClick)}<span>Touche un <b>+</b><span> pour choisir ${rails.length ? 'une pièce' : 'ton premier rail'}</span></span>`
-    if (!enVisite && !passe.length && !futur.length) hint.append(invitation)
+    if (!enVisite && !reprise && !passe.length && !futur.length) hint.append(invitation)
   }
   positionnerBoutons()
   if (!bar.hidden) {
