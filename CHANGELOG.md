@@ -1,5 +1,11 @@
 # Historique de My Little Track Builder
 
+## Non publié
+
+- **La route du village** propose une boucle de 12 rails avec un passage à niveau. Les feux rouges, les barrières et les deux voitures réagissent au passage de la rame dans les deux sens.
+- Sur une **Droite** ou une **Longue**, **Passage** installe une route si ses abords sont libres. **Ôter route** laisse le rail en place. Le décor et le finisseur tiennent compte de la place réservée.
+- Le schéma de sauvegarde 2 conserve les passages. Les circuits et historiques du schéma 1 restent lisibles et sont convertis à la prochaine modification.
+
 ## 0.2.1 — 27 décembre 2026 — Démarrage et zoom tactile
 
 [Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/)

@@ -59,6 +59,12 @@ Quand le train roule, un pupitre s’ouvre au-dessus de **Pause** :
 
 Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique.
 
+### Passages à niveau automatiques
+
+Pour essayer, ouvrir **Circuits → La route du village**, puis **Démarrer**. Sur cette boucle de 12 rails, deux voitures traversent la voie. À l’approche du train, les feux rouges clignotent et les demi-barrières descendent. Les voitures déjà engagées terminent leur traversée. Les autres attendent que le dernier wagon ait dégagé la route et que les barrières soient relevées. Essayer aussi en marche arrière. **Pause** fige la circulation. Avec la réduction des animations, les feux restent fixes pendant l’alerte et les voitures restent garées.
+
+Pour équiper son propre circuit, toucher une **Droite** ou une **Longue** déjà posée, puis **Passage**. Si la route empiète sur un autre rail ou un autre passage, la commande est désactivée. Toucher la route ou le rail puis **Ôter route** pour conserver la voie sans les barrières. **Retirer** supprime le rail et sa route. Ces opérations sont annulables. La route est un accessoire de la maquette : elle ne consomme pas de rail supplémentaire et ne figure pas dans les commandes de pièces.
+
 ### Retrouver son circuit
 
 **Chaque modification validée enregistre le plateau dans ce navigateur**, même un changement d’aiguillage, une liaison, un changement de circuit ou un vidage. Recharger la page retrouve le tracé et jusqu’à 20 étapes dans chaque sens (**Annuler** et **Rétablir**). Les aperçus et la visite guidée ne remplacent jamais le plateau. Le train revient à l’arrêt et la vue est recentrée.
@@ -77,7 +83,7 @@ Pour vérifier le zoom tactile, lancer `node tests/zoom-tactile.mjs http://127.0
 
 Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
 
-Le [test de sauvegarde](tests/sauvegarde.html) recharge le plateau après une pose, une annulation, un rétablissement, une visite et un vidage. Il utilise un emplacement distinct du circuit du joueur.
+Le [test de sauvegarde](tests/sauvegarde.html) recharge le plateau après une pose, une annulation, un rétablissement, une visite, un vidage et le chargement du village. Il utilise un emplacement distinct du circuit du joueur.
 
 Le [test du poste de conduite](tests/conduite.html) vérifie le raccourci Espace, la manette, le sens de marche, les modes de phares, le choix de l’avertisseur et la disposition des commandes sur huit formats d’écran. Ouvrir `/tests/conduite.html`.
 

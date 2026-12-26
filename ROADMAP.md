@@ -28,8 +28,8 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 
 ## 0.3.0 — Attention au train !
 
-- [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
-- [ ] Faire clignoter les feux rouges et arrêter les voitures devant les barrières.
+- [x] **[Passages à niveau automatiques](README.md#passages-à-niveau-automatiques).** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
+- [x] Faire clignoter les feux rouges et arrêter les voitures devant les barrières.
 
 ## 0.4.0 — Mes petits circuits
 
@@ -66,7 +66,7 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 
 ## Pièces et fabrication — en parallèle
 
-- [ ] Étendre le catalogue : tunnel, butoir, passage à niveau, plaque tournante, double aiguillage, quai de gare, viaduc et dépôt.
+- [ ] Étendre le catalogue : tunnel, butoir, passage à niveau imprimable, plaque tournante, double aiguillage, quai de gare, viaduc et dépôt.
 - [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.
 - [ ] **Aiguillages mécaniques à levier.** Concevoir des aiguillages imprimables qu’on peut actionner à la main. Le levier déplace une languette qui guide les roues et reste en position jusqu’au prochain changement. Reproduire ce mouvement dans l’éditeur avec **Dévier**. Conserver l’entraxe de 25 mm et tester le passage des trains BRIO dans les deux sens.
 - [ ] Tester sur pièces imprimées les raccords, les courbes et le croisement avec les trains réels.
