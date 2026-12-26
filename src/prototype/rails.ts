@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { difference, union, setPrecision } from 'polyclip-ts'
+import { demiPassage, demiRoute } from './passage.ts'
 import { sousArche } from './pont.ts'
 import { blocPont } from './pont-3d.ts'
 import {
@@ -74,7 +75,13 @@ type Triangle = Point[]
 function decouper(rail: Rail) {
   const triangles: Triangle[] = []
   const points: Point[] = []
-  for (const [contour] of plan(rail.piece).empreinte) {
+  const contours = plan(rail.piece).empreinte.map(([contour]) => contour)
+  if (rail.passage) {
+    const milieu = rail.piece.trajets[0].longueur / 2
+    const a = milieu - demiPassage, b = milieu + demiPassage
+    contours.push([[-demiRoute, a], [demiRoute, a], [demiRoute, b], [-demiRoute, b], [-demiRoute, a]])
+  }
+  for (const contour of contours) {
     const bord = contour.slice(0, -1).map(([x, y]) => {
       const p = monde(rail, { x, y, cap: 0 })
       return new THREE.Vector2(p.x, p.y)
@@ -120,7 +127,7 @@ function separes(a: Triangle, b: Triangle) {
 // perpendiculaire et entièrement sous la voûte, peut passer sous le pont.
 function sousTablier(haut: Rail, bas: Rail) {
   const pont = haut.piece.trajets[0].pont
-  if (!pont || !['courte', 'droite', 'longue'].includes(bas.piece.famille)) return false
+  if (!pont || bas.passage || !['courte', 'droite', 'longue'].includes(bas.piece.famille)) return false
   if (Math.abs((haut.cap - bas.cap) % 180) !== 90) return false
   const d = direction(haut.cap)
   const ecart = (bas.x - haut.x) * d.x + (bas.y - haut.y) * d.y - pont.emprise / 2
@@ -138,7 +145,7 @@ export function obstacle(r: Rail, posees: Rail[], reseau: Reseau): string {
     if (a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY) continue
     if (sousTablier(r, autre) || sousTablier(autre, r)) continue
     if (a.triangles.some((u) => b.triangles.some((v) => !separes(u, v) && !separes(v, u))))
-      return 'Un autre rail occupe cet espace'
+      return r.passage || autre.passage ? 'Place insuffisante pour la route' : 'Un autre rail occupe cet espace'
   }
   return ''
 }

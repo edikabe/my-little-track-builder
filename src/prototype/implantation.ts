@@ -1,3 +1,4 @@
+import { demiPassage, demiRoute } from './passage.ts'
 import { monde, profil, surTrajet, type Rail } from './reseau.ts'
 
 // Au sol, dans le repère du décor Three.js. Pour un animal, réserver tout son pré.
@@ -8,6 +9,12 @@ export type Emplacement = { x: number; z: number; rayon: number }
 export function repartir(origines: Emplacement[], rails: Rail[]) {
   const occupes: Emplacement[] = []
   for (const rail of rails) {
+    if (rail.passage) {
+      for (let cote = -demiRoute; cote <= demiRoute; cote += 14) {
+        const p = monde(rail, { x: cote, y: rail.piece.trajets[0].longueur / 2, cap: 0 })
+        occupes.push({ x: p.x, z: -p.y, rayon: demiPassage + 2 })
+      }
+    }
     for (const trajet of rail.piece.trajets) {
       // Une marge de 5 mm couvre aussi les intervalles entre deux échantillons.
       const n = Math.ceil(trajet.longueur / 12)

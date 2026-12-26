@@ -1,3 +1,5 @@
+import { obstacle } from '../src/prototype/rails.ts'
+import { repartir } from '../src/prototype/implantation.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { connexions, exemple, options } from '../src/prototype/reseau.ts'
@@ -50,4 +52,16 @@ test('la queue occupe encore le passage après le nez, inversion et pause compri
   assert.ok(train.distancePassage(route) > 300)
   train.inverser()
   assert.ok(Math.abs(train.distancePassage(route) - 4) < 1e-6)
+})
+
+test('la route réserve ses deux abords contre les rails et les décors', () => {
+  const autres = village.filter((r) => r !== route)
+  assert.equal(obstacle(route, autres, connexions(autres)), '')
+  for (const ecart of [-80, 80]) {
+    const voisin = { ...route, passage: undefined, y: route.y + ecart }
+    assert.match(obstacle(voisin, [route], connexions([route])), /route/)
+    assert.match(obstacle(route, [voisin], connexions([voisin])), /route/)
+    const arbre = { x: 50, z: -voisin.y, rayon: 8 }
+    assert.notDeepEqual(repartir([arbre], [route]), [arbre])
+  }
 })
