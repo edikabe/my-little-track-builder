@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Le labo du TGV · My Little Track Builder</title>
+  <style>
+    body {margin:0;background:#e6f4ea;color:#233e51;font:17px/1.45 system-ui,sans-serif}
+    main {max-width:510px;margin:5vh auto;padding:24px;background:#fffdf6;border-radius:26px;box-shadow:0 6px 0 #233e5120}
+    h1 {margin:0;font-size:1.55rem}
+    p {font-size:15px}
+    fieldset {border:0;padding:0;margin:20px 0}
+    label {display:flex;justify-content:space-between;font-weight:700}
+    input {width:100%;margin:0;height:42px;accent-color:#078875}
+    button {border:none;border-radius:15px;min-height:44px;background:#e0ede6;color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+    nav {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    section {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    section button {background:#bc4025;color:white;box-shadow:0 5px #872914;min-height:90px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+    section button+button {background:#067461;box-shadow:0 5px #03483b}
+    button.enfonce {transform:translateY(4px);box-shadow:none;filter:brightness(.85)}
+    span {display:block;font-weight:500;font-size:14px}
+    #choix {margin:24px 0 0;text-align:center;font-weight:700}
+  </style>
+  <main>
+    <h1>🚄 Le labo du TGV</h1>
+    <p>Maintiens A puis B pour comparer les deux sens. La première trompe sonne brièvement, la seconde tient jusqu’au relâchement.</p>
+    <nav aria-label="Paires de fréquences à essayer"></nav>
+    <fieldset>
+      <label for="bas">Grave <output for="bas"></output></label>
+      <input id="bas" type="range" min="150" max="550" />
+      <label for="haut">Aigu <output for="haut"></output></label>
+      <input id="haut" type="range" min="151" max="650" />
+    </fieldset>
+    <section>
+      <button>A · Aigu → grave<span></span></button>
+      <button>B · Grave → aigu<span></span></button>
+    </section>
+    <p id="choix" aria-live="polite">Le réglage du jeu reste inchangé.</p>
+  </main>
+  <script type="module">
+    import { avertisseur } from '../src/prototype/avertisseur.ts'
+    import { rames } from '../src/prototype/rames.ts'
+    const tgv = rames.find((r) => r.id === 'tgv-m')
+    const [bas, haut] = document.querySelectorAll('input')
+    const boutons = document.querySelectorAll('section button')
+    const ordre = (i) => (i ? [bas, haut] : [haut, bas]).map((champ) => champ.valueAsNumber)
+    function afficher() {
+      document.querySelectorAll('output').forEach((o) => o.value = `${o.htmlFor[0] === 'bas' ? bas.value : haut.value} Hz`)
+      boutons.forEach((b, i) => b.querySelector('span').textContent = `${ordre(i).join(' → ')} Hz`)
+    }
+    bas.oninput = () => {
+      haut.valueAsNumber = Math.max(haut.valueAsNumber, bas.valueAsNumber + 1)
+      afficher()
+    }
+    haut.oninput = () => {
+      bas.valueAsNumber = Math.min(bas.valueAsNumber, haut.valueAsNumber - 1)
+      afficher()
+    }
+    const [grave, aigu] = [...tgv.avertisseur].sort((a, b) => a - b)
+    for (const [nom, g, a] of [['Jeu', grave, aigu], ['Plus bas', 247, 311], ['Plus écartés', 277, 440]]) {
+      const b = document.createElement('button')
+      b.textContent = nom
+      b.onclick = () => {
+        bas.value = g
+        haut.value = a
+        afficher()
+      }
+      document.querySelector('nav').append(b)
+    }
+    document.querySelector('nav button').click()
+    boutons.forEach((b, i) => avertisseur(b, () => {
+      const paire = ordre(i)
+      document.querySelector('#choix').textContent = `Dernier essai : ${i ? 'B' : 'A'} · ${paire.join(' → ')} Hz`
+      return { ...tgv, avertisseur: paire }
+    }))
+  </script>
+</html>
