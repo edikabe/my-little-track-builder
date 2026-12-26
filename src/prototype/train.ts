@@ -43,7 +43,9 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
     // le wagon peut encore être sur la bretelle quand la locomotive a fini son tour.
     let reste = distance
     if (tour && distance >= longueur) reste = longueur - tour + ((distance - longueur) % tour)
-    if (distance < 0) reste += longueur
+    // Sur une boucle fermée, on peut reculer de plusieurs tours. Si le départ
+    // est une bretelle, conserver la distance parcourue pour la retrouver au retour.
+    if (avant.cycle === 0 && distance < 0) reste = ((distance % tour) + tour) % tour
     for (const { rail, trajet, inverse } of troncons) {
       if (reste <= trajet.longueur) {
         const t = reste / trajet.longueur
@@ -60,16 +62,22 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   }
   // La rame peut changer sans recréer le parcours : conserver sa position et son sens.
   // Sur une ligne trop courte, retirer les véhicules de queue plutôt que les empiler.
-  return (delta: number, reculs: readonly number[] = [0, 70]) => {
+  function avancer(delta: number, reculs: readonly number[] = [0, 70]) {
     const presents = reculs.filter((r) => r === 0 || longueur >= r + 94)
     const min = presents.length === 1 ? 24 : presents[presents.length - 1] + 29
     if (avant.cycle !== 0) position = Math.max(position, min)
     if (!tour) position = Math.min(max, position)
     position += delta * sens
-    if (!tour && (position > max || position < min)) {
-      position = Math.max(min, Math.min(max, position))
-      sens *= -1
+    if (!tour && position > max) {
+      position = max
+      sens = -1
+    } else if (avant.cycle !== 0 && position < min) {
+      position = min
+      sens = 1
     }
     return presents.map((recul) => lire(position - recul))
   }
+  avancer.inverser = () => { sens *= -1 }
+  avancer.recule = () => sens < 0
+  return avancer
 }

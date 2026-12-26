@@ -69,3 +69,42 @@ test('sur une ligne de 100, 200 puis 300 mm, le TGV M affiche une, deux puis tro
     rails.push(options('droite', bouts(rails.at(-1))[1])[0])
   }
 })
+
+test('inverser sans saut retrace chaque wagon, même après plusieurs tours et un aiguillage', () => {
+  for (const modele of ['pont', 'huit', 'boucle']) {
+    const rails = exemple(modele)
+    const rouler = parcours(rails[0], connexions(rails))
+    const pas = () => rouler(10, rames[0].reculs)
+    const trace = Array.from({ length: 800 }, pas)
+    rouler.inverser()
+    assert.ok(rouler.recule())
+    assert.deepEqual(rouler(0, rames[0].reculs), trace.pop())
+    for (const attendu of trace.reverse()) {
+      for (const [i, p] of pas().entries()) {
+        const q = attendu[i]
+        assert.ok(Math.hypot(p.x - q.x, p.y - q.y, (p.z ?? 0) - (q.z ?? 0)) < 1e-6)
+      }
+    }
+  }
+})
+
+test('reculer plusieurs tours sur le huit puis revenir au départ', () => {
+  const rails = exemple('huit')
+  const rouler = parcours(rails[0], connexions(rails))
+  const tour = rails.flatMap((r) => r.piece.trajets).reduce((s, t) => s + t.longueur, 0)
+  const depart = rouler(0)
+  rouler.inverser()
+  for (const [i, p] of rouler(4 * tour).entries()) {
+    assert.ok(Math.hypot(p.x - depart[i].x, p.y - depart[i].y) < 1e-6)
+  }
+  assert.ok(rouler.recule())
+})
+
+test('en marche arrière le train repart vers l’avant au bout de la voie', () => {
+  const rails = [options('droite')[0]]
+  const rouler = parcours(rails[0], connexions(rails))
+  rouler.inverser()
+  const [bout] = rouler(50)
+  assert.equal(rouler.recule(), false)
+  assert.notDeepEqual(rouler(1)[0], bout)
+})
