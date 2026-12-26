@@ -37,6 +37,18 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   // Par défaut, montrer le convoi entier sur la ligne droite ou dégager le croisement du huit.
   if (!centrerSurRail && deuxDroites) position += origine.trajet.longueur / 2 + 35
   if (!centrerSurRail && tour && depart.piece.famille === 'croisement') position += tour / 3
+  // Indexer les passages sur le trajet effectivement emprunté, pas à vol d’oiseau.
+  const passages = new Map<Rail, number[]>()
+  let abscisse = 0
+  for (const { rail, trajet } of troncons) {
+    if (rail.passage) {
+      const centres = passages.get(rail) ?? []
+      centres.push(abscisse + trajet.longueur / 2)
+      passages.set(rail, centres)
+    }
+    abscisse += trajet.longueur
+  }
+  let reculQueue = 0
   let sens = 1
   function lire(distance: number) {
     // Ne boucler que la partie répétée, indépendamment pour chaque véhicule :
@@ -64,7 +76,8 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   // Sur une ligne trop courte, retirer les véhicules de queue plutôt que les empiler.
   function avancer(delta: number, reculs: readonly number[] = [0, 70]) {
     const presents = reculs.filter((r) => r === 0 || longueur >= r + 94)
-    const min = presents.length === 1 ? 24 : presents[presents.length - 1] + 29
+    reculQueue = presents[presents.length - 1] ?? 0
+    const min = presents.length === 1 ? 24 : reculQueue + 29
     if (avant.cycle !== 0) position = Math.max(position, min)
     if (!tour) position = Math.min(max, position)
     position += delta * sens
@@ -76,6 +89,24 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
       sens = 1
     }
     return presents.map((recul) => lire(position - recul))
+  }
+  // Distance libre avant le prochain passage. Zéro tant qu’un véhicule occupe
+  // la chaussée (demi-largeur de route + demi-longueur de la motrice + marge).
+  avancer.distancePassage = (rail: Rail, direction = sens) => {
+    const debut = position - reculQueue - 76
+    const fin = position + 76
+    let distance = Infinity
+    for (let centre of passages.get(rail) ?? []) {
+      if (tour && centre >= longueur - tour) {
+        // Une bretelle n’existe qu’au premier tour. À reculons, ne pas inventer
+        // d’occurrence avant l’entrée dans le cycle.
+        const tours = direction > 0 ? Math.ceil((debut - centre) / tour) : Math.floor((fin - centre) / tour)
+        centre += (avant.cycle === 0 ? tours : Math.max(0, tours)) * tour
+      }
+      if (direction > 0 && centre >= debut) distance = Math.min(distance, centre - fin)
+      if (direction < 0 && centre <= fin) distance = Math.min(distance, debut - centre)
+    }
+    return Math.max(0, distance)
   }
   avancer.inverser = () => { sens *= -1 }
   avancer.recule = () => sens < 0

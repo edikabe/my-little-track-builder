@@ -12,7 +12,7 @@ import {
 } from './gamme.ts'
 export * from './gamme.ts'
 
-export type Rail = Pose & { piece: Piece; miroir: boolean; voie?: number }
+export type Rail = Pose & { piece: Piece; miroir: boolean; voie?: number; passage?: true }
 export type Bout = Port & { rail: Rail }
 
 export function monde(rail: Rail, pose: Pose): Pose {
@@ -109,7 +109,7 @@ export function voieActive(r: Rail, entree = 'A'): Trajet {
   return r.piece.trajets.find((t) => t.de.nom === entree || t.vers.nom === entree)!
 }
 
-export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont'): Rail[] {
+export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont' | 'village'): Rail[] {
   const rails: Rail[] = []
   // Utiliser les mêmes variantes que le menu +, en imposant le cap de sortie.
   function ajouter(cible: Bout, famille: Famille, angle = 0) {
@@ -139,12 +139,17 @@ export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont'): Rail[] {
     bout = tourner(bout, -45, 2)
     bout = ajouter(bout, 'courte').sortie
     tourner(bout, -45, 4)
-  } else if (modele === 'lac') {
+  } else if (modele === 'lac' || modele === 'village') {
     const premier = { ...options('droite')[0], x: -2 * pas, y: 3 * pas }
     rails.push(premier)
     const [gauche, droite] = bouts(premier)
-    tourner(ajouter(droite, 'droite').sortie, 45, 4)
+    const bas = tourner(ajouter(droite, 'droite').sortie, 45, 4)
     tourner(gauche, -45, 4)
+    if (modele === 'village') {
+      const suite = ajouter(bas, 'droite').sortie
+      suite.rail.passage = true
+      ajouter(suite, 'droite')
+    }
   } else {
     const centre = { ...options('croisement').find((r) => r.cap === 315)!, x: pas, y: -pas }
     rails.push(centre)
