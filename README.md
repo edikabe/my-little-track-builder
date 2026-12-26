@@ -8,7 +8,7 @@ My Little Track Builder est le nom de travail d’un éditeur web destiné d’a
 
 L’enfant, autour de 5 ans, pourra participer en choisissant un virage, en plaçant un décor ou en prenant les commandes du train. Les rails doivent permettre aux trains **BRIO World** de rouler sans blocage ni déraillement. La [locomotive rouge BRIO 33592](docs/catalogue/train-brio.md) est proposée pour les premiers essais. La compatibilité des pièces imprimées reste à vérifier sur du matériel réel.
 
-**État du projet :** prototype web d’**Edikabe** · [Nouveautés de la version 0.2.0](CHANGELOG.md). L’éditeur 3D propose neuf familles de rails originaux sur une grille invisible de 50 mm. Les rainures sont espacées de **25 mm d’axe en axe**, y compris sur les aiguillages et les courbes.
+**État du projet :** prototype web d’**Edikabe** · [Nouveautés de la version 0.2.1](CHANGELOG.md). L’éditeur 3D propose neuf familles de rails originaux sur une grille invisible de 50 mm. Les rainures sont espacées de **25 mm d’axe en axe**, y compris sur les aiguillages et les courbes.
 
 ## Essayer l’éditeur
 

@@ -1,9 +1,11 @@
 # Historique de My Little Track Builder
 
-## Non publié
+## 0.2.1 — 27 décembre 2026 — Démarrage et zoom tactile
+
+[Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/)
 
 - Au démarrage, une petite locomotive accompagne le chargement jusqu’au premier affichage complet du plateau.
-- Sur écran tactile, le pincement et les doubles appuis ne doivent plus agrandir l’interface. Le zoom de la maquette reste disponible à deux doigts et avec les boutons **+** et **−**.
+- Sur écran tactile, le pincement et les doubles appuis n’agrandissent plus l’interface. Le zoom de la maquette reste disponible à deux doigts et avec les boutons **+** et **−**.
 
 ## 0.2.0 — 26 décembre 2026 — Aux commandes !
 
