@@ -18,9 +18,9 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 - [x] Regrouper **Mon train** et **Démarrer / Pause** en bas à gauche, sur ordinateur et tablette.
 - [x] Démarrer ou suspendre avec **Espace** sans intercepter les commandes qui ont le focus. Expliquer le raccourci dans l’aide.
 - [x] Régler l’allure de chaque rame sans interrompre le trajet : ×0,5, ×1 ou ×1,5.
-- [ ] Enrichir le poste pendant le trajet tout en gardant les commandes compactes en construction.
-- [ ] Inverser le sens de marche sans déplacer la rame, y compris sur une boucle et après un aiguillage.
-- [ ] Ajouter un klaxon ou un sifflet selon le train, et des phares automatiques ou manuels.
+- [x] Afficher la manette et les commandes de conduite pendant le trajet tout en gardant les commandes compactes en construction.
+- [x] Inverser le sens de marche sans déplacer la rame, y compris sur une boucle et après un aiguillage.
+- [x] Ajouter un klaxon ou un sifflet selon le train, et des phares automatiques ou manuels.
 
 ## 0.3.0 — Attention au train !
 

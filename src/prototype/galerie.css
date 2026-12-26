@@ -65,3 +65,26 @@
   #cab {bottom:64px}
   #hint {left:46%}
 }
+
+/* Le pupitre s’ouvre vers le haut : Pause reste sous le doigt au démarrage. */
+#controls {
+  position:absolute;bottom:calc(100% + 6px);left:0;min-width:100%;width:252px;
+  display:flex;align-items:center;gap:6px;padding:7px;border-radius:20px;
+  background:var(--ink);box-shadow:0 4px 0 #152c39,0 8px 18px #19372135;
+}
+#controls button {height:48px;flex-direction:column;gap:1px;background:var(--paper);font:550 12px var(--title);width:53px;box-shadow:0 3px #a5b2b4;margin-bottom:3px}
+#controls button:active {translate:0 2px;box-shadow:none}
+#controls button svg {width:21px;height:21px}
+#controls #reverse[aria-pressed=true] {background:#ffc863;box-shadow:0 3px #c98b37}
+#reverse[aria-pressed=true] svg {transform:scaleX(-1)}
+#controls #headlights[data-mode="Allumés"] {background:#fff195;box-shadow:0 3px #cfaf38}
+#controls #horn {background:#fc6746;color:white;box-shadow:0 4px #b33a29;border-radius:50%;width:46px;height:46px;flex:none}
+#controls #horn svg {width:26px;height:26px}
+#controls #horn:active {box-shadow:0 1px #b33a29;translate:0 3px}
+#lever {appearance:none;flex:1;min-width:54px;width:0;height:44px;margin:0;cursor:pointer;background:linear-gradient(#102833,#102833) center / 100% 9px no-repeat;border-radius:10px;accent-color:var(--orange)}
+#lever::-webkit-slider-thumb {appearance:none;width:24px;height:35px;border-radius:9px;background:#ffbc49;border:3px solid #ffe09f;box-shadow:0 3px #ad6a29}
+#lever::-moz-range-thumb {width:18px;height:29px;border-radius:9px;background:#ffbc49;border:3px solid #ffe09f;box-shadow:0 3px #ad6a29}
+#controls :focus-visible {outline:3px solid white;outline-offset:2px}
+@media (max-width:350px) {
+  #controls {width:240px;gap:4px;padding:6px}
+}

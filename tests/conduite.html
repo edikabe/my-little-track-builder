@@ -21,7 +21,8 @@
       const action = () => el('#play').getAttribute('aria-label')
       try {
         await page.fonts.ready
-        for (const [largeur, hauteur] of [[1440,900],[1161,760],[1024,720],[841,610],[768,1024],[667,375],[390,844],[320,568]]) {
+        const formats = [[1440,900],[1161,760],[1024,720],[841,610],[768,1024],[667,375],[390,844],[320,568]]
+        for (const [largeur, hauteur] of formats) {
           cadre.width = largeur
           cadre.height = hauteur
           await new Promise(requestAnimationFrame)
@@ -39,7 +40,37 @@
           el('#speed').click()
           exiger(el('#speed').textContent === vitesse && action() === 'Pause', `Vitesse ${vitesse}`)
         }
+        el('#lever').value = '0.5'
+        el('#lever').dispatchEvent(new Event('input'))
+        exiger(el('#speed').textContent === '×0,5', 'Manette désynchronisée')
+        const image = () => new Promise(requestAnimationFrame)
+        const avant = el('#reverse').getAttribute('aria-pressed')
+        el('#reverse').click()
+        await image()
+        await image()
+        exiger(el('#reverse').getAttribute('aria-pressed') !== avant, 'Inversion impossible')
+        for (const mode of ['Allumés', 'Éteints', 'Auto']) {
+          el('#headlights').click()
+          exiger(el('#headlights span').textContent === mode, `Phares : ${mode}`)
+        }
+        exiger(el('#horn').title === 'Klaxon', 'Klaxon manquant')
+        el('#trains').click()
+        el('[data-rame=vapeur]').click()
+        await image()
+        await image()
+        exiger(el('#horn').title === 'Sifflet', 'Sifflet manquant')
+        for (const [largeur, hauteur] of formats) {
+          cadre.width = largeur
+          cadre.height = hauteur
+          await image()
+          for (const id of ['#reverse', '#lever', '#headlights', '#horn', '#play']) {
+            const rect = el(id).getBoundingClientRect()
+            const cible = page.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            exiger(el(id).contains(cible), `${largeur} : ${id} inaccessible`)
+          }
+        }
         espace()
+        exiger(el('#controls').hidden, 'Le pupitre reste ouvert')
         exiger(action() === 'Démarrer', 'Pause impossible')
         el('.plus').click()
         exiger(espace() && action() === 'Démarrer', 'Départ pendant le choix d’une pièce')

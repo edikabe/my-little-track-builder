@@ -3,6 +3,9 @@ import '@fontsource-variable/fredoka'
 import '@fontsource-variable/nunito'
 import './style.css'
 import {
+  ArrowLeftRight,
+  Flashlight,
+  Megaphone,
   Blocks,
   BookOpen,
   GitFork,
@@ -65,6 +68,7 @@ import { aideRelier } from './aide-relier'
 import { placerMenu } from './menu'
 import { atelier } from './vue'
 import { commandesLocales } from './commande'
+import { poste, indiquerSens } from './conduite'
 import { galerie } from './galerie'
 import { guide } from './guide'
 import { commandesCiel } from './ciel'
@@ -76,6 +80,9 @@ const icone = (node: Parameters<typeof createElement>[0]) =>
   createElement(node, { 'aria-hidden': 'true' }).outerHTML
 createIcons({
   icons: {
+    ArrowLeftRight,
+    Flashlight,
+    Megaphone,
     Blocks,
     BookOpen,
     GitFork,
@@ -110,7 +117,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('button[title]'))
   btn.setAttribute('aria-label', btn.title)
 }
 const canvas = el('scene') as HTMLCanvasElement
-const vue = atelier(canvas, el('frame'))
+const vue = atelier(canvas, el('frame'), indiquerSens)
 const bar = el('bar')
 const dialogue = el('dialog') as HTMLDialogElement
 guide(dialogue, vue)
@@ -124,6 +131,7 @@ const hint = el('hint')
 let lecture = false
 let enVisite = false
 const trains = galerie(vue, () => lecture)
+const conduite = poste(vue, () => trains.active)
 let derniere: Famille | undefined
 type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }
 type Selection = { mode: 'rail'; rail: Rail; point: Point }
@@ -430,6 +438,7 @@ function positionnerBoutons() {
   vue.boutons(marqueurs)
 }
 function commandes() {
+  conduite(lecture && !enVisite)
   bouton('play').innerHTML = lecture
     ? `${icone(Pause)}<span>Pause</span>`
     : `${icone(Play)}<span>Démarrer</span>`
@@ -599,16 +608,6 @@ bouton('clear-confirm').onclick = () => {
   confirmation.close()
   memoriser([])
   bouton('undo').focus({ preventScroll: true })
-}
-const allures = [1, 1.5, 0.5]
-let allure = 0
-const vitesse = bouton('speed')
-vitesse.onclick = () => {
-  allure = (allure + 1) % allures.length
-  const facteur = allures[allure]
-  vue.reglerVitesse(facteur)
-  vitesse.textContent = `×${facteur.toLocaleString('fr-FR')}`
-  vitesse.setAttribute('aria-label', `Changer la vitesse : ${vitesse.textContent}`)
 }
 bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undefined)
 bouton('zoom-in').onclick = () => vue.zoom(1.2)

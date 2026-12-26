@@ -38,6 +38,13 @@ En bas à gauche, à côté de **Mon train**, toucher **Démarrer** ou **Pause**
 
 Toucher **×1** pour passer à **×1,5**, puis **×0,5**, puis revenir à la vitesse normale. Chaque rame conserve sa vitesse de base. On peut régler l’allure avant le départ ou en roulant, sans repartir du début.
 
+Quand le train roule, un pupitre s’ouvre au-dessus de **Pause** :
+
+- **Avant / Arrière** indique le sens actuel. Toucher l’inverseur pour revenir sur ses pas, même après un aiguillage. En bout de voie, la rame repart toute seule dans l’autre sens.
+- La **manette jaune** règle les trois allures, comme le bouton de vitesse.
+- **Phares** passe de **Auto** (suivre le jour et la nuit) à **Allumés**, puis **Éteints**. L’éclairage des voitures et du village reste lié à la nuit.
+- Le **bouton rouge** fait retentir le sifflet de la vapeur ou le klaxon de la rame électrique, si le navigateur prend en charge Web Audio.
+
 ### Construire et jouer librement
 
 1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Ou, dès le premier **+**, choisir **Relier** et valider les deux pièces proposées. Appuyer sur **Démarrer**.
@@ -62,7 +69,7 @@ Le train repart en marche arrière en bout de voie. En arrivant par le tronc d�
 
 Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
 
-Le [test du poste de conduite](tests/conduite.html) vérifie le raccourci Espace, le sélecteur de vitesse et la disposition des commandes sur huit formats d’écran. Ouvrir `/tests/conduite.html`.
+Le [test du poste de conduite](tests/conduite.html) vérifie le raccourci Espace, la manette, le sens de marche, les modes de phares, le choix de l’avertisseur et la disposition des commandes sur huit formats d’écran. Ouvrir `/tests/conduite.html`.
 
 Le [test navigateur de la visite guidée](tests/visite.html) se lance de la même façon sur `/tests/visite.html`. Il termine les quatre défis puis interrompt une nouvelle visite pour vérifier la restauration du plateau, de l’historique, du cadrage et de l’aperçu en cours.
 

@@ -4,6 +4,7 @@
 
 - Une visite guidée propose quatre défis sur un lac d’essai, avec lecture facultative des consignes et retour au circuit initial.
 - Le poste de conduite réunit **Mon train**, **Démarrer / Pause** et trois allures en bas à gauche. Sur le plateau, **Espace** démarre ou suspend le trajet.
+- En marche, une manette règle la vitesse et un inverseur permet de rebrousser chemin. Les phares peuvent suivre la nuit ou être commandés manuellement. Chaque train a son avertisseur sonore, déclenché à la demande.
 
 ## 0.1.0 — 26 décembre 2026
 

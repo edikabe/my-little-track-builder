@@ -41,7 +41,7 @@ function tracerJoints(scene: THREE.Scene, couleur: number, hauteur: number) {
   }
 }
 
-export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
+export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerSens: (recule: boolean) => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
@@ -55,6 +55,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   const { soleil, regler } = lumiere(scene)
   const eclairerTrain = phares(scene)
   let nuit = false
+  let pharesManuels: boolean | undefined
+  let enRecul = false
   soleil.castShadow = true
   Object.assign(soleil.shadow.camera, { left: -540, right: 540, bottom: -540, top: 540, near: 1, far: 2000 })
   soleil.shadow.mapSize.set(2048, 2048)
@@ -191,7 +193,12 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     const poses = trainVisible ? trajet?.((dt * rame.vitesse * facteurVitesse) / 1000, rame.reculs) : undefined
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
-    eclairerTrain(nuit, rame, vehicules)
+    const recule = trajet?.recule() ?? false
+    if (recule !== enRecul) {
+      enRecul = recule
+      indiquerSens(recule)
+    }
+    eclairerTrain(pharesManuels ?? nuit, rame, vehicules)
     rendre(temps)
     // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
     // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
@@ -383,11 +390,16 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   return {
     // Garder aussi la fonction de parcours : elle contient le sens et la position exacte du train.
     suspendre() {
-      const avant = { plan, trajet, marche, trainVisible, min: controls.minZoom, max: controls.maxZoom }
+      const avant = {
+        plan, trajet, marche, trainVisible, pharesManuels, facteurVitesse,
+        min: controls.minZoom, max: controls.maxZoom,
+      }
+      pharesManuels = undefined
+      facteurVitesse = 1
       controls.saveState()
       ajusterCadre()
       return () => {
-        ;({ plan, trajet, marche, trainVisible } = avant)
+        ;({ plan, trajet, marche, trainVisible, pharesManuels, facteurVitesse } = avant)
         precedent = 0
         controls.enableRotate = !plan
         controls.minZoom = avant.min
@@ -433,6 +445,14 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       }
       railsEnApercu = ajouts
       replacerDecor = true
+      dessiner()
+    },
+    inverserMarche() {
+      trajet?.inverser()
+      dessiner()
+    },
+    reglerPhares(actif: boolean | undefined) {
+      pharesManuels = actif
       dessiner()
     },
     reglerVitesse(facteur: number) {
