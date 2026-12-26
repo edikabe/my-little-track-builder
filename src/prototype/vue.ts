@@ -128,10 +128,10 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   controls.addEventListener('change', dessiner)
 
   // Seul un cadrage explicite inclut éventuellement la pièce en aperçu.
-  function cadrer(ajout?: Rail) {
+  function cadrer(ajouts: Rail[] = []) {
     const w = cadre.clientWidth,
       h = cadre.clientHeight
-    const points = (ajout ? [...rails, ajout] : rails).flatMap(sommets)
+    const points = rails.concat(ajouts).flatMap(sommets)
     const xs = points.map((p) => p.x),
       ys = points.map((p) => p.y)
     const x = points.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0
@@ -262,15 +262,15 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       suivreMenu = suivi
       dessiner()
     },
-    apercu(rail?: Rail, bloque = false) {
+    apercu(ajouts: Rail[] = [], bloque = false) {
       preview.clear()
-      if (rail) {
+      for (const rail of ajouts) {
         const g = modele(rail)
         teinter(g, bloque ? 1 : 0)
         g.position.y = 3
         preview.add(g)
       }
-      decor(rail ? [...rails, rail] : rails)
+      decor(rails.concat(ajouts))
       dessiner()
     },
     jouer(actif: boolean) {

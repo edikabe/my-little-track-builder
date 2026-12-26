@@ -19,6 +19,8 @@ import {
   Map as Carte,
   Minus,
   MousePointerClick,
+  Link2,
+  Package,
   Pause,
   Play,
   Plus,
@@ -50,6 +52,9 @@ import {
   type Rail,
 } from './reseau'
 import { obstacle, sommets } from './rails'
+import { relier, type Resultat } from './relier'
+import { boiteDeSession } from './boite'
+import { aideRelier } from './aide-relier'
 import { placerMenu } from './menu'
 import { atelier } from './vue'
 import { commandesLocales } from './commande'
@@ -69,6 +74,7 @@ createIcons({
     Grid2x2,
     Infinity: Huit,
     Map: Carte,
+    Link2,
     Minus,
     Play,
     Plus,
@@ -96,11 +102,13 @@ const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
 let derniere: Famille | undefined
+type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }
 type Selection = { mode: 'rail'; rail: Rail; point: Point }
 type Outil =
   | { mode: 'choix'; port?: Bout }
   | { mode: 'pose'; port?: Bout; propositions: ReturnType<typeof candidats>; index: number; clic: Point }
   | Selection
+  | Liaison
 let outil: Outil | undefined
 
 // Les cartes suivent le cap du +. La commande, elle, garde la référence
@@ -111,8 +119,33 @@ function miniature(piece: Piece) {
   return images.get(piece)!
 }
 const actualiserCommande = commandesLocales(miniature)
+const boite = boiteDeSession(miniature)
+
+function arreterRecherche() {
+  if (outil?.mode === 'relier') outil.controle.abort()
+}
+async function proposer(port: Bout, cible?: Bout) {
+  arreterRecherche()
+  const demande: Liaison = { mode: 'relier', port, cible, controle: new AbortController() }
+  outil = demande
+  vue.apercu()
+  actualiser()
+  if (!cible) return
+  const resultat = await relier(rails, reseau, port, cible, boite.stock(), demande.controle.signal)
+  // Un changement de circuit ou une annulation a pu intervenir pendant la recherche.
+  if (outil !== demande) return
+  demande.resultat = resultat
+  vue.apercu(resultat.ajouts)
+  commandes()
+}
+function commencerLiaison(port: Bout) {
+  const autres = reseau.libres.filter((b) => b !== port)
+  void proposer(port, autres.length === 1 ? autres[0] : undefined)
+}
 function choisir(port?: Bout) {
   outil = { mode: 'choix', port }
+  bouton('link').hidden = !port || reseau.libres.length < 2
+  bouton('link').onclick = port ? () => aideRelier(reseau.libres.length, () => commencerLiaison(port)) : null
   vue.apercu()
   const ordre = derniere ? [derniere, ...familles.filter((f) => f !== derniere)] : familles
   const liste = el('pieces')
@@ -148,7 +181,7 @@ function choisir(port?: Bout) {
     }
     btn.onpointerenter = (e) => {
       if (e.pointerType === 'mouse' && outil?.mode === 'choix')
-        vue.apercu(proposition.rail, !!proposition.erreur)
+        vue.apercu([proposition.rail], !!proposition.erreur)
     }
     btn.onpointerleave = () => {
       if (outil?.mode === 'choix') vue.apercu()
@@ -160,6 +193,7 @@ function choisir(port?: Bout) {
   liste.querySelector('button')!.focus({ preventScroll: true })
 }
 function quitter() {
+  arreterRecherche()
   lecture = false
   vue.jouer(false)
   outil = undefined
@@ -218,15 +252,38 @@ function positionnerBoutons() {
   const marqueurs = new Map<HTMLElement, Point>()
   el('points').replaceChildren()
   const actif = outil
+  if (actif?.mode === 'relier' && !actif.cible) {
+    for (const [i, b] of reseau.libres.entries()) {
+      const depart = b === actif.port
+      const marqueur = document.createElement('button')
+      marqueur.className = depart ? 'raccord' : 'plus destination'
+      marqueur.innerHTML = icone(depart ? Link2 : Plus)
+      marqueur.disabled = depart
+      marqueur.title = depart ? 'Départ du raccord' : `Relier ici · ${b.rail.piece.nom} ${b.nom} (${i + 1})`
+      marqueur.setAttribute('aria-label', marqueur.title)
+      marqueur.onclick = () => proposer(actif.port, b)
+      el('points').append(marqueur)
+      marqueurs.set(marqueur, b)
+    }
+    vue.boutons(marqueurs)
+    return
+  }
   if (actif) {
     const menu = actif.mode === 'choix' ? catalogue : bar
-    const cible = actif.mode === 'rail' ? actif.point : (actif.port ?? { x: 0, y: 0 })
+    const cible =
+      actif.mode === 'rail'
+        ? actif.point
+        : actif.mode === 'relier' && actif.cible
+          ? { x: (actif.port.x + actif.cible.x) / 2, y: (actif.port.y + actif.cible.y) / 2 }
+          : (actif.port ?? { x: 0, y: 0 })
     const contour =
       actif.mode === 'pose'
         ? actif.propositions.flatMap((p) => sommets(p.rail))
         : actif.mode === 'rail'
           ? sommets(actif.rail)
-          : []
+          : actif.mode === 'relier'
+            ? (actif.resultat?.ajouts.flatMap(sommets) ?? [])
+            : []
     if (actif.mode === 'choix') {
       const point = document.createElement('span')
       point.className = 'raccord'
@@ -264,14 +321,38 @@ function commandes() {
     : `${icone(Play)}<span>Jouer</span>`
   bouton('play').setAttribute('aria-label', lecture ? 'Pause' : 'Jouer')
   catalogue.hidden = outil?.mode !== 'choix'
-  bar.hidden = !outil || outil.mode === 'choix'
-  hint.hidden = !!outil
+  const destination = outil?.mode === 'relier' && !outil.cible
+  bar.hidden = !outil || outil.mode === 'choix' || destination
+  bar.classList.toggle('liaison', outil?.mode === 'relier')
+  hint.hidden = !!outil && !destination
   const focus = bar.querySelector(':focus')?.classList
   bar.replaceChildren()
   const actif = outil
-  if (actif?.mode === 'pose') {
+  if (actif?.mode === 'relier') {
+    const { port, cible, resultat } = actif
+    if (!cible) {
+      hint.innerHTML = `<span>Choisis le <b>+</b> d’arrivée</span><button class="soft">Annuler</button>`
+      hint.querySelector('button')!.onclick = annuler
+    } else {
+      if (resultat) {
+        const { erreur, ajouts } = resultat
+        const n = ajouts.length
+        indication(erreur ?? `${n} pièce${n > 1 ? 's' : ''} à ajouter`, !!erreur)
+        if (n) action('Poser', Check, () => memoriser([...rails, ...ajouts]), 'accept')
+        const stock = action(
+          'Ma boîte',
+          Package,
+          () => boite.ouvrir(rails, () => proposer(port, cible)),
+          'soft stock',
+        )
+        stock.setAttribute('aria-pressed', String(!!boite.stock()))
+        if (reseau.libres.length > 2) action('Arrivée', Link2, () => commencerLiaison(port), 'soft')
+      } else indication('Recherche en cours…')
+      action('Annuler', X, annuler, 'cancel')
+    }
+  } else if (actif?.mode === 'pose') {
     const p = actif.propositions[actif.index]
-    vue.apercu(p.rail, !!p.erreur)
+    vue.apercu([p.rail], !!p.erreur)
     if (p.erreur || p.relie) {
       indication(
         p.erreur || (p.rail.piece.fermeture ? `Raccord · ${p.rail.piece.fermeture}` : 'Relie les deux bouts'),
@@ -348,6 +429,7 @@ function actualiser() {
 }
 function jouer(depart?: Rail) {
   if (!rails.length) return
+  arreterRecherche()
   outil = undefined
   vue.apercu()
   if (depart) vue.circuit(rails, reseau, undefined, depart)
@@ -381,7 +463,13 @@ bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undef
 bouton('zoom-in').onclick = () => vue.zoom(1.2)
 bouton('zoom-out').onclick = () => vue.zoom(1 / 1.2)
 bouton('fit').onclick = () =>
-  vue.cadrer(outil?.mode === 'pose' ? outil.propositions[outil.index].rail : undefined)
+  vue.cadrer(
+    outil?.mode === 'pose'
+      ? [outil.propositions[outil.index].rail]
+      : outil?.mode === 'relier'
+        ? outil.resultat?.ajouts
+        : undefined,
+  )
 for (const id of ['top', 'three'])
   bouton(id).onclick = () => {
     bouton('top').setAttribute('aria-pressed', String(id === 'top'))

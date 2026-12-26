@@ -22,7 +22,7 @@ mise run dev
 
 Ouvrir l’adresse locale indiquée par Vite. La tâche de développement installe automatiquement les dépendances npm à partir de `package-lock.json`. Les fichiers STL et le PDF locaux ne sont pas nécessaires.
 
-1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Appuyer sur **Jouer**.
+1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Ou, dès le premier **+**, choisir **Relier** et valider les deux pièces proposées. Appuyer sur **Jouer**.
 2. **Inventer un circuit.** Dans **Circuits**, choisir **Plateau vide**, puis toucher le **+** central pour ouvrir le catalogue. Choisir une pièce pour en voir l’aperçu. **Orienter** parcourt les assemblages possibles, y compris les deux faces des pièces réversibles. Un obstacle signalé en rouge empêche la pose. **Changer** rouvre le catalogue au même endroit et **Annuler** ferme le menu sans toucher au réseau.
 3. **Corriger.** Toucher un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, **Dévier** change la direction indiquée par la flèche verte. **Annuler** et **Rétablir** fonctionnent aussi après avoir vidé le plateau.
 4. **Explorer.** Passer de **3D** à **Dessus**, faire glisser le tapis, zoomer avec la molette ou deux doigts. En 3D, faire pivoter avec le bouton droit ou deux doigts. Le zoom et la position restent fixes pendant les aperçus, les poses, les retraits et les retours en arrière. Pour revoir tout le circuit, utiliser **Recentrer** sous le zoom. Dans **Circuits**, essayer **Le petit pont** : la locomotive et son wagon montent sur le pont, puis repassent dessous au milieu de ce huit de 18 pièces.
@@ -30,7 +30,7 @@ Ouvrir l’adresse locale indiquée par Vite. La tâche de développement instal
 
 **Aucune commande réelle n’est envoyée et aucun paiement n’est effectué.** Les bons sont consultables via **Commander → Commandes** jusqu’au rechargement de la page. Pour en conserver une copie, télécharger le CSV. Le choix des quantités ne modifie pas le circuit. Chaque aiguillage est compté comme une seule pièce, mécanisme et éventuels raccords compris.
 
-Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique. **Recharger la page réinitialise le circuit.** Il n’y a pas encore de sauvegarde du tracé, d’inventaire familial ni d’export pour l’impression.
+Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique. **Recharger la page réinitialise le circuit.** Il n’y a pas encore de sauvegarde du tracé, d’inventaire persistant ni d’export pour l’impression.
 
 | Tâche Mise | Effet |
 | --- | --- |
@@ -55,6 +55,16 @@ Les ressources utilisent des chemins relatifs. La démo inclut les [licences des
 Le **+** adapte les références à la direction du rail. Une **Courte** franchit une case : 50 mm en ligne droite, 50√2 mm (environ 70,71 mm) en diagonale. Une **Droite** en franchit deux et une **Longue** trois. Les virages à 45° et les aiguillages se terminent aussi sur la grille. Les dimensions affichées sont arrondies, pas les calculs.
 
 **Relie ici** indique une pièce qui raccorde deux extrémités en une pose. Si les deux bouts portent chacun un tenon, l’éditeur propose la variante à deux encoches. Deux encoches en vis-à-vis appellent la variante à deux tenons. Chaque variante a sa propre référence dans la commande. Aucun rail posé n’est étiré ou déplacé. Une voie bloquée ou deux bouts mal orientés peuvent toujours empêcher une fermeture.
+
+### Relier deux extrémités
+
+Toucher le **+** de départ puis **Relier**. S’il ne reste qu’un seul autre bout libre, il est choisi automatiquement. Sinon, toucher le **+** d’arrivée. Le tracé vert est un aperçu : **Poser** ajoute toutes les pièces en une fois, **Annuler** l’abandonne. Une seule annulation après la pose retire tout le raccord. Pour voir une grande proposition sans perdre son zoom de travail par surprise, utiliser **Recentrer**.
+
+Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la retrouver ou réactiver son affichage, ouvrir **? → Revoir l’aide de Relier**. Seule cette préférence est mémorisée localement, pas le circuit ni le stock.
+
+Le [finisseur](src/prototype/relier.ts) cherche parmi les droites, virages et ponts, avec leurs variantes diagonales et leurs embouts réels. Il évite les collisions avec le circuit et avec son propre tracé, sans déplacer l’existant ni utiliser une autre extrémité libre. Les aiguillages et croisements restent à poser manuellement. La recherche privilégie les trajets courts et les voies au sol. Elle s’arrête à 18 pièces par tracé et 2 400 étapes de recherche ; un échec ne prouve pas qu’il n’existe aucune solution.
+
+**Ma boîte**, dans l’aperçu ou le message d’échec, limite uniquement les propositions de **Relier**. Pour chaque référence, saisir le total possédé, y compris les exemplaires déjà posés. Une case vide vaut zéro. **Utiliser ma boîte** relance la recherche en déduisant les exemplaires en place. Par exemple, sur le lac initial, quatre courtes de 50 mm suffisent à la place des deux droites de 100 mm. **Sans limite** revient à la création libre. Ni les aperçus ni les commandes ne changent les quantités. Ces réglages ne durent que le temps de la session.
 
 **À essayer :** dans **Circuits → La grande boucle**, retirer la courte à deux encoches sur la ligne du haut. Toucher l’un des deux **+**, choisir **Courte** puis **Poser** : les 31 pièces forment de nouveau 33 jonctions. La ligne de 600 mm contient trois longues de 150 mm et trois courtes de 50 mm.
 
@@ -90,7 +100,7 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 
 ### Feuille de route
 
-- [ ] **Finir le circuit automatiquement.** Toucher deux extrémités libres et choisir **Relier**. L’éditeur propose les rails à ajouter sans déplacer les pièces déjà posées. Vérifier les raccords, les obstacles et, en mode **Ma boîte**, le stock disponible. Montrer le tracé avant validation ou expliquer pourquoi aucune solution n’a été trouvée.
+- [x] **Finir le circuit automatiquement.** [Relier deux extrémités](#relier-deux-extrémités) avec contrôle des raccords, des obstacles et du stock facultatif, aperçu et validation groupée.
 - [ ] **Choisir son train.** Sélectionner une locomotive ou une rame dans une galerie illustrée et pouvoir en changer sans reconstruire le circuit.
 - [x] **Pont monobloc.** Une seule pièce de 400 mm sur l’axe, avec une arche pour laisser passer une voie droite perpendiculaire.
 - [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.

@@ -51,6 +51,7 @@
       <aside id="catalogue" class="panel contexte" aria-labelledby="choix-titre" hidden>
         <div class="heading">
           <h2 id="choix-titre">Choisis une pièce</h2>
+          <button id="link" title="Relier" hidden><i data-lucide="link-2"></i>Relier</button>
           <button id="cancel-choice" title="Annuler"><i data-lucide="x"></i></button>
         </div>
         <div id="pieces"></div>
@@ -69,6 +70,29 @@
       </div>
       <div id="hint" class="panel" aria-live="polite"></div>
     </main>
+    <dialog id="link-help" aria-labelledby="link-help-title" aria-describedby="link-steps">
+      <div class="heading">
+        <h2 id="link-help-title">Relier deux rails</h2>
+        <button id="link-help-close" title="Fermer l’aide de Relier"><i data-lucide="x"></i></button>
+      </div>
+      <ol id="link-steps">
+        <li><span id="link-destination"></span></li>
+        <li>
+          <span
+            ><b>Vérifie le tracé vert.</b> C’est un aperçu. Avec <b>Ma boîte</b>, tu peux limiter la recherche
+            aux pièces que tu possèdes.</span
+          >
+        </li>
+        <li>
+          <span
+            >Touche <b>Poser</b> pour ajouter tous les rails d’un coup, ou <b>Annuler</b> pour ne rien
+            changer.</span
+          >
+        </li>
+      </ol>
+      <label><input id="link-help-hide" type="checkbox" /> Ne pas ré-afficher</label>
+      <button id="link-help-ok" class="accept" autofocus>OK j’ai compris</button>
+    </dialog>
     <dialog id="dialog">
       <button id="close" title="Fermer"><i data-lucide="x"></i></button>
       <section id="examples">
@@ -101,6 +125,12 @@
             choisie est proposée en premier.
           </li>
           <li>
+            Pour raccorder deux bouts, touche <b>+ → Relier</b>. S’il reste plusieurs arrivées, choisis le
+            deuxième <b>+</b>. Vérifie le tracé vert, puis touche <b>Poser</b>. <b>Ma boîte</b> permet de
+            limiter la recherche aux rails disponibles.
+            <button id="link-help-again" class="soft">Revoir l’aide de Relier</button>
+          </li>
+          <li>
             Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour fixer
             la pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
           </li>
@@ -131,6 +161,24 @@
           rejoint le tronc. Le circuit reste en mémoire jusqu’au rechargement de la page.
         </p>
       </section>
+    </dialog>
+    <dialog id="stock" aria-labelledby="stock-title">
+      <form>
+        <div class="heading">
+          <h2 id="stock-title">Ma boîte · Relier</h2>
+          <button type="button" title="Fermer ma boîte"><i data-lucide="x"></i></button>
+        </div>
+        <p>
+          Indique les quantités que tu possèdes, pièces déjà posées comprises. Une case vide vaut zéro. Seul
+          <b>Relier</b> utilise ce stock, jusqu’au rechargement.
+        </p>
+        <div class="stock-row"><span>Référence</span><span>Total</span><span>Reste</span></div>
+        <div id="stock-list"></div>
+        <div class="stock-actions">
+          <button id="free-stock" class="soft">Sans limite</button
+          ><button id="use-stock" class="accept">Utiliser ma boîte</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="order-dialog" aria-labelledby="order-title" aria-describedby="order-note">
       <div class="order-heading">

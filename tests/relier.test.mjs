@@ -1,0 +1,112 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { connexions, exemple, options, pieces } from '../src/prototype/reseau.ts'
+import { obstacle } from '../src/prototype/rails.ts'
+import { relier } from '../src/prototype/relier.ts'
+
+// Rejouer chaque pose comme dans l'éditeur et vérifier l'identité des bouts restés libres.
+async function verifier(rails, stock, i = 0, j = 1) {
+  const reseau = connexions(rails)
+  const avant = structuredClone(rails)
+  const a = reseau.libres[i],
+    b = reseau.libres[j]
+  const { ajouts, erreur } = await relier(rails, reseau, a, b, stock)
+  assert.deepEqual(rails, avant)
+  assert.ok(ajouts.length, erreur)
+  const assemble = rails.slice()
+  for (const rail of ajouts) {
+    assert.ok(pieces.includes(rail.piece))
+    assert.equal(obstacle(rail, assemble, connexions(assemble)), '')
+    assemble.push(rail)
+    if (stock) assert.ok(assemble.filter((r) => r.piece === rail.piece).length <= stock.get(rail.piece.id))
+  }
+  const libres = connexions(assemble).libres
+  assert.deepEqual(
+    libres,
+    reseau.libres.filter((p) => p !== a && p !== b),
+  )
+  return ajouts.map((r) => r.piece.id)
+}
+
+test('Relier propose deux droites de 100 mm dans les deux sens sans modifier le lac', async () => {
+  const rails = exemple('lac')
+  for (const sens of [0, 1])
+    assert.deepEqual(await verifier(rails, undefined, sens, 1 - sens), ['DRT-100', 'DRT-100'])
+})
+
+test('Relier ne touche pas à la troisième sortie d’un Y et peut fermer une boucle depuis une seule pièce', async () => {
+  const [y] = options('y')
+  for (const [a, b] of [
+    [0, 1],
+    [1, 2],
+    [2, 0],
+  ])
+    await verifier([y], undefined, a, b)
+  await verifier([options('virage')[0]])
+})
+
+test('Relier retrouve une fermeture double, une diagonale et un pont au-dessus de la voie existante', async () => {
+  assert.deepEqual(await verifier(exemple('boucle').slice(0, -1)), ['DRT-050-FF'])
+  assert.deepEqual(await verifier(exemple('huit').slice(0, -1)), ['DRT-D1'])
+  assert.deepEqual(await verifier(exemple('pont').slice(1)), ['PONT-A'])
+})
+
+function barriere(x) {
+  const [droite] = options('droite')
+  return [
+    { ...droite, x: -x - 100 },
+    { ...droite, x },
+    { ...droite, cap: 180, y: 50 },
+  ]
+}
+
+test('Relier contourne un obstacle sans prendre un raccord voisin ni croiser sa propre piste', async () => {
+  const ajouts = await verifier(barriere(200), undefined, 1, 2)
+  assert.ok(ajouts.some((id) => id.startsWith('CRB')))
+})
+
+test('Relier distingue un passage bloqué, une annulation et un raccord déjà occupé', async () => {
+  const rails = barriere(100),
+    res = connexions(rails)
+  const [occupe, a, b] = res.libres
+  const echec = await relier(rails, res, a, b)
+  assert.deepEqual(echec.ajouts, [])
+  assert.match(echec.erreur, /passage/)
+  const stop = await relier(rails, res, a, b, undefined, AbortSignal.abort())
+  assert.match(stop.erreur, /annulée/)
+  const suite = options('droite', occupe)[0]
+  const nouveau = connexions([...rails, suite])
+  const invalide = await relier(
+    [...rails, suite],
+    nouveau,
+    nouveau.liens.keys().next().value,
+    nouveau.libres[0],
+  )
+  assert.match(invalide.erreur, /deux bouts libres/)
+  assert.equal(occupe.rail, rails[0])
+})
+
+test('Ma boîte déduit les exemplaires en place et change le tracé selon les quantités', async () => {
+  const rails = exemple('lac'),
+    res = connexions(rails)
+  const stock = new Map([['DRT-100', 3]])
+  const echec = await relier(rails, res, ...res.libres, stock)
+  assert.deepEqual(echec.ajouts, [])
+  assert.match(echec.erreur, /pièces restantes/)
+  assert.equal(stock.get('DRT-100'), 3)
+  stock.set('DRT-100', 4)
+  assert.deepEqual(await verifier(rails, stock), ['DRT-100', 'DRT-100'])
+  stock.set('DRT-100', 2)
+  stock.set('DRT-050', 4)
+  assert.deepEqual(await verifier(rails, stock), Array(4).fill('DRT-050'))
+  assert.equal(stock.get('DRT-050'), 4)
+})
+
+test('les variantes à deux encoches ou deux tenons peuvent aussi servir en milieu de liaison', async () => {
+  const stock = new Map([
+    ['DRT-100-FF', 1],
+    ['DRT-100-MM', 1],
+  ])
+  const refs = await verifier(exemple('lac'), stock)
+  assert.deepEqual(refs.sort(), ['DRT-100-FF', 'DRT-100-MM'])
+})

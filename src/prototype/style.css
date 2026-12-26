@@ -218,3 +218,55 @@ body[data-variant] #frame {bottom:115px}
   .piece.derniere img {height:20px}
   .piece {font-size:12px;padding:3px 1px}
 }
+
+/* Raccords automatiques : distinguer la proposition des rails déjà posés. */
+#link {background:#ddf6e8;color:#067464;padding:0 10px;gap:5px;margin-left:auto}
+#link:hover:not(:disabled),#bar .stock[aria-pressed=true] {background:#bceedd;color:#046859}
+#points button.raccord:disabled {opacity:1}
+#bar.liaison {flex-wrap:wrap;width:280px}
+#bar.liaison:has(button:nth-child(5)) {width:354px}
+#bar.liaison button {flex:1}
+#bar.liaison [role=status] {width:100%;position:static;translate:none;box-shadow:none;background:none;white-space:normal;padding:3px 4px;line-height:1.2}
+#stock {padding:16px;width:min(460px,96vw)}
+#stock form {display:flex;flex-direction:column;max-height:calc(90dvh - 34px)}
+#stock p {font-size:14px;line-height:1.3;margin:3px 0 12px}
+#stock-list {overflow:auto;scrollbar-width:thin;min-height:64px}
+#stock-list h3 {display:flex;align-items:center;gap:10px;font:550 18px var(--title);margin:8px 0 0;background:#f0f1e9;border-radius:12px;padding:4px 12px}
+#stock-list img {width:64px;height:40px}
+.stock-row,#stock-list label {display:grid;grid-template-columns:1fr 64px 56px;gap:6px;align-items:center;padding:6px 5px;font-weight:800;font-size:14px}
+.stock-row {background:#ddf6e8;color:#046859;border-radius:10px}
+.stock-row span:not(:first-child),#stock output {text-align:center}
+#stock-list label {border-bottom:1px solid #e8e7d9}
+#stock-list input {background:white;color:var(--ink);border:2px solid #dfe3dd;border-radius:10px;font:inherit;font-size:16px;width:100%;padding:7px;text-align:center}
+.stock-actions {display:flex;gap:10px;justify-content:flex-end;padding-top:12px}
+.stock-actions button {padding:0 12px}
+@media (max-width:385px) {
+  #catalogue .heading h2 {font-size:17px}
+  #link {font-size:13px;padding:0 6px}
+  .stock-actions button {font-size:14px;padding:0 9px}
+}
+
+/* Aide de Relier : un dialogue centré, indépendant de la caméra du plateau. */
+#link-help {position:fixed;inset:0;margin:auto;width:min(444px,94vw);max-height:calc(100dvh - 20px);padding:20px 24px 24px}
+#link-help .heading {padding:0}
+#link-help-close {margin-right:-6px}
+#link-help .heading h2 {font-size:26px}
+#link-steps {display:grid;gap:15px;margin:12px 0 8px;padding:0 0 18px;list-style:none;border-bottom:1px solid #e0e6dc;counter-reset:etape}
+#link-steps li {display:flex;align-items:flex-start;gap:12px;padding:0;line-height:1.45;color:#526771;counter-increment:etape}
+#link-steps li::before {content:counter(etape);flex:none;display:grid;place-items:center;width:30px;height:30px;background:#ddf6e8;color:#046859;border-radius:50%;font:600 19px var(--title)}
+#link-steps b {color:var(--ink);font-weight:900}
+#link-steps li:nth-child(2) b:first-child {color:#067464}
+#link-help label {display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-weight:800;margin-bottom:8px}
+#link-help input {margin:0;width:21px;height:21px;accent-color:var(--green);cursor:pointer}
+#link-help-ok {width:100%;font-size:17px;min-height:48px}
+#link-help-again {padding:0 14px;margin-top:8px}
+@media (max-width:450px) {
+  #link-help {padding:14px 17px 17px}
+  #link-steps {font-size:15px;gap:12px}
+}
+@media (max-height:510px) and (orientation:landscape) {
+  #link-help {width:min(600px,94vw);padding:10px 18px 14px}
+  #link-steps {margin:5px 0;gap:9px;padding-bottom:10px;font-size:14px}
+  #link-help label {margin:0;display:inline-flex;width:52%}
+  #link-help-ok {width:46%;min-height:42px}
+}

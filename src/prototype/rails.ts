@@ -84,7 +84,16 @@ function decouper(rail: Rail) {
       triangles.push(face.map((i) => bord[i]))
     }
   }
-  return { points, triangles }
+  const xs = points.map((p) => p.x),
+    ys = points.map((p) => p.y)
+  return {
+    points,
+    triangles,
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  }
 }
 const cache = new WeakMap<Rail, ReturnType<typeof decouper>>()
 function surface(r: Rail) {
@@ -123,11 +132,12 @@ export function obstacle(r: Rail, posees: Rail[], reseau: Reseau): string {
     if (rencontre && (!accoles(port, rencontre) || reseau.liens.has(rencontre)))
       return 'Raccords incompatibles'
   }
-  const a = surface(r).triangles
+  const a = surface(r)
   for (const autre of posees) {
+    const b = surface(autre)
+    if (a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY) continue
     if (sousTablier(r, autre) || sousTablier(autre, r)) continue
-    const b = surface(autre).triangles
-    if (a.some((u) => b.some((v) => !separes(u, v) && !separes(v, u))))
+    if (a.triangles.some((u) => b.triangles.some((v) => !separes(u, v) && !separes(v, u))))
       return 'Un autre rail occupe cet espace'
   }
   return ''

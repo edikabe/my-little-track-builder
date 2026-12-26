@@ -75,10 +75,10 @@ function fermer(rail: Rail, entree: Port, libres: Bout[]): Rail {
 
 // Le catalogue montre une carte par famille. Chaque possibilité correspond à
 // une référence physique de la gamme, y compris les diagonales et fermetures.
-export function options(famille: Famille, cible?: Bout, libres: Bout[] = []): Rail[] {
+export function options(famille: Famille, cible?: Bout, libres: Bout[] = [], inclureDoubles = false): Rail[] {
   const liste: Rail[] = []
   for (const piece of pieces) {
-    if (piece.famille !== famille || piece.fermeture) continue
+    if (piece.famille !== famille || (piece.fermeture && !inclureDoubles)) continue
     const faces = piece.reversible ? [false, true] : [false]
     if (!cible) {
       if (piece.ports[0].tenon) continue
@@ -90,6 +90,9 @@ export function options(famille: Famille, cible?: Bout, libres: Bout[] = []): Ra
       continue
     }
     for (const port of piece.ports) {
+      // Avec un stock limité, un double peut aussi servir au milieu d'un raccord.
+      // Une droite à deux embouts identiques n'a qu'une pose distincte.
+      if (piece.fermeture && famille !== 'virage' && port.nom === 'B') continue
       if (port.tenon === cible.tenon || oblique(cible.cap - port.cap) !== piece.diagonale) continue
       for (const miroir of faces) liste.push(fermer(aligner(piece, cible, port, miroir), port, libres))
     }
