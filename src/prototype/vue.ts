@@ -1,7 +1,10 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { modele, sommets } from './rails'
-import { profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
+import { modele, sommets, traitsDeJonction } from './rails'
+import { connexions, profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
 import { paysage } from './paysage'
 import { rames, type Rame } from './rames'
 import { parcours } from './train'
@@ -11,6 +14,37 @@ function lumiere(scene: THREE.Scene) {
   soleil.position.set(-350, 720, 240)
   scene.add(soleil, new THREE.HemisphereLight('#fffaff', '#e9d8bb', 1.64))
   return soleil
+}
+
+// Une seule série de traits par réseau, indépendante des rails sélectionnables.
+// La largeur est en pixels pour rester lisible de loin et discrète de près.
+function tracerJoints(scene: THREE.Scene, couleur: number, hauteur: number) {
+  const mat = new LineMaterial({
+    color: couleur,
+    linewidth: 1.3,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+  })
+  let precedent: Reseau | undefined
+  let traits: LineSegments2 | undefined
+  return (reseau?: Reseau) => {
+    if (reseau === precedent) return
+    precedent = reseau
+    if (traits) {
+      scene.remove(traits)
+      traits.geometry.dispose()
+      traits = undefined
+    }
+    if (!reseau?.liens.size) return
+    const geo = new LineSegmentsGeometry().setPositions(traitsDeJonction(reseau))
+    traits = new LineSegments2(geo, mat)
+    traits.position.y = hauteur
+    scene.add(traits)
+  }
 }
 
 export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
@@ -37,6 +71,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   const posees = new THREE.Group(),
     preview = new THREE.Group()
   scene.add(posees, preview)
+  const hauteurApercu = 3
+  const joints = tracerJoints(scene, 0x703510, 0)
+  const jointsApercu = tracerJoints(scene, 0x06483e, hauteurApercu)
   const depot = new Map<Rame, THREE.Group[]>()
   function modeles(rame: Rame) {
     if (!depot.has(rame)) {
@@ -302,6 +339,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   function circuit(liste: Rail[], reseau: Reseau, selection?: Rail, depart?: Rail) {
     rails = liste
     posees.clear()
+    joints(reseau)
     trainVisible = !selection && rails.length >= 3
     for (const rail of rails) {
       const modeleRail = modele(rail)
@@ -333,10 +371,11 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     },
     apercu(ajouts: Rail[] = [], bloque = false) {
       preview.clear()
+      jointsApercu(ajouts.length > 1 ? connexions(ajouts) : undefined)
       for (const rail of ajouts) {
         const g = modele(rail)
         teinter(g, bloque ? 1 : 0)
-        g.position.y = 3
+        g.position.y = hauteurApercu
         preview.add(g)
       }
       decor(rails.concat(ajouts))

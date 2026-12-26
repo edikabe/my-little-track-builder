@@ -114,6 +114,8 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 
 La première version prend la forme d’une **maquette cartoon, colorée et mignonne** : locomotive rouge aux formes arrondies, gare, arbres et étang. Les décors proches d’une voie s’effacent pour ne pas gêner la construction.
 
+Un trait brun suit les rainures et les flancs du bois à chaque jonction. Il permet de distinguer les pièces sans les écarter. Le même repère, en vert foncé, distingue les pièces d’un raccord en aperçu.
+
 - **Pour le parent :** une vue du dessus lisible, des dimensions précises et un compteur de pièces accessibles sans quitter le plan.
 - **Pour l’enfant :** de grands boutons illustrés, des gestes simples utilisables au doigt ou à la souris et une action « Annuler » toujours visible. Pas besoin de savoir lire pour lancer le train.
 - **Pour les deux :** montrer où une pièce peut s’emboîter avec sa silhouette et un symbole, sans se fier uniquement à la couleur.

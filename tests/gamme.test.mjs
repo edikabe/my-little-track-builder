@@ -14,11 +14,12 @@ import {
   pas,
   pieces,
   profil,
+  raccords,
   rad,
   surTrajet,
   voieActive,
 } from '../src/prototype/reseau.ts'
-import { obstacle, plan } from '../src/prototype/rails.ts'
+import { obstacle, plan, traitsDeJonction } from '../src/prototype/rails.ts'
 import { parcours } from '../src/prototype/train.ts'
 
 function proche(valeur, cible, marge = 1e-7) {
@@ -73,6 +74,40 @@ test('les deux rainures restent espacées de 25 mm à l’intérieur des virages
       proche((a + b) / 2, -12.5, 0.01)
       proche((c + d) / 2, 12.5, 0.01)
     }
+  }
+})
+
+test('un seul joint par raccord réel, sans traverser le tenon ni masquer les rainures', () => {
+  assert.deepEqual(traitsDeJonction(connexions([options('droite')[0]])), [])
+  for (const modele of ['lac', 'huit', 'boucle', 'pont']) {
+    const reseau = connexions(exemple(modele))
+    const traits = traitsDeJonction(reseau)
+    const ports = [...reseau.liens.keys()].filter((p) => p.tenon)
+    // Les deux moitiés de chaque joint suivent le relief du bois jusqu’au sol.
+    let i = 0
+    for (const p of ports) {
+      const d = direction(p.cap)
+      for (const signe of [-1, 1]) {
+        let largeur = 0
+        for (let segment = 0; segment < 6; segment++) {
+          const [x, h, z, x2, h2, z2] = traits.slice(i, i + 6)
+          i += 6
+          for (const [a, b] of [
+            [x, z],
+            [x2, z2],
+          ]) {
+            proche((a - p.x) * d.x - (b + p.y) * d.y, 0)
+            assert.ok(signe * ((a - p.x) * d.y + (b + p.y) * d.x) >= raccords.tenon.largeurCol / 2 - 1e-7)
+          }
+          const longueur = Math.hypot(x2 - x, z2 - z)
+          if (h === profil.hauteur - profil.rainures.profondeur && h === h2)
+            proche(longueur, profil.rainures.largeurOuverture)
+          largeur += longueur
+        }
+        proche(largeur, (profil.largeur - raccords.tenon.largeurCol) / 2)
+      }
+    }
+    assert.equal(i, traits.length)
   }
 })
 

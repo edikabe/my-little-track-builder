@@ -143,6 +143,36 @@ export function obstacle(r: Rail, posees: Rail[], reseau: Reseau): string {
   return ''
 }
 
+// Joint visuel uniquement : suivre la section du bois sans barrer le col du tenon.
+// Les positions sont données dans le repère Three.js, par paires de points.
+export function traitsDeJonction(reseau: Reseau) {
+  const h = profil.hauteur,
+    fond = h - g.profondeur
+  const interieur = (g.entraxe - g.largeurOuverture) / 2
+  const exterieur = interieur + g.largeurOuverture
+  const section: XY[] = [
+    [tenon.largeurCol / 2, h],
+    [interieur, h],
+    [interieur, fond],
+    [exterieur, fond],
+    [exterieur, h],
+    [largeur / 2, h],
+    [largeur / 2, 0],
+  ]
+  const traits: number[] = []
+  for (const p of reseau.liens.keys()) {
+    if (!p.tenon) continue // La liaison figure dans les deux sens.
+    for (const signe of [-1, 1]) {
+      const ligne = section.map(([x, z]) => {
+        const [a, b] = point(p, signe * x)
+        return [a, z, -b]
+      })
+      for (let i = 1; i < ligne.length; i++) traits.push(...ligne[i - 1], ...ligne[i])
+    }
+  }
+  return traits
+}
+
 function textureBois() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 512
