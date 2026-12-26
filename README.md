@@ -43,7 +43,7 @@ Quand le train roule, un pupitre s’ouvre au-dessus de **Pause** :
 - **Avant / Arrière** indique le sens actuel. Toucher l’inverseur pour revenir sur ses pas, même après un aiguillage. En bout de voie, la rame repart toute seule dans l’autre sens.
 - La **manette jaune** règle les trois allures, comme le bouton de vitesse.
 - **Phares** passe de **Auto** (suivre le jour et la nuit) à **Allumés**, puis **Éteints**. L’éclairage des voitures et du village reste lié à la nuit.
-- Le **bouton rouge** fait retentir le sifflet de la vapeur ou le klaxon de la rame électrique, si le navigateur prend en charge Web Audio.
+- Le **bouton rouge** fait retentir le sifflet de la vapeur ou le klaxon de la rame électrique, si le navigateur prend en charge Web Audio. Maintenir le bouton enfoncé pour prolonger le son, puis relâcher pour le laisser s’éteindre. Au clavier, maintenir **Espace** ou **Entrée** quand le bouton rouge a le focus.
 
 ### Construire et jouer librement
 

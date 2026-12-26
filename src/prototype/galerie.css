@@ -78,9 +78,9 @@
 #controls #reverse[aria-pressed=true] {background:#ffc863;box-shadow:0 3px #c98b37}
 #reverse[aria-pressed=true] svg {transform:scaleX(-1)}
 #controls #headlights[data-mode="Allumés"] {background:#fff195;box-shadow:0 3px #cfaf38}
-#controls #horn {background:#fc6746;color:white;box-shadow:0 4px #b33a29;border-radius:50%;width:46px;height:46px;flex:none}
+#controls #horn {touch-action:none;-webkit-touch-callout:none;background:#fc6746;color:white;box-shadow:0 4px #b33a29;border-radius:50%;width:46px;height:46px;flex:none}
 #controls #horn svg {width:26px;height:26px}
-#controls #horn:active {box-shadow:0 1px #b33a29;translate:0 3px}
+#controls #horn.enfonce {box-shadow:0 1px #b33a29;translate:0 3px}
 #lever {appearance:none;flex:1;min-width:54px;width:0;height:44px;margin:0;cursor:pointer;background:linear-gradient(#102833,#102833) center / 100% 9px no-repeat;border-radius:10px;accent-color:var(--orange)}
 #lever::-webkit-slider-thumb {appearance:none;width:24px;height:35px;border-radius:9px;background:#ffbc49;border:3px solid #ffe09f;box-shadow:0 3px #ad6a29}
 #lever::-moz-range-thumb {width:18px;height:29px;border-radius:9px;background:#ffbc49;border:3px solid #ffe09f;box-shadow:0 3px #ad6a29}

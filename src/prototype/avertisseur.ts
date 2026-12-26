@@ -2,8 +2,7 @@ import type { Rame } from './rames'
 
 // Le souffle ouvre les deux trompes à quelques millisecondes d’écart.
 // La pression colore surtout l’attaque : le cuivre s’adoucit à la coupure.
-function klaxon(audio: AudioContext, frequences: number[], debut: number, duree: number) {
-  const coupure = debut + duree
+function klaxon(audio: AudioContext, frequences: number[], debut: number) {
   const sortie = audio.createGain()
   sortie.gain.value = 0.105
   sortie.connect(audio.destination)
@@ -12,8 +11,7 @@ function klaxon(audio: AudioContext, frequences: number[], debut: number, duree:
   pavillon.type = 'lowpass'
   pavillon.frequency.setValueAtTime(700, debut)
   pavillon.frequency.exponentialRampToValueAtTime(3700, debut + 0.065)
-  pavillon.frequency.exponentialRampToValueAtTime(2400, coupure)
-  pavillon.frequency.exponentialRampToValueAtTime(550, coupure + 0.12)
+  pavillon.frequency.setTargetAtTime(2400, debut + 0.065, 0.09)
   pavillon.connect(sortie)
 
   // Réflexions courtes et atténuées, sans boucle de rétroaction.
@@ -26,7 +24,8 @@ function klaxon(audio: AudioContext, frequences: number[], debut: number, duree:
   }
 
   const bruit = audio.createBufferSource()
-  bruit.buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * (duree + 0.2)), audio.sampleRate)
+  bruit.buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+  bruit.loop = true
   const canal = bruit.buffer.getChannelData(0)
   for (let i = 0; i < canal.length; i++) canal[i] = Math.random() * 2 - 1
   const air = audio.createBiquadFilter()
@@ -36,19 +35,17 @@ function klaxon(audio: AudioContext, frequences: number[], debut: number, duree:
   souffle.gain.setValueAtTime(0, debut)
   souffle.gain.linearRampToValueAtTime(0.65, debut + 0.015)
   souffle.gain.setTargetAtTime(0.09, debut + 0.015, 0.035)
-  souffle.gain.setTargetAtTime(0, coupure, 0.025)
   bruit.connect(air).connect(souffle).connect(sortie)
   bruit.start(debut)
 
   const harmoniques = new Float32Array([0, 1, 0.8, 0.63, 0.51, 0.26, 0.21, 0.17, 0.09, 0.06])
   const onde = audio.createPeriodicWave(new Float32Array(harmoniques.length), harmoniques)
-  for (const [i, hz] of frequences.entries()) {
+  const trompes = frequences.map((hz, i) => {
     const attaque = debut + 0.012 + i * 0.027
     const ton = audio.createOscillator()
     ton.setPeriodicWave(onde)
     ton.frequency.setValueAtTime(hz * 0.93, attaque)
     ton.frequency.setTargetAtTime(hz, attaque, 0.014)
-    ton.frequency.setTargetAtTime(hz * 0.955, coupure, 0.04)
     const vibration = audio.createOscillator()
     vibration.frequency.value = 6.3 + i * 1.4
     const profondeur = audio.createGain()
@@ -58,43 +55,105 @@ function klaxon(audio: AudioContext, frequences: number[], debut: number, duree:
     pression.gain.setValueAtTime(0, attaque)
     pression.gain.linearRampToValueAtTime(1, attaque + 0.028)
     pression.gain.setTargetAtTime(0.8, attaque + 0.028, 0.085)
-    pression.gain.setTargetAtTime(0, coupure + i * 0.017, 0.024)
     ton.connect(pression).connect(pavillon)
     vibration.start(attaque)
     ton.start(attaque)
-    vibration.stop(coupure + 0.18)
-    ton.stop(coupure + 0.18)
+    return { ton, vibration, pression, hz }
+  })
+  return () => {
+    // Même un tap très bref laisse aux deux trompes le temps de démarrer.
+    const fin = Math.max(audio.currentTime, debut + 0.12)
+    souffle.gain.setTargetAtTime(0, fin, 0.04)
+    bruit.stop(fin + 0.3)
+    pavillon.frequency.setTargetAtTime(550, fin, 0.07)
+    for (const [i, { ton, vibration, pression, hz }] of trompes.entries()) {
+      ton.frequency.setTargetAtTime(hz * 0.955, fin, 0.07)
+      pression.gain.setTargetAtTime(0, fin + i * 0.017, 0.05)
+      vibration.stop(fin + 0.38)
+      ton.stop(fin + 0.38)
+    }
   }
 }
 
-// Aucun contexte audio avant le premier appui. Limiter les appuis rapprochés.
-export function avertisseur() {
-  let audio: AudioContext | undefined
-  let fin = 0
-  return async ({ id, avertisseur }: Rame) => {
-    audio ??= new AudioContext()
-    if (audio.state !== 'running') await audio.resume()
-    const debut = audio.currentTime
-    if (debut < fin) return
-    if (id !== 'vapeur') {
-      const duree = id === 'fret' ? 0.63 : 0.46
-      fin = debut + duree + 0.08
-      return klaxon(audio, avertisseur, debut, duree)
-    }
-    fin = debut + 0.72
-    const volume = audio.createGain()
-    volume.connect(audio.destination)
-    volume.gain.setValueAtTime(0, debut)
-    volume.gain.linearRampToValueAtTime(0.045, debut + 0.045)
-    volume.gain.setTargetAtTime(0, fin - 0.19, 0.035)
-    for (const hz of avertisseur) {
-      const ton = audio.createOscillator()
-      ton.frequency.setValueAtTime(hz * 0.83, debut)
-      ton.frequency.linearRampToValueAtTime(hz, debut + 0.13)
-      ton.frequency.linearRampToValueAtTime(hz * 0.94, fin)
-      ton.connect(volume)
-      ton.start(debut)
-      ton.stop(fin)
+function sifflet(audio: AudioContext, frequences: number[], debut: number) {
+  const volume = audio.createGain()
+  volume.connect(audio.destination)
+  volume.gain.setValueAtTime(0, debut)
+  volume.gain.linearRampToValueAtTime(0.045, debut + 0.045)
+  volume.gain.setTargetAtTime(0.035, debut + 0.045, 0.1)
+  const tons = frequences.map((hz) => {
+    const ton = audio.createOscillator()
+    ton.frequency.setValueAtTime(hz * 0.83, debut)
+    ton.frequency.linearRampToValueAtTime(hz, debut + 0.13)
+    ton.connect(volume)
+    ton.start(debut)
+    return { ton, hz }
+  })
+  return () => {
+    const fin = Math.max(audio.currentTime, debut + 0.14)
+    volume.gain.setTargetAtTime(0, fin, 0.075)
+    for (const { ton, hz } of tons) {
+      ton.frequency.setTargetAtTime(hz * 0.92, fin, 0.12)
+      ton.stop(fin + 0.55)
     }
   }
+}
+
+export function avertisseur(bouton: HTMLButtonElement, rame: () => Rame) {
+  let audio: AudioContext | undefined
+  let appui: { source: string | number; relacher: () => void } | undefined
+  function relacher() {
+    appui?.relacher()
+    appui = undefined
+    bouton.classList.remove('enfonce')
+  }
+  function indisponible() {
+    relacher()
+    bouton.disabled = true
+    bouton.title = 'Son indisponible'
+    bouton.setAttribute('aria-label', bouton.title)
+  }
+  function appuyer(source: string | number) {
+    if (appui || bouton.disabled) return
+    try {
+      audio ??= new AudioContext()
+      // Programmer immédiatement le son et sa coupure, même si le navigateur
+      // n’a pas fini de réveiller le contexte lors du premier appui.
+      if (audio.state !== 'running') void audio.resume().catch(indisponible)
+      const train = rame()
+      const jouer = train.id === 'vapeur' ? sifflet : klaxon
+      appui = { source, relacher: jouer(audio, train.avertisseur, audio.currentTime) }
+      bouton.classList.add('enfonce')
+    } catch {
+      indisponible()
+    }
+  }
+  bouton.disabled = !window.AudioContext
+  bouton.onpointerdown = (e) => {
+    if (e.button !== 0 || appui) return
+    bouton.setPointerCapture(e.pointerId)
+    appuyer(e.pointerId)
+  }
+  bouton.onpointerup = bouton.onpointercancel = bouton.onlostpointercapture = (e: PointerEvent) => {
+    if (appui?.source === e.pointerId) relacher()
+  }
+  bouton.oncontextmenu = (e) => e.preventDefault()
+  bouton.onkeydown = (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return
+    e.preventDefault()
+    if (!e.repeat) appuyer(e.key)
+  }
+  bouton.onkeyup = (e) => {
+    if (appui?.source === e.key) relacher()
+  }
+  // Activation sans événement de pointeur ni de touche (lecteur d’écran).
+  bouton.onclick = (e) => {
+    if (e.detail !== 0 || appui) return
+    appuyer('clic')
+    relacher()
+  }
+  bouton.onblur = relacher
+  window.addEventListener('blur', relacher)
+  document.addEventListener('visibilitychange', relacher)
+  return relacher
 }

@@ -45,16 +45,7 @@ export function poste(vue: ReturnType<typeof atelier>, rame: () => Rame) {
   }
 
   const klaxon = bouton('horn')
-  const sonner = avertisseur()
-  klaxon.disabled = !window.AudioContext
-  klaxon.onclick = async () => {
-    try {
-      await sonner(rame())
-    } catch {
-      klaxon.disabled = true
-      nommer()
-    }
-  }
+  const relacher = avertisseur(klaxon, rame)
   function nommer() {
     klaxon.title = klaxon.disabled ? 'Son indisponible' : rame().id === 'vapeur' ? 'Sifflet' : 'Klaxon'
     klaxon.setAttribute('aria-label', klaxon.title)
@@ -62,6 +53,7 @@ export function poste(vue: ReturnType<typeof atelier>, rame: () => Rame) {
   document.getElementById('depot')!.addEventListener('close', nommer)
   return (visible: boolean) => {
     if (visible) nommer()
+    else relacher()
     document.getElementById('controls')!.hidden = !visible
   }
 }
