@@ -296,7 +296,7 @@ export const rames = [
   },
   {
     id: 'vapeur',
-    avertisseur: [810, 1220],
+    avertisseur: [555],
     nom: 'La vapeur',
     detail: 'Locomotive et rondins',
     vitesse: 90,

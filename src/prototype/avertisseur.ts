@@ -1,5 +1,14 @@
 import type { Rame } from './rames'
 
+function bruitBlanc(audio: AudioContext) {
+  const bruit = audio.createBufferSource()
+  bruit.buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+  bruit.loop = true
+  const canal = bruit.buffer.getChannelData(0)
+  for (let i = 0; i < canal.length; i++) canal[i] = Math.random() * 2 - 1
+  return bruit
+}
+
 // Sur le TGV, les deux trompes se relaient au lieu de sonner ensemble.
 // La pression colore surtout l’attaque : le cuivre s’adoucit à la coupure.
 function klaxon(audio: AudioContext, train: Rame, debut: number) {
@@ -24,11 +33,7 @@ function klaxon(audio: AudioContext, train: Rame, debut: number) {
     pavillon.connect(reflet).connect(gain).connect(sortie)
   }
 
-  const bruit = audio.createBufferSource()
-  bruit.buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
-  bruit.loop = true
-  const canal = bruit.buffer.getChannelData(0)
-  for (let i = 0; i < canal.length; i++) canal[i] = Math.random() * 2 - 1
+  const bruit = bruitBlanc(audio)
   const air = audio.createBiquadFilter()
   air.type = 'bandpass'
   air.frequency.value = 1700
@@ -85,26 +90,48 @@ function klaxon(audio: AudioContext, train: Rame, debut: number) {
 }
 
 function sifflet(audio: AudioContext, train: Rame, debut: number) {
-  const volume = audio.createGain()
-  volume.connect(audio.destination)
-  volume.gain.setValueAtTime(0, debut)
-  volume.gain.linearRampToValueAtTime(0.045, debut + 0.045)
-  volume.gain.setTargetAtTime(0.035, debut + 0.045, 0.1)
-  const tons = train.avertisseur.map((hz) => {
-    const ton = audio.createOscillator()
-    ton.frequency.setValueAtTime(hz * 0.83, debut)
-    ton.frequency.linearRampToValueAtTime(hz, debut + 0.13)
-    ton.connect(volume)
-    ton.start(debut)
-    return { ton, hz }
-  })
+  const [hz] = train.avertisseur
+  const sortie = audio.createGain()
+  sortie.gain.value = 0.06
+  sortie.connect(audio.destination)
+
+  // La vapeur s’échappe avant que le sifflet prenne sa hauteur de régime.
+  const vapeur = bruitBlanc(audio)
+  const air = audio.createBiquadFilter()
+  air.type = 'bandpass'
+  air.frequency.value = 1550
+  air.Q.value = 0.95
+  const souffle = audio.createGain()
+  souffle.gain.setValueAtTime(0, debut)
+  souffle.gain.linearRampToValueAtTime(1.6, debut + 0.028)
+  souffle.gain.setTargetAtTime(0.44, debut + 0.028, 0.065)
+  vapeur.connect(air).connect(souffle).connect(sortie)
+
+  // Un seul tuyau, avec des harmoniques discrètes et une pression fluctuante.
+  const tuyau = audio.createOscillator()
+  tuyau.setPeriodicWave(audio.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0.13, 0.035])))
+  tuyau.frequency.setValueAtTime(hz * 0.87, debut + 0.02)
+  tuyau.frequency.setTargetAtTime(hz, debut + 0.02, 0.047)
+  const turbulence = audio.createBiquadFilter()
+  turbulence.type = 'lowpass'
+  turbulence.frequency.value = 13
+  const variation = audio.createGain()
+  variation.gain.value = 220 // cents avant atténuation par le filtre
+  vapeur.connect(turbulence).connect(variation).connect(tuyau.detune)
+  const pression = audio.createGain()
+  pression.gain.setValueAtTime(0, debut)
+  pression.gain.setTargetAtTime(1, debut + 0.025, 0.036)
+  pression.gain.setTargetAtTime(0.78, debut + 0.13, 0.11)
+  tuyau.connect(pression).connect(sortie)
+  vapeur.start(debut)
+  tuyau.start(debut)
   return () => {
     const fin = Math.max(audio.currentTime, debut + 0.14)
-    volume.gain.setTargetAtTime(0, fin, 0.075)
-    for (const { ton, hz } of tons) {
-      ton.frequency.setTargetAtTime(hz * 0.92, fin, 0.12)
-      ton.stop(fin + 0.55)
-    }
+    pression.gain.setTargetAtTime(0, fin, 0.024)
+    tuyau.frequency.setTargetAtTime(hz * 0.92, fin, 0.055)
+    souffle.gain.setTargetAtTime(0, fin, 0.035)
+    tuyau.stop(fin + 0.18)
+    vapeur.stop(fin + 0.24)
   }
 }
 
