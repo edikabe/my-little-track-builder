@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { profil } from './gamme'
+import { profil } from './gamme.ts'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -66,7 +66,7 @@ function atelier() {
   return { pose, bloc, cyl, groupe }
 }
 
-function chassis(essieux: number[], rayon: number, longueur: number, couleur: number) {
+export function chassis(essieux: number[], rayon: number, longueur: number, couleur: number) {
   const kit = atelier()
   const { bloc, cyl } = kit
   bloc(0, rayon + 2, 0, longueur, 7, 20, nuit, 2)

@@ -68,6 +68,9 @@
         <button id="zoom-out" title="Zoom arrière"><i data-lucide="minus"></i></button>
         <button id="fit" title="Recentrer le circuit"><i data-lucide="scan"></i></button>
       </div>
+      <button id="trains" class="panel" aria-haspopup="dialog" aria-controls="depot">
+        <img alt="" /><span><small>Mon train</small><strong></strong></span><i data-lucide="chevron-up"></i>
+      </button>
       <div id="hint" class="panel" aria-live="polite"></div>
     </main>
     <dialog id="link-help" aria-labelledby="link-help-title" aria-describedby="link-steps">
@@ -92,6 +95,14 @@
       </ol>
       <label><input id="link-help-hide" type="checkbox" /> Ne pas ré-afficher</label>
       <button id="link-help-ok" class="accept" autofocus>OK j’ai compris</button>
+    </dialog>
+    <dialog id="depot" aria-labelledby="depot-title">
+      <div class="heading">
+        <h2 id="depot-title">Choisis ton train</h2>
+        <button title="Fermer la galerie"><i data-lucide="x"></i></button>
+      </div>
+      <div id="rames"></div>
+      <p>Sur une voie courte, seuls les véhicules qui tiennent sur les rails apparaissent.</p>
     </dialog>
     <dialog id="dialog">
       <button id="close" title="Fermer"><i data-lucide="x"></i></button>
@@ -137,6 +148,10 @@
           <li>
             Le <b>+</b> choisit la bonne longueur pour les diagonales. Une pièce marquée
             <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
+          </li>
+          <li>
+            Touche <b>Mon train</b> pour changer de rame, même pendant le trajet. Chaque train a sa propre
+            allure.
           </li>
           <li>
             Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche

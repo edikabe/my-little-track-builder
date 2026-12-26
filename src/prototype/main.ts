@@ -9,6 +9,7 @@ import {
   Box,
   Check,
   ChevronDown,
+  ChevronUp,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -58,6 +59,7 @@ import { aideRelier } from './aide-relier'
 import { placerMenu } from './menu'
 import { atelier } from './vue'
 import { commandesLocales } from './commande'
+import { galerie } from './galerie'
 
 const el = (id: string) => document.getElementById(id)!
 const bouton = (id: string) => el(id) as HTMLButtonElement
@@ -70,6 +72,7 @@ createIcons({
     Waves,
     Box,
     ChevronDown,
+    ChevronUp,
     CircleHelp,
     Grid2x2,
     Infinity: Huit,
@@ -101,6 +104,7 @@ const passe: Rail[][] = [],
 const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
+galerie(vue, () => lecture)
 let derniere: Famille | undefined
 type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }
 type Selection = { mode: 'rail'; rail: Rail; point: Point }

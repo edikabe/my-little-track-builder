@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { modele, sommets } from './rails'
 import { profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
 import { paysage } from './paysage'
-import { locomotive, wagon } from './jouets'
+import { rames, type Rame } from './rames'
 import { parcours } from './train'
 
 function lumiere(scene: THREE.Scene) {
@@ -37,13 +37,54 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   const decor = paysage(scene)
   const posees = new THREE.Group(),
     preview = new THREE.Group()
-  const train = locomotive(),
-    remorque = wagon()
-  for (const g of [train, remorque])
-    g.traverse((o) => {
-      o.castShadow = o.receiveShadow = true
+  scene.add(posees, preview)
+  const depot = new Map<Rame, THREE.Group[]>()
+  function modeles(rame: Rame) {
+    if (!depot.has(rame)) {
+      const liste = rame.modeles()
+      for (const groupe of liste)
+        groupe.traverse((o) => {
+          o.castShadow = o.receiveShadow = true
+        })
+      depot.set(rame, liste)
+    }
+    return depot.get(rame)!
+  }
+  // Les points d'attelage sont solidaires de chaque châssis. Relier les deux
+  // points en 3D, y compris si un véhicule est déjà en pente et l'autre à plat.
+  const timon = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshLambertMaterial({ color: 0x252a38 }),
+  )
+  const attelages = Array.from({ length: Math.max(...rames.map((r) => r.reculs.length)) - 1 }, () =>
+    timon.clone(),
+  )
+  scene.add(...attelages)
+  const avant = new THREE.Vector3(),
+    arriere = new THREE.Vector3()
+  function atteler() {
+    attelages.forEach((lien, i) => {
+      const a = vehicules[i],
+        b = vehicules[i + 1]
+      lien.visible = !!(a?.visible && b?.visible)
+      if (!lien.visible) return
+      avant.set(-19, 11, 0).applyQuaternion(a.quaternion).add(a.position)
+      arriere.set(19, 11, 0).applyQuaternion(b.quaternion).add(b.position)
+      lien.position.lerpVectors(avant, arriere, 0.5)
+      lien.scale.set(6, 4, avant.distanceTo(arriere))
+      lien.lookAt(arriere)
     })
-  scene.add(posees, preview, train, remorque)
+  }
+  let rame = rames[0],
+    vehicules = modeles(rame)
+  scene.add(...vehicules)
+  function choisirTrain(choix: Rame) {
+    scene.remove(...vehicules)
+    rame = choix
+    vehicules = modeles(rame)
+    scene.add(...vehicules)
+    dessiner()
+  }
   const couleurs = ['#10cbb2', '#ff583e', '#ffb22f'].map((color) => {
     const dessus = new THREE.MeshStandardMaterial({ color })
     const creux = dessus.clone()
@@ -90,9 +131,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     frame = 0
     const dt = marche && precedent ? Math.min(60, temps - precedent) : 0
     precedent = marche ? temps : 0
-    const poses = trainVisible ? trajet?.(dt * 0.09) : undefined
-    placer(train, poses?.[0])
-    placer(remorque, poses?.[1])
+    const poses = trainVisible ? trajet?.((dt * rame.vitesse) / 1000, rame.reculs) : undefined
+    vehicules.forEach((v, i) => placer(v, poses?.[i]))
+    atteler()
     renderer.render(scene, camera)
     // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
     // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
@@ -187,18 +228,41 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   observer.observe(cadre)
 
   // Réutiliser les mêmes volumes pour les vignettes du catalogue.
+  const projTaille = new THREE.Vector2()
   const studio = new THREE.Scene(),
     portrait = new THREE.OrthographicCamera(-90, 90, 60, -60, 1, 1500)
   lumiere(studio)
   function miniature(piece: Piece) {
     const objet = modele({ piece, x: 0, y: 0, cap: 0, miroir: false })
+    const angle = piece.famille === 'pont' ? 78 : piece.ports.length === 2 ? 52 : 20
+    return photographier(
+      objet,
+      new THREE.Vector3(300 * Math.sin(angle * rad), 430, 300 * Math.cos(angle * rad)),
+      256,
+      160,
+    )
+  }
+  function imageTrain(choix: Rame, solo = false) {
+    const ramePhoto = new THREE.Group()
+    modeles(choix).forEach((v, i) => {
+      if (solo && i > 0) return
+      // Ne pas reprendre la pose du véhicule sur le plateau ni masquer la queue sur une voie courte.
+      const copie = v.clone()
+      copie.position.set(-choix.reculs[i], 0, 0)
+      copie.rotation.set(0, 0, 0)
+      copie.visible = true
+      ramePhoto.add(copie)
+    })
+    return solo
+      ? photographier(ramePhoto, new THREE.Vector3(260, 145, 385), 192, 120)
+      : photographier(ramePhoto, new THREE.Vector3(250, 148, 410), 528, 220)
+  }
+  function photographier(objet: THREE.Group, direction: THREE.Vector3, w: number, h: number) {
     studio.add(objet)
+    const ratio = w / h
     const bb = new THREE.Box3().setFromObject(objet),
       centre = bb.getCenter(new THREE.Vector3())
-    const angle = piece.famille === 'pont' ? 78 : piece.ports.length === 2 ? 52 : 20
-    portrait.position
-      .copy(centre)
-      .add(new THREE.Vector3(300 * Math.sin(angle * rad), 430, 300 * Math.cos(angle * rad)))
+    portrait.position.copy(centre).add(direction)
     portrait.lookAt(centre)
     portrait.updateMatrixWorld()
     bb.makeEmpty()
@@ -211,18 +275,17 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     })
     const milieu = bb.getCenter(new THREE.Vector3()),
       size = bb.getSize(new THREE.Vector3())
-    const l = Math.max(size.x / 2, size.y * 0.8) * 1.13
+    const l = (Math.max(size.x, size.y * ratio) / 2) * 1.09
     portrait.left = milieu.x - l
     portrait.right = milieu.x + l
-    portrait.bottom = milieu.y - l / 1.6
-    portrait.top = milieu.y + l / 1.6
+    portrait.bottom = milieu.y - l / ratio
+    portrait.top = milieu.y + l / ratio
     portrait.updateProjectionMatrix()
     // Une série de vignettes peut être demandée à tout moment par le catalogue ou la commande.
-    if (!renduMiniature) {
-      renderer.setSize(256, 160, false)
-      renduMiniature = true
-      dessiner()
-    }
+    if (!renduMiniature || renderer.getSize(projTaille).x !== w || projTaille.y !== h)
+      renderer.setSize(w, h, false)
+    renduMiniature = true
+    dessiner()
     renderer.render(studio, portrait)
     studio.remove(objet)
     return canvas.toDataURL()
@@ -252,6 +315,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     dessiner()
   }
   return {
+    choisirTrain,
+    imageTrain,
     miniature,
     taille,
     circuit,

@@ -31,16 +31,12 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   const somme = (items: Troncon[]) => items.reduce((l, t) => l + t.trajet.longueur, 0)
   const longueur = somme(troncons)
   const tour = avant.cycle < 0 ? 0 : somme(avant.chemin.slice(avant.cycle))
-  const wagon = longueur >= 164
-  const min = wagon ? 99 : 24
   const max = longueur - 24
   const deuxDroites = depart.piece.famille === 'droite' && avant.chemin[1]?.rail.piece === depart.piece
   let position = somme(arriere) + origine.trajet.longueur / 2
   // Par défaut, montrer le convoi entier sur la ligne droite ou dégager le croisement du huit.
   if (!centrerSurRail && deuxDroites) position += origine.trajet.longueur / 2 + 35
   if (!centrerSurRail && tour && depart.piece.famille === 'croisement') position += tour / 3
-  if (avant.cycle !== 0) position = Math.max(position, min)
-  if (!tour) position = Math.min(max, position)
   let sens = 1
   function lire(distance: number) {
     // Ne boucler que la partie répétée, indépendamment pour chaque véhicule :
@@ -62,12 +58,18 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
     }
     return monde(depart, surTrajet(origine.trajet, 0))
   }
-  return (delta: number) => {
+  // La rame peut changer sans recréer le parcours : conserver sa position et son sens.
+  // Sur une ligne trop courte, retirer les véhicules de queue plutôt que les empiler.
+  return (delta: number, reculs: readonly number[] = [0, 70]) => {
+    const presents = reculs.filter((r) => r === 0 || longueur >= r + 94)
+    const min = presents.length === 1 ? 24 : presents[presents.length - 1] + 29
+    if (avant.cycle !== 0) position = Math.max(position, min)
+    if (!tour) position = Math.min(max, position)
     position += delta * sens
     if (!tour && (position > max || position < min)) {
       position = Math.max(min, Math.min(max, position))
       sens *= -1
     }
-    return [lire(position), wagon ? lire(position - 70) : null] as const
+    return presents.map((recul) => lire(position - recul))
   }
 }
