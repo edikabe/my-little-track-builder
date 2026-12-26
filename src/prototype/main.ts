@@ -15,6 +15,7 @@ import {
   ChevronRight,
   CircleCheck,
   CircleHelp,
+  Ellipsis,
   History,
   Grid2x2,
   Infinity as Huit,
@@ -55,7 +56,7 @@ import {
   type Rail,
 } from './reseau'
 import { obstacle, sommets } from './rails'
-import { relier, type Resultat } from './relier'
+import { chercherArrivees, relier, type Resultat } from './relier'
 import { boiteDeSession } from './boite'
 import { aideRelier } from './aide-relier'
 import { placerMenu } from './menu'
@@ -134,13 +135,13 @@ const boite = boiteDeSession(miniature)
 function arreterRecherche() {
   if (outil?.mode === 'relier') outil.controle.abort()
 }
-async function proposer(port: Bout, cible?: Bout) {
+async function proposer(port: Bout, cible?: Bout, connu?: Resultat) {
   arreterRecherche()
-  const demande: Liaison = { mode: 'relier', port, cible, controle: new AbortController() }
+  const demande: Liaison = { mode: 'relier', port, cible, resultat: connu, controle: new AbortController() }
   outil = demande
-  vue.apercu()
+  vue.apercu(connu?.ajouts)
   actualiser()
-  if (!cible) return
+  if (!cible || connu) return
   const resultat = await relier(rails, reseau, port, cible, boite.stock(), demande.controle.signal)
   // Un changement de circuit ou une annulation a pu intervenir pendant la recherche.
   if (outil !== demande) return
@@ -258,25 +259,83 @@ function indication(texte: string, alerte = false) {
   info.className = alerte ? 'warning' : 'label'
   bar.append(info)
 }
+function marquerCible(point: HTMLElement, resultat?: Resultat) {
+  const trouve = resultat && resultat.ajouts.length > 0
+  point.dataset.etat = !resultat ? 'recherche' : trouve ? 'trouve' : 'sans-trace'
+  point.innerHTML = icone(!resultat ? Ellipsis : trouve ? Check : CircleHelp)
+}
+
+// Mettre à jour chaque cible sur place : conserver le focus et la position des boutons.
+async function repererArrivees(actif: Liaison, boutons: Map<Bout, HTMLButtonElement>) {
+  const { port, controle } = actif
+  let trouve = false
+  const recherche = chercherArrivees(rails, reseau, port, boite.stock(), controle.signal)
+  for await (const { cible, resultat } of recherche) {
+    if (outil !== actif) return
+    const point = boutons.get(cible)!
+    marquerCible(point, resultat)
+    const n = resultat.ajouts.length
+    point.title = `${point.title} · ${resultat.erreur ?? `${n} pièce${n > 1 ? 's' : ''}`}`
+    point.setAttribute('aria-label', point.title)
+    point.onclick = () => proposer(port, cible, resultat)
+    if (!n) continue
+    if (!trouve) hint.querySelector('span')!.innerHTML = 'Choisis une arrivée <b>✓</b>'
+    trouve = true
+    point.dataset.pieces = String(n)
+    const montrer = () => {
+      if (outil === actif) vue.apercu(resultat.ajouts)
+    }
+    const effacer = () => {
+      if (outil === actif) vue.apercu()
+    }
+    point.onpointerenter = (e) => {
+      if (e.pointerType === 'mouse') montrer()
+    }
+    point.onpointerleave = point.onblur = effacer
+    point.onfocus = montrer
+    if (point.matches(':hover, :focus')) montrer()
+  }
+  if (outil === actif && !trouve) hint.querySelector('span')!.textContent = 'Aucun tracé · touche un ? gris'
+}
 function positionnerBoutons() {
   const marqueurs = new Map<HTMLElement, Point>()
   el('points').replaceChildren()
   const actif = outil
-  if (actif?.mode === 'relier' && !actif.cible) {
-    for (const [i, b] of reseau.libres.entries()) {
-      const depart = b === actif.port
-      const marqueur = document.createElement('button')
-      marqueur.className = depart ? 'raccord' : 'plus destination'
-      marqueur.innerHTML = icone(depart ? Link2 : Plus)
-      marqueur.disabled = depart
-      marqueur.title = depart ? 'Départ du raccord' : `Relier ici · ${b.rail.piece.nom} ${b.nom} (${i + 1})`
-      marqueur.setAttribute('aria-label', marqueur.title)
-      marqueur.onclick = () => proposer(actif.port, b)
-      el('points').append(marqueur)
-      marqueurs.set(marqueur, b)
+  if (actif?.mode === 'relier') {
+    const depart = document.createElement('span')
+    depart.className = 'raccord depart'
+    depart.innerHTML = icone(Link2)
+    depart.setAttribute('role', 'img')
+    depart.setAttribute('aria-label', 'Départ du raccord')
+    el('points').append(depart)
+    marqueurs.set(depart, actif.port)
+    if (!actif.cible) {
+      const boutons = new Map<Bout, HTMLButtonElement>()
+      for (const [i, b] of reseau.libres.entries()) {
+        if (b === actif.port) continue
+        const point = document.createElement('button')
+        point.className = 'plus destination'
+        marquerCible(point)
+        point.title = `Relier ici · ${b.rail.piece.nom} ${b.nom} (${i + 1})`
+        point.setAttribute('aria-label', point.title)
+        point.onclick = () => proposer(actif.port, b)
+        el('points').append(point)
+        marqueurs.set(point, b)
+        boutons.set(b, point)
+      }
+      vue.boutons(marqueurs)
+      void repererArrivees(actif, boutons)
+      return
     }
-    vue.boutons(marqueurs)
-    return
+    // Même pour une arrivée automatique, garder les deux extrémités visibles sur l’aperçu.
+    const arrivee = document.createElement('span')
+    depart.classList.add('repere')
+    arrivee.className = 'raccord repere arrivee'
+    marquerCible(arrivee, actif.resultat)
+    arrivee.setAttribute('role', 'img')
+    arrivee.setAttribute('aria-label', 'Arrivée du raccord')
+    el('points').append(arrivee)
+    marqueurs.set(arrivee, actif.cible)
   }
   if (actif) {
     const menu = actif.mode === 'choix' ? catalogue : bar
@@ -341,7 +400,7 @@ function commandes() {
   if (actif?.mode === 'relier') {
     const { port, cible, resultat } = actif
     if (!cible) {
-      hint.innerHTML = `<span>Choisis le <b>+</b> d’arrivée</span><button class="soft">Annuler</button>`
+      hint.innerHTML = `<span>Recherche des arrivées…</span><button class="soft">Annuler</button>`
       hint.querySelector('button')!.onclick = annuler
     } else {
       if (resultat) {

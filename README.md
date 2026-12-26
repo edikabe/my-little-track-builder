@@ -59,7 +59,9 @@ Le **+** adapte les références à la direction du rail. Une **Courte** franchi
 
 ### Relier deux extrémités
 
-Toucher le **+** de départ puis **Relier**. S’il ne reste qu’un seul autre bout libre, il est choisi automatiquement. Sinon, toucher le **+** d’arrivée. Le tracé vert est un aperçu : **Poser** ajoute toutes les pièces en une fois, **Annuler** l’abandonne. Une seule annulation après la pose retire tout le raccord. Pour voir une grande proposition sans perdre son zoom de travail par surprise, utiliser **Recentrer**.
+Toucher le **+** de départ puis **Relier**. S’il ne reste qu’un seul autre bout libre, il est choisi automatiquement. Sinon, une **chaîne** marque le départ et le finisseur essaie chaque arrivée, de la plus proche à la plus éloignée. Les **…** indiquent une recherche en cours. Une **coche verte** signale un tracé trouvé, avec son nombre de pièces. Survoler la coche ou la sélectionner au clavier pour voir le trajet, puis cliquer ou toucher pour le choisir. Un **? gris** indique qu’aucun tracé n’a été trouvé : le toucher pour voir la raison ou ajuster **Ma boîte**. Chaque option est calculée avec le même stock disponible.
+
+Le tracé vert est un aperçu : **Poser** ajoute toutes les pièces en une fois, **Annuler** l’abandonne. Une seule annulation après la pose retire tout le raccord. Pour voir une grande proposition sans perdre son zoom de travail par surprise, utiliser **Recentrer**.
 
 Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la relire, ouvrir **? → Revoir l’aide de Relier**. Pour la réactiver, utiliser **Réglages → Afficher l’aide de Relier**. Le navigateur mémorise ce choix et celui des boutons de la souris si le stockage local est disponible, pas le circuit ni le stock.
 

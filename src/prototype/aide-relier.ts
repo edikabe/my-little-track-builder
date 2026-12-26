@@ -11,13 +11,13 @@ export function aideRelier(boutsLibres?: number, continuer?: () => void) {
   const destination = aide.querySelector('#link-destination')!
   if (!continuer) {
     destination.innerHTML =
-      'Touche le <b>+</b> de départ, puis <b>Relier</b>. Choisis le <b>+</b> d’arrivée s’il y en a plusieurs.'
+      'Touche le <b>+</b> de départ, puis <b>Relier</b>. S’il y a plusieurs arrivées, choisis une <b>coche verte ✓</b>.'
   } else if (boutsLibres === 2) {
     destination.innerHTML =
       '<b>Le départ est choisi.</b> Il ne reste qu’un autre bout libre : ce sera automatiquement l’arrivée.'
   } else {
     destination.innerHTML =
-      '<b>Choisis l’arrivée.</b> Tu as déjà choisi le départ. Touche le <b>+</b> du rail que tu veux rejoindre.'
+      '<b>Choisis l’arrivée.</b> Touche une <b>coche verte ✓</b>. Le nombre indique combien de rails ajouter. Un <b>? gris</b> signale que la recherche n’a pas trouvé de tracé.'
   }
   aide.querySelector<HTMLButtonElement>('#link-help-ok')!.onclick = () => {
     aideRelierMasquee.active = masquer.checked

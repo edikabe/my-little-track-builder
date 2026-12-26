@@ -75,7 +75,8 @@ small {display:block;font:750 13px/1.35 'Nunito Variable',sans-serif;color:var(-
 #fit {position:relative;margin-top:8px}
 #fit:before {content:'';position:absolute;width:30px;top:-5px;border-top:1px solid #dee4de}
 #hint {gap:12px;min-height:54px;bottom:var(--gap);left:50%;transform:translateX(-50%);white-space:nowrap;padding:8px 20px;font-size:16px;font-weight:800;border-radius:21px}
-#hint:has(button) {padding:8px 10px 8px 18px;gap:9px}
+#hint:has(button) {padding:8px 10px 8px 18px;gap:9px;width:max-content;max-width:calc(100% - 16px)}
+#hint:has(button) span {white-space:normal}
 #hint>svg {color:var(--green);width:23px;height:23px}
 #hint b,.plus,.raccord {background:#0b9b80;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:white}
 #hint b {width:22px;height:22px;font:600 20px/1 var(--title);vertical-align:-1px}
@@ -222,7 +223,6 @@ body[data-variant] #frame {bottom:115px}
 /* Raccords automatiques : distinguer la proposition des rails déjà posés. */
 #link {background:#ddf6e8;color:#067464;padding:0 10px;gap:5px;margin-left:auto}
 #link:hover:not(:disabled),#bar .stock[aria-pressed=true] {background:#bceedd;color:#046859}
-#points button.raccord:disabled {opacity:1}
 #bar.liaison {flex-wrap:wrap;width:280px}
 #bar.liaison:has(button:nth-child(5)) {width:354px}
 #bar.liaison button {flex:1}
@@ -270,3 +270,13 @@ body[data-variant] #frame {bottom:115px}
   #link-help label {margin:0;display:inline-flex;width:52%}
   #link-help-ok {width:46%;min-height:42px}
 }
+
+/* Relier : chaîne au départ, recherche puis résultat sur chaque bout libre. */
+#points .destination {transition:transform .12s}
+#points [data-etat=recherche] {background:#ffe5a0;color:#75430b}
+#points [data-etat=sans-trace] {background:#586c7a;color:white;border-style:dashed;box-shadow:0 3px 6px #19344a38}
+#points .destination[data-etat=trouve] {box-shadow:0 0 0 4px #07887540,0 4px 0 #046859,0 6px 12px #224e3340}
+.destination[data-pieces]::after {content:attr(data-pieces);position:absolute;top:-9px;right:-8px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 2px;box-sizing:border-box;font:600 14px var(--title);color:white;background:var(--ink);border:2px solid white;border-radius:12px}
+#points .repere {width:29px;height:29px;border-width:3px;box-shadow:0 2px 6px #19344a55}
+#points .repere svg {width:17px;height:17px}
+#points .arrivee[data-etat=trouve] {background:var(--green)}

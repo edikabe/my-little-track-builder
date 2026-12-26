@@ -112,3 +112,23 @@ export async function relier(
       : `Pas de passage trouvé en ${maxPieces} pièces ou moins.`
   return { ajouts: [], erreur }
 }
+
+// Examiner une seule arrivée à la fois, sans réserver le stock d’un tracé pour le suivant.
+// Livrer chaque résultat dès qu’il est prêt : on peut déjà choisir sans attendre les autres.
+export async function* chercherArrivees(
+  rails: Rail[],
+  reseau: Reseau,
+  debut: Bout,
+  stock?: Stock,
+  signal?: AbortSignal,
+) {
+  const distance = (b: Bout) => Math.hypot(b.x - debut.x, b.y - debut.y)
+  const autres = reseau.libres.filter((b) => b !== debut).sort((a, b) => distance(a) - distance(b))
+  for (const cible of autres) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    if (signal?.aborted) return
+    const resultat = await relier(rails, reseau, debut, cible, stock, signal)
+    if (signal?.aborted) return
+    yield { cible, resultat }
+  }
+}

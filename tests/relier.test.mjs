@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { connexions, exemple, options, pieces } from '../src/prototype/reseau.ts'
 import { obstacle } from '../src/prototype/rails.ts'
-import { relier } from '../src/prototype/relier.ts'
+import { chercherArrivees, relier } from '../src/prototype/relier.ts'
 
 // Rejouer chaque pose comme dans l'éditeur et vérifier l'identité des bouts restés libres.
 async function verifier(rails, stock, i = 0, j = 1) {
@@ -109,4 +109,48 @@ test('les variantes à deux encoches ou deux tenons peuvent aussi servir en mili
   ])
   const refs = await verifier(exemple('lac'), stock)
   assert.deepEqual(refs.sort(), ['DRT-100-FF', 'DRT-100-MM'])
+})
+
+test('Relier distingue une arrivée raccordable d’une sortie sans tracé sur le lac', async () => {
+  const rails = exemple('lac')
+  rails.push(options('deux', connexions(rails).libres[0])[0])
+  const reseau = connexions(rails)
+  const [depart, face, branche] = reseau.libres
+  const avant = structuredClone(rails)
+  const choix = new Map()
+  for await (const { cible, resultat } of chercherArrivees(rails, reseau, depart)) choix.set(cible, resultat)
+  assert.equal(choix.size, 2)
+  assert.deepEqual(
+    choix.get(face).ajouts.map((r) => r.piece.id),
+    ['DRT-100'],
+  )
+  assert.equal(choix.get(branche).ajouts.length, 0)
+  assert.ok(choix.get(branche).erreur)
+  assert.deepEqual(rails, avant)
+  assert.deepEqual(connexions([...rails, ...choix.get(face).ajouts]).libres, [branche])
+})
+
+test('Relier essaie chaque arrivée du Y avec le même stock et interrompt les essais sur annulation', async () => {
+  const rails = [options('y')[0]]
+  const reseau = connexions(rails),
+    [depart, gauche, droite] = reseau.libres
+  const stock = new Map([
+    ['CRB-45-MF', 4],
+    ['CRB-45', 3],
+  ])
+  const resultats = await Array.fromAsync(chercherArrivees(rails, reseau, depart, stock))
+  assert.deepEqual(new Set(resultats.map((r) => r.cible)), new Set([gauche, droite]))
+  assert.deepEqual(
+    resultats.map((r) => r.resultat.ajouts.length),
+    [7, 7],
+  )
+  assert.equal(stock.get('CRB-45'), 3)
+  stock.set('CRB-45', 2)
+  const limites = await Array.fromAsync(chercherArrivees(rails, reseau, depart, stock))
+  assert.ok(limites.every((r) => r.resultat.ajouts.length === 0 && r.resultat.erreur.includes('restantes')))
+  const controle = new AbortController()
+  const recherche = chercherArrivees(rails, reseau, depart, undefined, controle.signal)
+  assert.equal((await recherche.next()).done, false)
+  controle.abort()
+  assert.equal((await recherche.next()).done, true)
 })

@@ -53,6 +53,11 @@
         if (page.querySelector('#link-help[open]')) await clic('#link-help-ok')
         const debut = performance.now()
         while (!page.querySelector('#bar .accept') && performance.now() - debut < 4000) await image()
+        if (
+          !page.querySelector('#points .depart') ||
+          !page.querySelector('#points .arrivee[data-etat=trouve]')
+        )
+          throw new Error('Repères manquants pour l’arrivée automatique')
         if (page.querySelector('#count').textContent !== '10 pièces')
           throw new Error('Aperçu compté comme une pose')
         await clic('#bar .accept')
