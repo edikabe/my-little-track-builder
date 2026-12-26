@@ -9,6 +9,7 @@
     const resultat = document.querySelector('#resultat')
     const essai = `sauvegarde-${Date.now()}`
     const cle = `edikabe.my-little-track-builder.circuit.test.${essai}`
+    const cleRame = `edikabe.my-little-track-builder.rame.test.${essai}`
     const el = (s) => cadre.contentDocument.querySelector(s)
     function exiger(condition, message) {
       if (!condition) throw new Error(message)
@@ -22,6 +23,13 @@
     }
     try {
       await charger(10)
+      el('#trains').click()
+      el('[data-rame=vapeur]').click()
+      await charger(10)
+      exiger(el('#trains strong').textContent === 'La vapeur', 'Rame non restaurée')
+      el('#play').click()
+      exiger(el('#horn').title === 'Sifflet', 'Avertisseur incorrect après reprise')
+      el('#play').click()
       el('.plus').click()
       el('[data-famille=droite]').click()
       exiger(!localStorage.getItem(cle), 'Aperçu enregistré')
@@ -57,6 +65,7 @@
       throw e
     } finally {
       localStorage.removeItem(cle)
+      localStorage.removeItem(cleRame)
     }
   </script>
 </html>

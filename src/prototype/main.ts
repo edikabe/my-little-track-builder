@@ -130,7 +130,8 @@ alerte.id = 'save-warning'
 alerte.setAttribute('role', 'alert')
 alerte.hidden = true
 document.body.append(alerte)
-const cleCircuit = 'edikabe.my-little-track-builder.circuit' + (essai ? `.test.${essai}` : '')
+const suffixe = essai ? `.test.${essai}` : ''
+const cleCircuit = 'edikabe.my-little-track-builder.circuit' + suffixe
 const sauvegardeLocale = sauvegarde(cleCircuit, (message) => {
   alerte.textContent = message
   alerte.hidden = !message
@@ -144,7 +145,7 @@ const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
 let enVisite = false
-const trains = galerie(vue, () => lecture)
+const trains = galerie(vue, () => lecture, () => enVisite, 'rame' + suffixe)
 const conduite = poste(vue, () => trains.active)
 let derniere: Famille | undefined
 type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }

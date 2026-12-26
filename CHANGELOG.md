@@ -2,7 +2,7 @@
 
 ## Non publié
 
-- Le navigateur sauvegarde le circuit après chaque modification validée et restaure jusqu’à 20 étapes d’annulation et de rétablissement. Les exercices de la visite guidée ne touchent pas au circuit enregistré.
+- Le navigateur sauvegarde le circuit après chaque modification validée et restaure jusqu’à 20 étapes d’annulation et de rétablissement. Il retrouve aussi la dernière rame choisie. La visite guidée ne modifie ni le circuit enregistré ni la rame préférée.
 - Une visite guidée propose quatre défis sur un lac d’essai, avec lecture facultative des consignes et retour au circuit initial.
 - Le poste de conduite réunit **Mon train**, **Démarrer / Pause** et trois allures en bas à gauche. Sur le plateau, **Espace** démarre ou suspend le trajet.
 - En marche, une manette règle la vitesse et un inverseur permet de rebrousser chemin. Les phares peuvent suivre la nuit ou être commandés manuellement. Chaque train a son avertisseur sonore, déclenché à la demande.

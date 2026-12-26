@@ -1,9 +1,16 @@
 import { CircleCheck, createElement } from 'lucide'
+import { choix } from './preferences'
 import { rames, type Rame } from './rames'
 import type { atelier } from './vue'
 import './galerie.css'
 
-export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean) {
+export function galerie(
+  vue: ReturnType<typeof atelier>,
+  enMarche: () => boolean,
+  enVisite: () => boolean,
+  cleRame: string,
+) {
+  const preference = choix(cleRame, [rames[0].id, ...rames.slice(1).map((rame) => rame.id)])
   const ouvrir = document.querySelector<HTMLButtonElement>('#trains')!
   const dialogue = document.querySelector<HTMLDialogElement>('#depot')!
   const liste = dialogue.querySelector('#rames')!
@@ -35,6 +42,7 @@ export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean
       carte.append(createElement(CircleCheck, { 'aria-hidden': 'true' }))
       carte.onclick = () => {
         choisir(rame)
+        if (!enVisite()) preference.valeur = rame.id
         dialogue.close()
       }
       liste.append(carte)
@@ -49,7 +57,9 @@ export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean
   }
   dialogue.querySelector('button')!.onclick = () => dialogue.close()
   dialogue.onclose = () => vue.jouer(enMarche())
-  afficher()
+  const memorisee = rames.find((rame) => rame.id === preference.valeur)
+  if (memorisee && memorisee !== active) choisir(memorisee)
+  else afficher()
   return {
     get active() {
       return active

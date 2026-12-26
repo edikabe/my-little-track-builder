@@ -66,6 +66,7 @@
       exiger(el('#ends').textContent === 'Circuit fermé', 'Boucle incomplète')
       exiger(el('#play').getAttribute('aria-label') === 'Pause', 'Le train ne roule pas')
       exiger(el('#sky').matches('.nuit[data-meteo=neige]'), 'Ambiance finale incorrecte')
+      exiger(localStorage.getItem(`edikabe.my-little-track-builder.rame.test.${essai}`) === 'fret', 'Rame écrasée par la visite')
       await clic('#tour-return')
       exiger(!el('[inert], .tour-target, .tour-hand'), 'Une commande reste bloquée')
       exiger(el('#trains strong').textContent === 'Le fret', 'Rame initiale perdue')
@@ -105,7 +106,10 @@
       }
     }
     const essai = `visite-${Date.now()}`
-    addEventListener('pagehide', () => localStorage.removeItem(`edikabe.my-little-track-builder.circuit.test.${essai}`))
+    addEventListener('pagehide', () => {
+      localStorage.removeItem(`edikabe.my-little-track-builder.circuit.test.${essai}`)
+      localStorage.removeItem(`edikabe.my-little-track-builder.rame.test.${essai}`)
+    })
     cadre.src = `../?essai=${essai}`
   </script>
 </html>
