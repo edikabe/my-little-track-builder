@@ -44,6 +44,7 @@
     </header>
     <main>
       <canvas id="scene" aria-label="Plateau de construction en 3D"></canvas>
+      <div id="sky" aria-hidden="true"></div>
       <div id="frame"></div>
       <div id="points"></div>
       <div id="stats" class="panel">
@@ -71,11 +72,20 @@
         <div id="pieces"></div>
       </aside>
       <div id="bar" class="panel contexte" role="group" aria-label="Actions sur le rail" hidden></div>
-      <div class="views panel">
-        <button id="three" aria-pressed="true"><i data-lucide="box"></i>3D</button>
-        <button id="top" aria-pressed="false" title="Vue du dessus">
-          <i data-lucide="grid-2x2"></i>Dessus
-        </button>
+      <div class="view-tools">
+        <div id="ambience" class="panel" role="group" aria-label="Météo et lumière">
+          <button id="weather" aria-expanded="false" aria-controls="weather-options">
+            <span></span><i data-lucide="chevron-down"></i>
+          </button>
+          <div id="weather-options" class="panel" role="group" aria-label="Météo" hidden></div>
+          <button id="night" aria-label="Mode nuit" aria-pressed="false"><i data-lucide="moon-star"></i></button>
+        </div>
+        <div class="views panel">
+          <button id="three" aria-pressed="true"><i data-lucide="box"></i>3D</button>
+          <button id="top" aria-pressed="false" title="Vue du dessus">
+            <i data-lucide="grid-2x2"></i>Dessus
+          </button>
+        </div>
       </div>
       <div class="camera panel">
         <button id="zoom-in" title="Zoom avant"><i data-lucide="plus"></i></button>
@@ -221,6 +231,10 @@
               <li>
                 Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche
                 <b>Dévier</b> pour changer la direction de la flèche.
+              </li>
+              <li>
+                En haut à droite du plateau, touche la météo pour changer le temps et la lune pour passer
+                du jour à la nuit. Tu peux le faire pendant que le train roule.
               </li>
               <li>
                 Pour vider le plateau, touche la poubelle puis <b>Tout retirer</b>. Si tu changes d’avis,

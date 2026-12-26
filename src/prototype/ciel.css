@@ -1,0 +1,59 @@
+.view-tools {position:absolute;top:var(--gap);right:var(--gap);display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+.view-tools>.panel {position:relative;pointer-events:auto}
+#ambience {display:flex;gap:2px;padding:5px;border-radius:19px}
+#ambience>button {min-height:39px}
+#weather {padding:0 7px;gap:4px}
+#weather span {display:flex}
+#weather>svg {width:14px;color:var(--muted)}
+#weather[aria-expanded=true] {background:#e8f3ee}
+#weather[aria-expanded=true]>svg {transform:rotate(180deg)}
+#night {color:#50567e;transition:none}
+#night:hover:not(:disabled) {background:#e8eaf7}
+#night[aria-pressed=true],#night[aria-pressed=true]:hover:not(:disabled) {background:#30375c;color:#ffe089}
+#night[aria-pressed=true] svg {fill:#ffe089}
+#weather-options {top:calc(100% + 8px);right:0;width:196px;display:grid;grid-template-columns:1fr 1fr;padding:7px;gap:5px;border-radius:20px;z-index:4}
+#weather-options button {flex-direction:column;gap:5px;min-height:72px;font-size:14px}
+#weather-options button[aria-pressed=true] {background:#e1f7ed;color:#066754;box-shadow:inset 0 0 0 2px var(--green)}
+#weather[data-temps=clair] span svg,[data-meteo=clair] svg {color:#d77d0b;fill:#ffd454}
+#weather[data-temps=couvert] span svg,[data-meteo=couvert] svg {color:#627c96;fill:#d7e5ef}
+#weather[data-temps=pluie] span svg,[data-meteo=pluie] svg {color:#3972a2;fill:#abddf9}
+#weather[data-temps=neige] span svg,[data-meteo=neige] svg {color:#1385b0}
+@media (max-width:1000px) {
+  .view-tools {gap:7px}
+  #ambience {padding:4px}
+  #ambience>button {min-height:35px;min-width:37px}
+  #ambience>button svg {width:19px}
+  #ambience #weather>svg {width:13px}
+}
+@media (max-width:650px) and (min-height:546px), (max-width:510px) {
+  .view-tools {flex-direction:column-reverse;align-items:flex-end}
+  #weather {padding:0 5px}
+}
+@media (max-width:510px) and (max-height:545px) {
+  #weather-options {right:52px}
+  #weather-options button {min-height:52px}
+}
+
+/* Rien au-dessus des commandes : seul le canevas du plateau est sous le ciel. */
+#sky {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sky[data-meteo=couvert] {background:radial-gradient(ellipse at 30% 20%,#e0e9fa25,transparent 65%),radial-gradient(ellipse at 75% 85%,#435b7726,transparent 52%)}
+#sky[data-meteo=pluie] {background:radial-gradient(ellipse,#487eb400 40%,#1d386640)}
+#sky.nuit {background:radial-gradient(ellipse,#111b4700 45%,#11143677)}
+#sky::before,#sky::after {position:absolute;inset:-390px calc(-12vh - 45px) 0;background-size:384px 384px;animation:chute 1.3s linear infinite}
+#sky[data-meteo=pluie]::before {content:'';background-image:var(--pluie-loin)}
+#sky[data-meteo=pluie]::after {content:'';background-image:var(--pluie-pres);animation-duration:.78s}
+#sky[data-meteo=neige]::before {content:'';background-image:var(--neige-loin);animation:flocons 9s linear infinite}
+#sky[data-meteo=neige]::after {content:'';background-image:var(--neige-pres);animation:flocons 5.2s linear -2.5s infinite}
+@keyframes chute {
+  from {transform:skewX(-11deg) translateY(0)}
+  to {transform:skewX(-11deg) translateY(384px)}
+}
+@keyframes flocons {
+  from {transform:translate(0,0)}
+  25% {transform:translate(10px,96px)}
+  75% {transform:translate(-10px,288px)}
+  to {transform:translate(0,384px)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #sky::before,#sky::after {animation-play-state:paused!important}
+}

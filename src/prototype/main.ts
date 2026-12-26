@@ -21,6 +21,7 @@ import {
   Infinity as Huit,
   Map as Carte,
   Minus,
+  MoonStar,
   MousePointerClick,
   Link2,
   Package,
@@ -64,6 +65,7 @@ import { atelier } from './vue'
 import { commandesLocales } from './commande'
 import { galerie } from './galerie'
 import { guide } from './guide'
+import { commandesCiel } from './ciel'
 
 const el = (id: string) => document.getElementById(id)!
 const bouton = (id: string) => el(id) as HTMLButtonElement
@@ -84,6 +86,7 @@ createIcons({
     Map: Carte,
     Link2,
     Minus,
+    MoonStar,
     Play,
     Plus,
     Redo2,
@@ -104,6 +107,7 @@ const vue = atelier(canvas, el('frame'))
 const bar = el('bar')
 const dialogue = el('dialog') as HTMLDialogElement
 guide(dialogue, vue)
+commandesCiel(vue.ambiance)
 let rails = exemple('lac'),
   reseau = connexions(rails)
 const passe: Rail[][] = [],

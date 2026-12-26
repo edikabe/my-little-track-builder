@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { chassis, locomotive, wagon } from './jouets.ts'
+import { atelier, chassis, locomotive, wagon } from './jouets.ts'
 
 const nuit = 0x1b2741,
   acier = 0x52647c,
@@ -11,6 +11,20 @@ const framboise = 0xe02153,
   prune = 0x922255,
   jaune = 0xffbc28
 const cotes = [-1, 1]
+
+// Changer seulement le matériau des vitres : les voitures de la galerie gardent la lumière du jour.
+const vitreJour = new THREE.MeshLambertMaterial({ vertexColors: true })
+const vitreNuit = new THREE.MeshLambertMaterial({
+  vertexColors: true,
+  emissive: 0xffb84f,
+  emissiveIntensity: 0.78,
+})
+export function eclairerVoiture(voiture: THREE.Group, nuit: boolean) {
+  voiture.traverse((objet) => {
+    if (objet instanceof THREE.Mesh && (objet.material === vitreJour || objet.material === vitreNuit))
+      objet.material = nuit ? vitreNuit : vitreJour
+  })
+}
 
 // Coque profilée suivant l'axe du jouet (+X vers le nez). Chaque section
 // donne l'abscisse, le plancher, le toit et la demi-largeur en mm.
@@ -135,6 +149,7 @@ function motrice(arriere = false) {
   return modele
 }
 function duplex() {
+  const vitres = atelier(vitreJour)
   const { bloc, groupe } = chassis([-17, 17], 6, 53, acier)
   bloc(0, 27, 0, 55, 30, 31, blanc, 4)
   bloc(0, 41, 0, 46, 3, 24, argent, 1.5)
@@ -145,17 +160,18 @@ function duplex() {
       bloc(0, y, s * 15.3, 54, 9.3, 1.1, nuit)
       for (let i = 0; i < 4; i++) {
         const x = -13 + i * 10
-        bloc(x, y, s * 15.9, 7.6, 6, 0.65, bleu)
+        vitres.bloc(x, y, s * 15.9, 7.6, 6, 0.65, bleu)
         bloc(x - 1.6, y + 1.6, s * 16.26, 3.4, 0.8, 0.3, reflet, 0.1)
       }
     }
     bloc(-22, 25, s * 15.9, 7.6, 24, 1.4, framboise)
     bloc(-22, 29, s * 16.6, 4, 8, 0.6, nuit)
   }
-  return groupe()
+  return groupe().add(vitres.groupe())
 }
 
 function autorail(arriere = false) {
+  const vitres = atelier(vitreJour)
   const { bloc, cyl, groupe } = chassis([-18, 18], 6.5, 57, 0x138589)
   bloc(0, 25.5, 0, 60, 27, 31, 0x09adac, 4)
   bloc(0, 30, 0, 61, 17, 31.4, 0xfff1cf, 4)
@@ -168,13 +184,13 @@ function autorail(arriere = false) {
     cyl(30, 18, s * 9, 2.6, 2, arriere ? 0xff5f46 : 0xffec94, 'x')
     for (let i = 0; i < 4; i++) {
       bloc(-10 + i * 10, 30, s * 15.6, 8.4, 11, 1.4, nuit)
-      bloc(-10 + i * 10, 30, s * 16.3, 6.8, 9, 0.55, 0x68b4d4)
+      vitres.bloc(-10 + i * 10, 30, s * 16.3, 6.8, 9, 0.55, 0x68b4d4)
     }
     bloc(-21, 25, s * 15.7, 9, 23, 1.2, jaune)
     bloc(-21, 30, s * 16.3, 6, 10, 1, nuit)
   }
-  const modele = groupe()
-  if (arriere) modele.children[0].rotation.y = Math.PI
+  const modele = groupe().add(vitres.groupe())
+  if (arriere) for (const partie of modele.children) partie.rotation.y = Math.PI
   return modele
 }
 
@@ -273,6 +289,7 @@ export const rames = [
     nom: 'TGV M',
     detail: 'Grande vitesse · Deux niveaux',
     vitesse: 165,
+    phares: { x: 44, y: 20, ecart: 8, arriere: true },
     reculs: [0, 73, 146],
     modeles: () => [motrice(), duplex(), motrice(true)],
   },
@@ -281,6 +298,7 @@ export const rames = [
     nom: 'La vapeur',
     detail: 'Locomotive et rondins',
     vitesse: 90,
+    phares: { x: 38, y: 28, ecart: 0 },
     reculs: [0, 70],
     modeles: () => [locomotive(), wagon()],
   },
@@ -289,6 +307,7 @@ export const rames = [
     nom: 'Le régional',
     detail: 'Train de voyageurs',
     vitesse: 110,
+    phares: { x: 32, y: 18, ecart: 9, arriere: true },
     reculs: [0, 74],
     modeles: () => [autorail(), autorail(true)],
   },
@@ -297,6 +316,7 @@ export const rames = [
     nom: 'Le fret',
     detail: 'BB 27000 · Conteneurs',
     vitesse: 75,
+    phares: { x: 37, y: 24, ecart: 10 },
     reculs: [0, 70],
     modeles: () => [bb27000(), porteConteneurs()],
   },

@@ -6,15 +6,9 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { modele, sommets, traitsDeJonction } from './rails'
 import { connexions, profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
 import { paysage } from './paysage'
-import { rames, type Rame } from './rames'
+import { eclairerVoiture, rames, type Rame } from './rames'
 import { parcours } from './train'
-
-function lumiere(scene: THREE.Scene) {
-  const soleil = new THREE.DirectionalLight('#fff1d2', 2.05)
-  soleil.position.set(-350, 720, 240)
-  scene.add(soleil, new THREE.HemisphereLight('#fffaff', '#e9d8bb', 1.64))
-  return soleil
-}
+import { lumiere, phares, type Meteo } from './eclairage'
 
 // Une seule série de traits par réseau, indépendante des rails sélectionnables.
 // La largeur est en pixels pour rester lisible de loin et discrète de près.
@@ -58,7 +52,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   controls.screenSpacePanning = false
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
   controls.zoomSpeed = 1.1
-  const soleil = lumiere(scene)
+  const { soleil, regler } = lumiere(scene)
+  const eclairerTrain = phares(scene)
+  let nuit = false
   soleil.castShadow = true
   Object.assign(soleil.shadow.camera, { left: -540, right: 540, bottom: -540, top: 540, near: 1, far: 2000 })
   soleil.shadow.mapSize.set(2048, 2048)
@@ -120,6 +116,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     scene.remove(...vehicules)
     rame = choix
     vehicules = modeles(rame)
+    for (const v of vehicules) eclairerVoiture(v, nuit)
     scene.add(...vehicules)
     dessiner()
   }
@@ -193,6 +190,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     const poses = trainVisible ? trajet?.((dt * rame.vitesse) / 1000, rame.reculs) : undefined
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
+    eclairerTrain(nuit, rame, vehicules)
     rendre(temps)
     // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
     // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
@@ -309,6 +307,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       if (solo && i > 0) return
       // Ne pas reprendre la pose du véhicule sur le plateau ni masquer la queue sur une voie courte.
       const copie = v.clone()
+      eclairerVoiture(copie, false)
       copie.position.set(-choix.reculs[i], 0, 0)
       copie.rotation.set(0, 0, 0)
       copie.visible = true
@@ -381,6 +380,13 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     inverserSouris(inverser: boolean) {
       controls.mouseButtons.LEFT = inverser ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
       controls.mouseButtons.RIGHT = inverser ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
+    },
+    ambiance(meteo: Meteo, nocturne: boolean) {
+      nuit = nocturne
+      regler(meteo, nuit)
+      for (const v of vehicules) eclairerVoiture(v, nuit)
+      decor.ambiance(meteo, nuit)
+      dessiner()
     },
     choisirTrain,
     imageTrain,

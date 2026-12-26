@@ -84,6 +84,26 @@
         }
         controler('fermeture de l’aide', false)
 
+        const initial = page.querySelector('#sky').dataset.meteo
+        const nuit = page.querySelector('#night').getAttribute('aria-pressed')
+        async function meteo(temps) {
+          await clic('#weather')
+          await clic(`#weather-options [data-meteo="${temps}"]`)
+        }
+        try {
+          await clic('#night')
+          if (page.querySelector('#night').getAttribute('aria-pressed') === nuit)
+            throw new Error('Le bouton de nuit doit changer la lumière')
+          for (const temps of ['pluie', 'neige', 'couvert', 'clair']) {
+            await meteo(temps)
+            if (page.querySelector('#sky').dataset.meteo !== temps) throw new Error(`Météo : ${temps}`)
+            controler(temps, false)
+          }
+        } finally {
+          await meteo(initial)
+          if (page.querySelector('#night').getAttribute('aria-pressed') !== nuit) await clic('#night')
+        }
+
         await clic('#clear')
         if (!page.querySelector('#clear-dialog[open]') || page.activeElement.id !== 'clear-cancel')
           throw new Error('La poubelle doit demander confirmation avec Annuler par défaut')

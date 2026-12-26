@@ -27,7 +27,8 @@ Ouvrir l’adresse locale indiquée par Vite. La tâche de développement instal
 3. **Corriger.** Toucher un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, **Dévier** change la direction indiquée par la flèche verte. La poubelle demande confirmation avant de vider le plateau. Même après **Tout retirer**, un seul **Annuler** restaure le circuit entier.
 4. **Explorer.** Le **?** en haut à gauche illustre les commandes. Par défaut, glisser avec le bouton gauche pour déplacer le plateau et avec le droit pour tourner la vue en **3D**. La roue dentée **Réglages** permet d’inverser ces deux gestes sans changer le clic gauche de sélection. La molette règle le zoom. Sur écran tactile, glisser avec un doigt pour se déplacer, pincer pour zoomer ou glisser avec deux doigts pour tourner en 3D. En vue **Dessus**, la rotation est désactivée. Le zoom et la position restent fixes pendant les aperçus, les poses, les retraits et les retours en arrière. Pour revoir tout le circuit, utiliser **Recentrer** sous le zoom. Dans **Circuits**, essayer **Le petit pont** : la rame monte sur le pont, puis repasse dessous au milieu de ce huit de 18 pièces.
 5. **Choisir son train.** Toucher la vignette **Mon train** en bas à gauche. Le **TGV M** miniature, avec ses deux motrices et sa voiture à deux niveaux, est sélectionné au démarrage. La vapeur avec ses rondins, le régional et le fret ont chacun leur allure. **Le fret** associe un wagon porte-conteneurs à une locomotive électrique inspirée des BB 27000 de Fret SNCF, en livrée verte, blanche et grise. Ouvrir la galerie suspend la marche ; la fermer reprend le trajet sans changer le circuit ni le zoom. Sur une voie trop courte, les véhicules de queue sont masqués. Les trains ne comptent ni dans le stock ni dans les commandes de rails.
-6. **Préparer une commande.** Appuyer sur **Commander** (icône panier) pour voir la liste des rails posés, regroupés par référence. Décocher les modèles déjà disponibles ou diminuer les quantités. **Valider la liste** ouvre le récapitulatif. Revenir avec **Modifier** ou choisir **Confirmer la commande** pour créer un bon local numéroté.
+6. **Changer le temps et la lumière.** En haut à droite du plateau, près de **3D / Dessus**, toucher le symbole météo pour choisir **Soleil** (ou **Ciel clair** la nuit), **Couvert**, **Pluie** ou **Neige**. Toucher la **lune** pour passer du jour à la nuit et inversement. Les deux commandes sont indépendantes : changer de météo ne déplace pas la caméra et ne suspend pas le train.
+7. **Préparer une commande.** Appuyer sur **Commander** (icône panier) pour voir la liste des rails posés, regroupés par référence. Décocher les modèles déjà disponibles ou diminuer les quantités. **Valider la liste** ouvre le récapitulatif. Revenir avec **Modifier** ou choisir **Confirmer la commande** pour créer un bon local numéroté.
 
 **Aucune commande réelle n’est envoyée et aucun paiement n’est effectué.** Les bons sont consultables via **Commander → Commandes** jusqu’au rechargement de la page. Pour en conserver une copie, télécharger le CSV. Le choix des quantités ne modifie pas le circuit. Chaque aiguillage est compté comme une seule pièce, mécanisme et éventuels raccords compris.
 
@@ -41,7 +42,7 @@ Le train repart en marche arrière en bout de voie. En arrivant par le tronc d�
 | `mise run build` | Vérifier les types et compiler le site dans `dist/`. |
 | `mise run preview` | Compiler et servir localement le résultat. |
 
-Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage. Il est indépendant des tests Node et n’est pas livré avec la démo.
+Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
 
 Pour comparer les dispositions du catalogue sur ordinateur, ouvrir `/?variant=A` en développement et utiliser les flèches gauche/droite : **A** grille, **B** bandeau, **C** liste avec quantités posées. Les trois menus s’ouvrent au niveau du **+**. Changer de disposition conserve le réseau.
 
@@ -63,7 +64,7 @@ Toucher le **+** de départ puis **Relier**. S’il ne reste qu’un seul autre 
 
 Le tracé vert est un aperçu : **Poser** ajoute toutes les pièces en une fois, **Annuler** l’abandonne. Une seule annulation après la pose retire tout le raccord. Pour voir une grande proposition sans perdre son zoom de travail par surprise, utiliser **Recentrer**.
 
-Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la relire, ouvrir **? → Revoir l’aide de Relier**. Pour la réactiver, utiliser **Réglages → Afficher l’aide de Relier**. Le navigateur mémorise ce choix et celui des boutons de la souris si le stockage local est disponible, pas le circuit ni le stock.
+Au clic sur **Relier**, une aide rappelle la marche à suivre. Cocher **Ne pas ré-afficher** puis toucher **OK j’ai compris** pour la masquer sur ce navigateur. Pour la relire, ouvrir **? → Revoir l’aide de Relier**. Pour la réactiver, utiliser **Réglages → Afficher l’aide de Relier**. Si le stockage local est disponible, le navigateur mémorise ce choix, l’inversion des boutons de la souris, la météo et le mode nuit, mais pas le circuit ni le stock.
 
 Le [finisseur](src/prototype/relier.ts) cherche parmi les droites, virages et ponts, avec leurs variantes diagonales et leurs embouts réels. Il évite les collisions avec le circuit et avec son propre tracé, sans déplacer l’existant ni utiliser une autre extrémité libre. Les aiguillages et croisements restent à poser manuellement. La recherche privilégie les trajets courts et les voies au sol. Elle s’arrête à 18 pièces par tracé et 2 400 étapes de recherche ; un échec ne prouve pas qu’il n’existe aucune solution.
 
@@ -106,15 +107,17 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 - [x] **Finir le circuit automatiquement.** [Relier deux extrémités](#relier-deux-extrémités) avec contrôle des raccords, des obstacles et du stock facultatif, aperçu et validation groupée.
 - [x] **Choisir son train.** Sélectionner une des quatre rames de la galerie illustrée sans reconstruire le circuit.
 - [x] **Pont monobloc.** Une seule pièce de 400 mm sur l’axe, avec une arche pour laisser passer une voie droite perpendiculaire.
+- [x] **Météo sur le plateau.** Choisir un ciel clair, un temps couvert, la pluie ou la neige sans ouvrir les réglages.
+- [x] **Jour et nuit.** Allumer les phares, les voitures voyageurs, les fenêtres des maisons et de la gare et les lampadaires à la tombée de la nuit. Les éteindre au retour du jour.
 - [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.
 - [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
 - [ ] **Aiguillages mécaniques à levier.** Concevoir des aiguillages imprimables qu’on peut actionner à la main. Le levier déplace une languette qui guide les roues et reste en position jusqu’au prochain changement. Reproduire ce mouvement dans l’éditeur avec **Dévier**. Conserver l’entraxe de 25 mm et tester le passage des trains BRIO dans les deux sens.
 
 ## Direction artistique et commandes
 
-La maquette garde son style **cartoon, coloré et mignon** : trains aux formes arrondies, gare, arbres et étang. Deux vaches et un veau se promènent et broutent de part et d’autre du circuit, même quand le train est à l’arrêt. Ils restent immobiles si la réduction des animations est activée sur l’appareil.
+La maquette garde son style **cartoon, coloré et mignon** : trains aux formes arrondies, gare, arbres et étang. Deux vaches et un veau se promènent et broutent de part et d’autre du circuit, même quand le train est à l’arrêt. Si la réduction des animations est activée sur l’appareil, les animaux, les gouttes et les flocons restent immobiles. Le train roule toujours à la demande.
 
-Dès l’aperçu, les animaux, la gare, l’étang, les arbres et les fleurs qui gênent la voie se déplacent vers un emplacement libre à proximité. Les animaux gardent assez de place pour marcher. Annuler l’aperçu ou la pose rétablit la disposition précédente.
+Dès l’aperçu, les animaux, les maisons, la gare, l’étang, les arbres et les fleurs qui gênent la voie se déplacent vers un emplacement libre à proximité. Les animaux gardent assez de place pour marcher. Annuler l’aperçu ou la pose rétablit la disposition précédente.
 
 Un trait brun suit les rainures et les flancs du bois à chaque jonction. Il permet de distinguer les pièces sans les écarter. Le même repère, en vert foncé, distingue les pièces d’un raccord en aperçu.
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { gare } from './jouets'
+import { gare, maison } from './jouets'
+import type { Meteo } from './eclairage'
 import { troupeau } from './troupeau'
 import { monde, surTrajet, type Rail } from './reseau'
 import { repartir, type Emplacement } from './implantation'
@@ -64,7 +65,25 @@ function prairie() {
   sol.rotation.x = -Math.PI / 2
   sol.position.y = -0.25
   sol.receiveShadow = true
-  return sol
+  // Sous la neige on devine encore le motif du tapis. Garder les deux textures
+  // en mémoire pour que les changements de météo ne reconstruisent pas la scène.
+  const hiver = document.createElement('canvas')
+  hiver.width = hiver.height = 1024
+  const fond = hiver.getContext('2d')!
+  fond.drawImage(c, 0, 0, 1024, 1024)
+  fond.fillStyle = '#e6f4ffeb'
+  fond.fillRect(0, 0, 1024, 1024)
+  for (let i = 0; i < 1400; i++) {
+    fond.beginPath()
+    fond.arc(hasard() * 1024, hasard() * 1024, 1 + hasard() * 2, 0, Math.PI * 2)
+    fond.fillStyle = i % 2 ? '#ffffffac' : '#6aa6d52c'
+    fond.fill()
+  }
+  const neige = new THREE.CanvasTexture(hiver)
+  neige.colorSpace = THREE.SRGBColorSpace
+  neige.wrapS = neige.wrapT = THREE.RepeatWrapping
+  neige.repeat.copy(motif.repeat)
+  return { sol, motif, neige }
 }
 
 const boule = new THREE.IcosahedronGeometry(1, 1)
@@ -160,7 +179,8 @@ function fleurs() {
 
 // Les décors s'écartent des voies ; ils ne font pas partie de l'inventaire.
 export function paysage(scene: THREE.Scene) {
-  scene.add(prairie())
+  const { sol, motif, neige } = prairie()
+  scene.add(sol)
   const objets: { objet: THREE.Group; origine: Emplacement }[] = []
   const arbres = [arbre(0), arbre(1), arbre(2)],
     bouquet = fleurs()
@@ -173,12 +193,19 @@ export function paysage(scene: THREE.Scene) {
     scene.add(objet)
     objets.push({ objet, origine: { x, z, rayon: rayon * taille } })
   }
-  const station = gare(),
+  const gareCentrale = gare(),
+    maisonBleue = maison(0x398caa),
+    maisonOrange = maison(0xf58344)
+  const station = gareCentrale.objet,
     etang = lac()
   const vaches = troupeau()
   poser(station, -62, 5, 1.04, 53)
   poser(etang, 84, 6, 0.97, 64)
   for (const { pre, x, z, taille, rayon } of vaches) poser(pre, x, z, taille, rayon)
+  poser(maisonBleue.objet, -310, 95, 0.96, 36)
+  poser(maisonOrange.objet, 295, -74, 0.9, 36)
+  maisonBleue.objet.rotation.y = 0.4
+  maisonOrange.objet.rotation.y = -0.3
   for (const [x, z, s, t] of [
     [-145, -25, 0.89, 0],
     [-124, -11, 0.6, 1],
@@ -263,5 +290,13 @@ export function paysage(scene: THREE.Scene) {
     }
     return actif
   }
-  return { placer, animer }
+  function ambiance(meteo: Meteo, nuit: boolean) {
+    const hiver = meteo === 'neige'
+    sol.material.map = hiver ? neige : motif
+    sol.material.color.setHex(nuit ? (hiver ? 0xaaaed9 : 0x7199c9) : meteo === 'pluie' ? 0xb3d1db : 0xffffff)
+    for (const teinte of [0x55c971, 0x99ce4e, 0xffc53a])
+      materiaux.get(teinte)!.color.setHex(hiver ? 0xf3fbff : teinte)
+    for (const batiment of [gareCentrale, maisonBleue, maisonOrange]) batiment.eclairer(nuit)
+  }
+  return { placer, animer, ambiance }
 }

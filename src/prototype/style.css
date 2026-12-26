@@ -66,7 +66,7 @@ small {display:block;font:750 13px/1.35 'Nunito Variable',sans-serif;color:var(-
 .piece.derniere i {position:absolute;top:5px;display:flex;gap:3px;align-items:center;font:850 11px/1 'Nunito Variable',sans-serif}
 .piece i svg {width:13px;height:13px}
 .piece:hover:not(:disabled) {background:#fff0d6;border-color:#edb272}
-.views {right:var(--gap);top:var(--gap);padding:5px;border-radius:19px;gap:2px}
+.views {padding:5px;border-radius:19px;gap:2px}
 .views button {padding:0 14px;min-height:39px;gap:7px}
 .views svg {width:18px}
 .views [aria-pressed=true],.views [aria-pressed=true]:hover:not(:disabled) {background:var(--ink);color:#fff}

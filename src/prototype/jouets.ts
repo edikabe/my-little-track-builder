@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { profil } from './gamme.ts'
+import { halo } from './eclairage.ts'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -15,7 +16,7 @@ const creme = 0xffefc6,
 const cotes = [-1, 1]
 
 // Un maillage par bloc rigide, partagé par ses clones.
-function atelier() {
+export function atelier(mat = new THREE.MeshLambertMaterial({ vertexColors: true })) {
   const pieces: THREE.BufferGeometry[] = []
 
   function pose(g: THREE.BufferGeometry, x: number, y: number, z: number, couleur: number) {
@@ -60,7 +61,6 @@ function atelier() {
 
   // Fusionner les pièces accumulées depuis le dernier appel, autour du pivot choisi.
   function groupe(x = 0, y = 0) {
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true })
     const mesh = new THREE.Mesh(mergeGeometries(pieces.splice(0)), mat)
     const pivot = new THREE.Group()
     pivot.position.set(x, y, 0)
@@ -212,18 +212,89 @@ export function vache(taches = charbon) {
   return { corps, patte, queue, tete }
 }
 
-export function gare(): THREE.Group {
+// Les fenêtres et les lanternes s’allument ensemble. Toutes les sources sont
+// attachées au bâtiment : elles le suivent quand une voie le déplace.
+function facade() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffb837, emissiveIntensity: 0 })
+  const vitres = atelier(mat)
+  const lumieres = new THREE.Group()
+  function lampadaire(kit: ReturnType<typeof atelier>, x: number, z: number) {
+    kit.cyl(x, 6, z, 2.4, 8, nuit, 'y', 3.8)
+    kit.cyl(x, 18, z, 1.2, 22, ardoise, 'y')
+    kit.cyl(x, 28, z, 3.7, 2, nuit, 'y')
+    vitres.cyl(x, 32, z, 4, 7, 0xffefb5, 'y', 3.1)
+    kit.cyl(x, 37, z, 0.9, 4, nuit, 'y', 5.3)
+    const reflet = halo(42)
+    reflet.position.set(x, 32, z)
+    const lampe = new THREE.PointLight(0xffb64a, 2400, 94)
+    lampe.position.set(x, 30, z + 4)
+    lumieres.add(reflet, lampe)
+  }
+  function terminer(objet: THREE.Group) {
+    lumieres.visible = false
+    objet.add(vitres.groupe(), lumieres)
+    return {
+      objet,
+      eclairer(nuit: boolean) {
+        mat.emissiveIntensity = nuit ? 1 : 0
+        lumieres.visible = nuit
+      },
+    }
+  }
+  return { vitres, lampadaire, terminer }
+}
+
+export function maison(toit: number) {
+  const kit = atelier()
+  const { bloc, cyl, groupe } = kit
+  const { vitres, lampadaire, terminer } = facade()
+  bloc(0, 1.5, 0, 53, 3, 42, 0xdda778, 1.4)
+  bloc(0, 17, -3, 44, 29, 32, creme, 2.7)
+  const pignon = new THREE.Shape().moveTo(-22, 29).lineTo(0, 45).lineTo(22, 29).closePath()
+  kit.pose(new THREE.ExtrudeGeometry(pignon, { depth: 32, bevelEnabled: false }), 0, 0, -19, creme)
+  cyl(0, 46, -3, 2.5, 39.5, toit, 'z')
+  for (const s of cotes) {
+    bloc(s * 11.6, 38, -3, 32, 6, 39, toit, 2, -s * 0.58)
+    for (const x of [-12, 12]) {
+      const z = -3 + s * 16
+      bloc(x, 19, z, 11, 13, 2, toit)
+      vitres.bloc(x, 19, z + s, 9, 10, 1, vitre)
+      bloc(x, 19, z + 1.6 * s, 1, 10, 1, creme)
+      bloc(x, 19, z + 1.6 * s, 9, 1, 1, creme)
+    }
+    cyl(0, 35, -3 + s * 16, 3.5, 1.6, toit, 'z')
+    vitres.cyl(0, 35, -3 + s * 17, 2.4, 1, vitre, 'z')
+    vitres.bloc(s * 22, 18, -3, 1, 10, 12, vitre)
+  }
+  bloc(0, 12, 13, 9, 19, 3, 0x167973, 1.3)
+  cyl(2.4, 12, 14.8, 1, 1, or, 'z')
+  bloc(11, 42, -10, 6, 17, 7, 0xc36643)
+  bloc(11, 50, -10, 8, 3, 9, 0x8e4542)
+  lampadaire(kit, -22, 17)
+  return terminer(groupe())
+}
+
+export function gare() {
   const tuile = 0xe64b32,
     terre = 0xb4312b,
     menthe = 0x20968c,
     sapin = 0x11666c
-  const { bloc, cyl, pose, groupe } = atelier()
+  const kit = atelier()
+  const { bloc, cyl, pose, groupe } = kit
+  const { vitres, lampadaire, terminer } = facade()
   bloc(0, 1.8, 0, 92, 3.6, 50, 0xd7b28c, 1.7)
   bloc(0, 3.4, 0, 91, 1.8, 49, 0xffdfa8)
   bloc(0, 4.3, 21.5, 86, 0.4, 2, or)
 
   // Pignons croisés : ailes de la gare et avant-corps de l'horloge.
-  function batiment(z: number, largeur: number, profondeur: number, mur: number, pente: number, rotation: number) {
+  function batiment(
+    z: number,
+    largeur: number,
+    profondeur: number,
+    mur: number,
+    pente: number,
+    rotation: number,
+  ) {
     const a = largeur / 2
     const sommet = mur + a * pente
     const face = new THREE.Shape()
@@ -259,7 +330,7 @@ export function gare(): THREE.Group {
     const z = -5 + s * 15
     for (const x of [-25, 25]) {
       bloc(x, 18, z, 13, 17, 2, sapin)
-      bloc(x, 18, z + s, 10, 14, 1, vitre)
+      vitres.bloc(x, 18, z + s, 10, 14, 1, vitre)
       bloc(x, 18, z + s * 1.5, 1, 15, 1, creme)
       bloc(x, 19, z + s * 1.5, 11, 1, 1, creme)
       bloc(x, 9.7, z + s, 16, 2.5, 4, 0xdf9563)
@@ -269,11 +340,11 @@ export function gare(): THREE.Group {
     bloc(0, 16, porte, 18, 25, 3, sapin, 1.5)
     for (const x of [-4, 4]) {
       bloc(x, 15, porte + s * 1.2, 7.5, 22, 2, menthe)
-      bloc(x, 20, porte + s * 2.2, 5, 9, 1, vitre)
+      vitres.bloc(x, 20, porte + s * 2.2, 5, 9, 1, vitre)
       cyl(x * 0.45, 13, porte + s * 2.6, 1, 1, or, 'z')
     }
     cyl(s * 38, 24, -5, 6.5, 2, sapin, 'x')
-    cyl(s * 39, 24, -5, 5, 1, vitre, 'x')
+    vitres.cyl(s * 39, 24, -5, 5, 1, vitre, 'x')
     bloc(s * 39.5, 24, -5, 1, 11, 1, creme)
     bloc(s * 39.5, 24, -5, 1, 1, 11, creme)
   }
@@ -288,5 +359,6 @@ export function gare(): THREE.Group {
   bloc(-1.7, 40, 18, 5.4, 1.6, 1, nuit, 0.5, -0.55)
   bloc(2.4, 40.4, 18.1, 6.8, 1.4, 1, nuit, 0.5, 0.55)
   cyl(0, 39, 18.7, 1.2, 0.8, tuile, 'z')
-  return groupe()
+  for (const s of cotes) lampadaire(kit, s * 41, 19)
+  return terminer(groupe())
 }
