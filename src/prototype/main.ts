@@ -4,6 +4,7 @@ import '@fontsource-variable/nunito'
 import './style.css'
 import {
   Blocks,
+  BookOpen,
   GitFork,
   Waves,
   Box,
@@ -28,6 +29,7 @@ import {
   Redo2,
   RotateCw,
   Scan,
+  Settings,
   ShoppingCart,
   TrainFront,
   Trash2,
@@ -60,6 +62,7 @@ import { placerMenu } from './menu'
 import { atelier } from './vue'
 import { commandesLocales } from './commande'
 import { galerie } from './galerie'
+import { guide } from './guide'
 
 const el = (id: string) => document.getElementById(id)!
 const bouton = (id: string) => el(id) as HTMLButtonElement
@@ -68,6 +71,7 @@ const icone = (node: Parameters<typeof createElement>[0]) =>
 createIcons({
   icons: {
     Blocks,
+    BookOpen,
     GitFork,
     Waves,
     Box,
@@ -83,6 +87,7 @@ createIcons({
     Plus,
     Redo2,
     Scan,
+    Settings,
     ShoppingCart,
     Trash2,
     Trees,
@@ -97,6 +102,7 @@ const canvas = el('scene') as HTMLCanvasElement
 const vue = atelier(canvas, el('frame'))
 const bar = el('bar')
 const dialogue = el('dialog') as HTMLDialogElement
+guide(dialogue, vue)
 let rails = exemple('lac'),
   reseau = connexions(rails)
 const passe: Rail[][] = [],
@@ -443,12 +449,20 @@ function jouer(depart?: Rail) {
   bouton('redo').disabled = !futur.length
   commandes()
 }
-let ancre: MouseEvent | undefined
+// Un glissement qui revient à son point de départ n’est pas un clic sur le rail.
+let ancre: PointerEvent | undefined
+function clicSimple(e: MouseEvent) {
+  return ancre && Math.hypot(e.clientX - ancre.clientX, e.clientY - ancre.clientY) <= 5
+}
 canvas.addEventListener('pointerdown', (e) => {
-  ancre = e
+  ancre = e.isPrimary && e.button === 0 ? e : undefined
+})
+canvas.addEventListener('pointercancel', () => {
+  ancre = undefined
 })
 canvas.addEventListener('click', (e) => {
-  if (!ancre || Math.hypot(e.clientX - ancre.clientX, e.clientY - ancre.clientY) > 5) return
+  if (!clicSimple(e)) return
+  ancre = undefined
   if (outil) return annuler()
   const cible = vue.pointer(e)
   if (cible) {
@@ -458,6 +472,7 @@ canvas.addEventListener('click', (e) => {
   } else if (!rails.length) choisir()
 })
 canvas.addEventListener('pointermove', (e) => {
+  if (ancre && !clicSimple(e)) ancre = undefined
   if (!e.buttons && e.pointerType === 'mouse') canvas.style.cursor = vue.pointer(e) ? 'pointer' : 'grab'
 })
 bouton('undo').onclick = () => historique(passe, futur)
@@ -480,17 +495,6 @@ for (const id of ['top', 'three'])
     bouton('three').setAttribute('aria-pressed', String(id === 'three'))
     vue.vue(id === 'top')
   }
-function ouvrir(exemples: boolean) {
-  el('examples').hidden = !exemples
-  el('guide').hidden = exemples
-  dialogue.showModal()
-}
-bouton('presets').onclick = () => ouvrir(true)
-bouton('help').onclick = () => ouvrir(false)
-bouton('close').onclick = () => dialogue.close()
-dialogue.onclick = (e) => {
-  if (e.target === dialogue) dialogue.close()
-}
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
   b.onclick = () => {
     dialogue.close()

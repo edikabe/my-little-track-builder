@@ -46,7 +46,19 @@
       <div id="points"></div>
       <div id="stats" class="panel">
         <i data-lucide="blocks"></i><strong id="count"></strong><span>·</span><span id="ends"></span>
-        <button id="help" title="Comment construire ?"><i data-lucide="circle-help"></i></button>
+        <div class="tools">
+          <button
+            id="help"
+            title="Aide et commandes à la souris"
+            aria-haspopup="dialog"
+            aria-controls="dialog"
+          >
+            <i data-lucide="circle-help"></i>
+          </button>
+          <button id="settings" title="Réglages" aria-haspopup="dialog" aria-controls="dialog">
+            <i data-lucide="settings"></i>
+          </button>
+        </div>
       </div>
       <aside id="catalogue" class="panel contexte" aria-labelledby="choix-titre" hidden>
         <div class="heading">
@@ -107,7 +119,7 @@
     <dialog id="dialog">
       <button id="close" title="Fermer"><i data-lucide="x"></i></button>
       <section id="examples">
-        <h2>Choisis un circuit</h2>
+        <h2 id="examples-title">Choisis un circuit</h2>
         <p>Tu peux revenir au précédent avec « Annuler ».</p>
         <button data-example="lac">
           <i data-lucide="trees"></i><span>Le tour du lac<small>10 pièces · À compléter</small></span>
@@ -128,53 +140,96 @@
         </button>
       </section>
       <section id="guide" hidden>
-        <h2>À toi de jouer !</h2>
-        <p>Pour finir le tour du lac, ajoute deux droites de 100 mm entre les deux bouts libres.</p>
-        <ol>
-          <li>
-            Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière
-            choisie est proposée en premier.
-          </li>
-          <li>
-            Pour raccorder deux bouts, touche <b>+ → Relier</b>. S’il reste plusieurs arrivées, choisis le
-            deuxième <b>+</b>. Vérifie le tracé vert, puis touche <b>Poser</b>. <b>Ma boîte</b> permet de
-            limiter la recherche aux rails disponibles.
-            <button id="link-help-again" class="soft">Revoir l’aide de Relier</button>
-          </li>
-          <li>
-            Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour fixer
-            la pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
-          </li>
-          <li>
-            Le <b>+</b> choisit la bonne longueur pour les diagonales. Une pièce marquée
-            <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
-          </li>
-          <li>
-            Touche <b>Mon train</b> pour changer de rame, même pendant le trajet. Chaque train a sa propre
-            allure.
-          </li>
-          <li>
-            Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche
-            <b>Dévier</b> pour changer la direction de la flèche.
-          </li>
-          <li>
-            Le <b>Pont</b> est d’un seul bloc. Ajoute une droite perpendiculaire sous son arche pour passer
-            dessous. Essaie <b>Circuits → Le petit pont</b>.
-          </li>
-          <li>
-            Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide la
-            liste avant de confirmer. Rien n’est envoyé.
-          </li>
-        </ol>
-        <p>
-          Fais glisser le tapis pour le déplacer. Pince ou utilise la molette pour zoomer. En 3D, tourne la
-          vue avec le clic droit ou deux doigts. Pour revoir tout le circuit, utilise <b>Recentrer</b> sous le
-          zoom.
-        </p>
-        <p>
-          Le train repart en marche arrière en bout de voie. En arrivant par une branche d’un aiguillage, il
-          rejoint le tronc. Le circuit reste en mémoire jusqu’au rechargement de la page.
-        </p>
+        <div class="guide-tabs" role="group" aria-label="Aide et réglages">
+          <button id="show-help"><i data-lucide="circle-help"></i>Aide</button>
+          <button id="show-settings"><i data-lucide="settings"></i>Réglages</button>
+        </div>
+        <h2>À la souris</h2>
+        <label class="setting" id="mouse-setting">
+          Inverser les boutons gauche et droit
+          <input type="checkbox" role="switch" id="swap-mouse" aria-controls="mouse-actions" />
+        </label>
+        <dl id="mouse-actions" aria-live="polite">
+          <div>
+            <dt><span class="mouse left" aria-hidden="true"></span>Clic gauche</dt>
+            <dd>Choisir un rail ou un <b>+</b></dd>
+          </div>
+          <div>
+            <dt><span class="mouse left" aria-hidden="true"></span>Glisser avec le bouton gauche</dt>
+            <dd id="drag-left"></dd>
+          </div>
+          <div>
+            <dt><span class="mouse right" aria-hidden="true"></span>Glisser avec le bouton droit</dt>
+            <dd id="drag-right"></dd>
+          </div>
+          <div>
+            <dt><span class="mouse wheel" aria-hidden="true"></span>Molette</dt>
+            <dd>Zoomer ou dézoomer</dd>
+          </div>
+        </dl>
+        <label class="setting" id="link-setting">
+          Afficher l’aide de Relier
+          <input type="checkbox" role="switch" id="show-link-help" />
+        </label>
+        <div id="tips">
+          <p>
+            <i data-lucide="scan"></i
+            ><span>Pour revoir tout le circuit, clique sur <b>Recentrer</b> sous le zoom.</span>
+          </p>
+          <p>
+            <b>Sur écran tactile :</b> glisse avec un doigt pour te déplacer. À deux doigts, pince pour zoomer
+            ou glisse pour tourner en 3D.
+          </p>
+          <details id="construction">
+            <summary>
+              <i data-lucide="book-open"></i>Construire un circuit<i data-lucide="chevron-down"></i>
+            </summary>
+
+            <p>Pour finir le tour du lac, ajoute deux droites de 100 mm entre les deux bouts libres.</p>
+            <ol>
+              <li>
+                Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière
+                choisie est proposée en premier.
+              </li>
+              <li>
+                Pour raccorder deux bouts, touche <b>+ → Relier</b>. S’il reste plusieurs arrivées, choisis le
+                deuxième <b>+</b>. Vérifie le tracé vert, puis touche <b>Poser</b>. <b>Ma boîte</b> permet de
+                limiter la recherche aux rails disponibles.
+              </li>
+              <li>
+                Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour
+                fixer la pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
+              </li>
+              <li>
+                Le <b>+</b> choisit la bonne longueur pour les diagonales. Une pièce marquée
+                <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
+              </li>
+              <li>
+                Touche <b>Mon train</b> pour changer de rame, même pendant le trajet. Chaque train a sa propre
+                allure.
+              </li>
+              <li>
+                Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche
+                <b>Dévier</b> pour changer la direction de la flèche.
+              </li>
+              <li>
+                Le <b>Pont</b> est d’un seul bloc. Ajoute une droite perpendiculaire sous son arche pour
+                passer dessous. Essaie <b>Circuits → Le petit pont</b>.
+              </li>
+              <li>
+                Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide
+                la liste avant de confirmer. Rien n’est envoyé.
+              </li>
+            </ol>
+            <p>
+              Le train repart en marche arrière en bout de voie. En arrivant par une branche d’un aiguillage,
+              il rejoint le tronc. Le circuit reste en mémoire jusqu’au rechargement de la page.
+            </p>
+          </details>
+          <button id="link-help-again" class="soft">
+            <i data-lucide="link-2"></i>Revoir l’aide de Relier
+          </button>
+        </div>
       </section>
     </dialog>
     <dialog id="stock" aria-labelledby="stock-title">

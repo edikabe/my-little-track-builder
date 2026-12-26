@@ -1,18 +1,13 @@
+import { aideRelierMasquee } from './preferences'
+
 const aide = document.querySelector<HTMLDialogElement>('#link-help')!
 const masquer = aide.querySelector<HTMLInputElement>('#link-help-hide')!
-const cle = 'edikabe.my-little-track-builder.masquer-aide-relier'
-let cachee = false
-try {
-  cachee = localStorage.getItem(cle) === '1'
-} catch {
-  // En navigation restreinte, le choix reste valable pour cette page.
-}
 
 // Depuis le guide on peut aussi revoir l'aide et réactiver son affichage,
 // sans démarrer de recherche ni modifier le circuit.
 export function aideRelier(boutsLibres?: number, continuer?: () => void) {
-  if (continuer && cachee) return continuer()
-  masquer.checked = cachee
+  if (continuer && aideRelierMasquee.active) return continuer()
+  masquer.checked = aideRelierMasquee.active
   const destination = aide.querySelector('#link-destination')!
   if (!continuer) {
     destination.innerHTML =
@@ -25,13 +20,7 @@ export function aideRelier(boutsLibres?: number, continuer?: () => void) {
       '<b>Choisis l’arrivée.</b> Tu as déjà choisi le départ. Touche le <b>+</b> du rail que tu veux rejoindre.'
   }
   aide.querySelector<HTMLButtonElement>('#link-help-ok')!.onclick = () => {
-    cachee = masquer.checked
-    try {
-      if (cachee) localStorage.setItem(cle, '1')
-      else localStorage.removeItem(cle)
-    } catch {
-      // Ne pas bloquer la construction si le navigateur refuse l’écriture.
-    }
+    aideRelierMasquee.active = masquer.checked
     aide.close()
     continuer?.()
   }

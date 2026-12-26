@@ -59,6 +59,25 @@
         if (page.querySelector('#count').textContent !== '12 pièces') throw new Error('Raccord incomplet')
         await clic('#undo')
         controler('annulation du raccord groupé', false)
+
+        // L’aide doit suivre les réglages sans recadrer le plateau. Rétablir le choix de ce navigateur.
+        await clic('#settings')
+        const inversion = page.querySelector('#swap-mouse')
+        const initiale = inversion.checked
+        try {
+          await clic('#swap-mouse')
+          await clic('#show-help')
+          const gauche = page.querySelector('#drag-left').textContent
+          const droite = page.querySelector('#drag-right').textContent
+          const [deplacer, tourner] = initiale ? [gauche, droite] : [droite, gauche]
+          if (!deplacer.startsWith('Déplacer') || !tourner.startsWith('Tourner'))
+            throw new Error('L’aide ne suit pas l’inversion des boutons')
+          controler('réglages de la souris', false)
+        } finally {
+          if (inversion.checked !== initiale) inversion.click()
+          await clic('#close')
+        }
+        controler('fermeture de l’aide', false)
       }
     }
     cadre.onload = async () => {

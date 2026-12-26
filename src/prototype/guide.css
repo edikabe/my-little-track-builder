@@ -1,0 +1,72 @@
+#stats .tools {display:flex;align-items:center}
+#dialog:has(#guide:not([hidden])) {width:min(420px,94vw);max-width:94vw;padding:17px 20px 20px;max-height:calc(100dvh - 20px);scrollbar-width:thin}
+.guide-tabs {display:flex;background:#f0f1e9;border-radius:16px;width:fit-content;padding:3px;gap:2px}
+.guide-tabs button {padding:0 16px;min-height:36px;gap:7px}
+.guide-tabs button[aria-pressed=true] {background:var(--ink);color:white}
+.guide-tabs svg,#tips svg {width:19px;height:19px}
+#guide h2 {margin:17px 0 9px;font-size:22px}
+#mouse-actions {font-size:15px;margin:0}
+#mouse-actions>div {display:grid;grid-template-columns:48% 1fr;align-items:center;gap:10px;padding:8px 0;min-height:49px;line-height:1.25}
+#mouse-actions>div+div {border-top:1px solid #e8e7d9}
+#mouse-actions dt {display:flex;align-items:center;gap:13px;font-size:14px;color:#526771;font-weight:750}
+#mouse-actions dd {margin:0;font-weight:850;text-wrap:balance}
+#mouse-actions b {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;background:var(--green);color:white;border-radius:50%;font:550 18px/1 var(--title);vertical-align:-1px}
+
+/* Le même dessin dans l’aide et les réglages : vert = bouton à utiliser. */
+.mouse {flex:none;position:relative;width:23px;height:32px;border:2px solid var(--ink);border-radius:11px;background:white;overflow:hidden;margin-left:4px}
+.mouse::before {content:'';position:absolute;inset:0 0 15px;border-bottom:1.5px solid var(--ink);background:linear-gradient(to right,var(--green) 50%,transparent 50%)}
+.mouse.right::before {transform:scaleX(-1)}
+.mouse.wheel::before {background:none}
+.mouse::after {content:'';position:absolute;top:3px;left:50%;translate:-50% 0;width:3px;height:7px;border:1.5px solid var(--ink);border-radius:6px;background:white}
+.mouse.wheel::after {background:var(--green);width:5px;height:9px;top:1px}
+
+#tips {font-size:14px}
+#tips p {margin:12px 0;line-height:1.4;text-wrap:pretty}
+#tips>p:first-child {display:flex;align-items:center;gap:11px;margin:6px 0 0;background:#e4f6e9;color:#075e51;padding:9px 10px;border-radius:13px}
+#construction summary,#guide #link-help-again {display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;width:100%;border-radius:14px;padding:0 13px;font-size:15px;font-weight:850;cursor:pointer;background:#f0f1e9}
+#construction summary::-webkit-details-marker {display:none}
+#construction summary svg:last-child {width:16px;margin-left:auto}
+#construction[open] summary svg:last-child {transform:rotate(180deg)}
+#construction summary:hover,#guide #link-help-again:hover {background:#e5e9e1}
+#construction li {line-height:1.45}
+#guide .setting {font-size:15px;text-wrap:balance;display:flex;cursor:pointer;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-height:52px;font-weight:850;background:#f0f1e9;border-radius:16px}
+#mouse-setting {margin-bottom:6px}
+#link-setting {margin-top:8px}
+#guide .setting:has(input:checked) {background:#ddf6e8;color:#046859}
+.setting input {margin:0;appearance:none;display:flex;align-items:center;flex:none;width:46px;height:26px;padding:3px;cursor:pointer;border-radius:14px;background:#73848d}
+.setting input::after {content:'';width:20px;height:20px;background:white;box-shadow:0 1px 3px #19372135;border-radius:50%}
+.setting input:checked {background:var(--green);justify-content:flex-end}
+.setting input:focus-visible {outline:3px solid #3475cd;outline-offset:3px}
+@media (forced-colors:active) {
+  .setting input {appearance:auto}
+  .setting input::after {display:none}
+}
+@media (max-width:510px) {
+  .views button {min-width:37px;width:37px;padding:0;font-size:0;gap:0}
+  #stats .tools button {min-width:37px}
+}
+@media (max-width:385px) {
+  #stats {display:grid;grid-template-columns:auto auto;column-gap:5px;row-gap:0;padding:2px 2px 2px 12px}
+  #stats>span:not(#ends) {display:none}
+  #stats .tools {grid-area:1/2/3/3}
+  #count {align-self:end}
+  #ends {align-self:start}
+  #dialog:has(#guide:not([hidden])) {padding:16px 13px}
+  .guide-tabs button {padding:0 10px;font-size:14px}
+  #mouse-actions {font-size:14px}
+  #mouse-actions dt {font-size:13px;gap:8px}
+  .mouse {margin-left:0}
+}
+@media (max-height:610px) and (min-width:620px) {
+  #dialog:has(#guide:not([hidden])) {width:min(760px,96vw);padding:12px 18px 15px}
+  #guide {display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:auto auto auto 1fr;align-items:start;gap:6px 22px}
+  .guide-tabs {grid-column:1/-1}
+  #guide h2 {grid-area:2/1;margin:6px 0 0}
+  #mouse-actions {grid-area:3/1/5;font-size:14px}
+  #mouse-actions>div {min-height:43px;padding:6px 0}
+  #mouse-actions dt {font-size:13px;gap:8px}
+  #mouse-setting {grid-area:2/2/4;margin:8px 0 0}
+  #link-setting {grid-area:4/2;margin:4px 0 0}
+  #tips {grid-area:2/2/5;font-size:13px}
+  #tips p {margin:9px 0}
+}

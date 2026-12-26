@@ -22,7 +22,6 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   controls.maxPolarAngle = Math.PI * 0.39
   controls.minPolarAngle = 0.0001
   controls.screenSpacePanning = false
-  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
   controls.zoomSpeed = 1.1
   const soleil = lumiere(scene)
@@ -315,6 +314,11 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     dessiner()
   }
   return {
+    // Seuls les glissements changent : ni le clic de sélection, ni le tactile, ni le cadrage.
+    inverserSouris(inverser: boolean) {
+      controls.mouseButtons.LEFT = inverser ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
+      controls.mouseButtons.RIGHT = inverser ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
+    },
     choisirTrain,
     imageTrain,
     miniature,
