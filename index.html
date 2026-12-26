@@ -18,8 +18,11 @@
       </h1>
       <div class="history">
         <button id="undo" title="Annuler (⌘/Ctrl Z)"><i data-lucide="undo-2"></i><span>Annuler</span></button>
-        <button id="redo" title="Rétablir (⌘/Ctrl Maj Z)"><i data-lucide="redo-2"></i><span>Rétablir</span></button>
-        <span class="sep"></span><button id="clear" title="Vider le plateau"><i data-lucide="trash-2"></i></button>
+        <button id="redo" title="Rétablir (⌘/Ctrl Maj Z)">
+          <i data-lucide="redo-2"></i><span>Rétablir</span>
+        </button>
+        <span class="sep"></span
+        ><button id="clear" title="Vider le plateau"><i data-lucide="trash-2"></i></button>
       </div>
       <div class="actions">
         <button id="presets" class="soft" title="Choisir un circuit">
@@ -55,7 +58,9 @@
       <div id="bar" class="panel contexte" role="group" aria-label="Actions sur le rail" hidden></div>
       <div class="views panel">
         <button id="three" aria-pressed="true"><i data-lucide="box"></i>3D</button>
-        <button id="top" aria-pressed="false" title="Vue du dessus"><i data-lucide="grid-2x2"></i>Dessus</button>
+        <button id="top" aria-pressed="false" title="Vue du dessus">
+          <i data-lucide="grid-2x2"></i>Dessus
+        </button>
       </div>
       <div class="camera panel">
         <button id="zoom-in" title="Zoom avant"><i data-lucide="plus"></i></button>
@@ -75,35 +80,55 @@
         <button data-example="huit">
           <i data-lucide="infinity"></i><span>Le grand huit<small>17 pièces · Circuit fermé</small></span>
         </button>
+        <button data-example="boucle">
+          <i data-lucide="git-fork"></i
+          ><span>La grande boucle<small>31 pièces · 2 aiguillages · Circuit fermé</small></span>
+        </button>
+        <button data-example="pont">
+          <i data-lucide="waves"></i
+          ><span>Le petit pont<small>18 pièces · Dessus et dessous · Circuit fermé</small></span>
+        </button>
         <button data-example="vide">
           <i data-lucide="plus"></i><span>Plateau vide<small>Construis ton propre réseau</small></span>
         </button>
       </section>
       <section id="guide" hidden>
         <h2>À toi de jouer !</h2>
-        <p>Pour finir le tour du lac, ajoute deux droites de 108 mm entre les deux bouts libres.</p>
+        <p>Pour finir le tour du lac, ajoute deux droites de 100 mm entre les deux bouts libres.</p>
         <ol>
           <li>
-            Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière choisie
-            est proposée en premier.
+            Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière
+            choisie est proposée en premier.
           </li>
           <li>
-            Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour fixer la
-            pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
+            Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour fixer
+            la pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
           </li>
-          <li>Touche un rail posé pour le retirer ou faire partir le train de là.</li>
           <li>
-            Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide la liste
-            avant de confirmer. Rien n’est envoyé.
+            Le <b>+</b> choisit la bonne longueur pour les diagonales. Une pièce marquée
+            <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
+          </li>
+          <li>
+            Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche
+            <b>Dévier</b> pour changer la direction de la flèche.
+          </li>
+          <li>
+            Le <b>Pont</b> est d’un seul bloc. Ajoute une droite perpendiculaire sous son arche pour passer
+            dessous. Essaie <b>Circuits → Le petit pont</b>.
+          </li>
+          <li>
+            Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide la
+            liste avant de confirmer. Rien n’est envoyé.
           </li>
         </ol>
         <p>
-          Fais glisser le tapis pour le déplacer. Pince ou utilise la molette pour zoomer. En 3D, tourne la vue avec
-          le clic droit ou deux doigts.
+          Fais glisser le tapis pour le déplacer. Pince ou utilise la molette pour zoomer. En 3D, tourne la
+          vue avec le clic droit ou deux doigts. Pour revoir tout le circuit, utilise <b>Recentrer</b> sous le
+          zoom.
         </p>
         <p>
-          Le train fait demi-tour en bout de voie et privilégie la ligne droite aux aiguillages. Le circuit reste en
-          mémoire jusqu’au rechargement de la page.
+          Le train repart en marche arrière en bout de voie. En arrivant par une branche d’un aiguillage, il
+          rejoint le tronc. Le circuit reste en mémoire jusqu’au rechargement de la page.
         </p>
       </section>
     </dialog>

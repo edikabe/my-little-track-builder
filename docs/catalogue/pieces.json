@@ -4,22 +4,6 @@
   "axes": "Vue de dessus : X vers la droite, Y vers le haut du plan, Z en hauteur",
   "capDeg": "Normale sortante de la face, depuis +Y, sens horaire positif",
   "statut": "Profil cible de conception distinct des profils mesurés dans les STL locaux ; compatibilité physique non vérifiée",
-  "profilCible": {
-    "source": "McMaven, Notes on Wooden Train Track Dimensions, figures 1 et 15 (p. 5 et 15). Interprétation des cotes pour le prototype, à vérifier sur un rail BRIO World.",
-    "largeur": 40,
-    "hauteur": 12,
-    "rainures": {
-      "entraxe": 25,
-      "distanceBordAxe": 7.5,
-      "largeurOuverture": 8,
-      "profondeur": 3,
-      "hauteurChanfrein": 1.25,
-      "angleChanfreinDeg": 45,
-      "largeurChangementPente": 5.5,
-      "hauteurFlancInferieur": 1.75,
-      "largeurFond": 5
-    }
-  },
   "raccordsDocumentes": {
     "source": "analyse-pieces-brio/doc-technique-rails.pdf",
     "statut": "Comparaison uniquement, cotes de fabrication à valider par des essais dans les deux sens",
@@ -48,11 +32,6 @@
       "tenonIntegre": null
     }
   },
-  "piecesVirtuelles": [
-    { "id": "DRT-108", "nom": "Droite", "longueur": 108 },
-    { "id": "DRT-065", "nom": "Droite courte", "longueur": 65 },
-    { "id": "CRB-110-45", "nom": "Virage", "rayonAxe": 110, "angleDeg": 45 }
-  ],
   "references": [
     {
       "id": "CRO-90",

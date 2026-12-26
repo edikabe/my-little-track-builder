@@ -55,7 +55,10 @@ function prairie() {
   motif.colorSpace = THREE.SRGBColorSpace
   motif.wrapS = motif.wrapT = THREE.RepeatWrapping
   motif.repeat.set(40, 40)
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(40960, 40960), new THREE.MeshLambertMaterial({ map: motif }))
+  const sol = new THREE.Mesh(
+    new THREE.PlaneGeometry(40960, 40960),
+    new THREE.MeshLambertMaterial({ map: motif }),
+  )
   sol.rotation.x = -Math.PI / 2
   sol.position.y = -0.25
   sol.receiveShadow = true
@@ -221,16 +224,19 @@ export function paysage(scene: THREE.Scene) {
     poser(bouquet.clone(), x, z, 0.8, 13)
   return (rails: Rail[]) => {
     const points = rails.flatMap((r) =>
-      r.piece.trajets.flatMap((t) => Array.from({ length: 11 }, (_, i) => monde(r, surTrajet(t, i / 10)))),
+      r.piece.trajets.flatMap((t) => {
+        const n = Math.max(10, Math.ceil(t.longueur / 20))
+        return Array.from({ length: n + 1 }, (_, i) => monde(r, surTrajet(t, i / n)))
+      }),
     )
     // Décaler les deux repères dans les boucles si un croisement occupe le centre.
-    const croisement = rails.some((r) => r.piece.id === 'CRO-90' && Math.hypot(r.x, r.y) < 50)
-    station.position.x = croisement ? -155 : -62
-    etang.position.x = croisement ? 155 : 84
+    const croisement = rails.some((r) => r.piece.famille === 'croisement' && Math.hypot(r.x, r.y) < 80)
+    station.position.x = croisement ? -200 : -62
+    etang.position.x = croisement ? 200 : 84
     for (const { objet, rayon } of objets) {
       const { x, z } = objet.position
       objet.visible = !points.some((p) => Math.hypot(p.x - x, p.y + z) < rayon + 21)
-      if (croisement && objet !== station && objet !== etang && Math.hypot(Math.abs(x) - 155, z) < rayon + 52)
+      if (croisement && objet !== station && objet !== etang && Math.hypot(Math.abs(x) - 200, z) < rayon + 52)
         objet.visible = false
     }
   }

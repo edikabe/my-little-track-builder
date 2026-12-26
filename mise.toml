@@ -13,7 +13,7 @@ depends = ["install"]
 run = "npm run dev --"
 
 [tasks.check]
-description = "Vérifier les types TypeScript"
+description = "Vérifier les types, la géométrie des voies et les parcours"
 depends = ["install"]
 run = "npm run check"
 

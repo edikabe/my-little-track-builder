@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { modele, raccorder, sommets } from './rails'
-import { doubleMale, profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
+import { modele, sommets } from './rails'
+import { profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
 import { paysage } from './paysage'
 import { locomotive, wagon } from './jouets'
 import { parcours } from './train'
@@ -53,7 +53,10 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   function teinter(g: THREE.Group, indice: number) {
     const couleur = couleurs[indice]
     for (const m of g.children)
-      if (m instanceof THREE.Mesh) m.material = m.position.y > 1 ? couleur.dessus : couleur.base
+      if (m instanceof THREE.Mesh && !(m.material instanceof THREE.MeshBasicMaterial)) {
+        const tons = m.position.y > 1 || g.children.length === 1 ? couleur.dessus : couleur.base
+        m.material = Array.isArray(m.material) ? tons : tons[0]
+      }
   }
   let rails: Rail[] = [],
     trajet: ReturnType<typeof parcours> | undefined
@@ -75,10 +78,15 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   function placer(g: THREE.Group, pose?: Pose | null) {
     g.visible = !!pose
     if (!pose) return
-    g.position.set(pose.x, profil.hauteur - profil.rainures.profondeur, -pose.y)
-    g.rotation.y = Math.PI / 2 - pose.cap * rad
+    g.position.set(pose.x, (pose.z ?? 0) + profil.hauteur - profil.rainures.profondeur, -pose.y)
+    g.rotation.set(0, Math.PI / 2 - pose.cap * rad, pose.pente ?? 0, 'YXZ')
   }
+  let renduMiniature = false
   function afficher(temps: number) {
+    if (renduMiniature) {
+      renderer.setSize(width, height, false)
+      renduMiniature = false
+    }
     frame = 0
     const dt = marche && precedent ? Math.min(60, temps - precedent) : 0
     precedent = marche ? temps : 0
@@ -86,8 +94,28 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     placer(train, poses?.[0])
     placer(remorque, poses?.[1])
     renderer.render(scene, camera)
-    for (const [el, p] of marqueurs) {
-      const { x, y } = projeter(p)
+    // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
+    // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
+    const boutons = Array.from(marqueurs, ([el, p]) => ({ el, ...projeter(p) }))
+    const espace = boutons.length > 1 ? boutons[0].el.offsetWidth + 4 : 0
+    for (let i = 0; i < boutons.length; i++) {
+      const a = boutons[i]
+      for (let j = 0; j < i; j++) {
+        const b = boutons[j]
+        const dx = a.x - b.x,
+          dy = a.y - b.y
+        const distance = Math.hypot(dx, dy)
+        if (distance >= espace) continue
+        const decalage = (espace - distance) / 2
+        const x = distance ? (decalage * dx) / distance : decalage
+        const y = distance ? (decalage * dy) / distance : 0
+        a.x += x
+        a.y += y
+        b.x -= x
+        b.y -= y
+      }
+    }
+    for (const { el, x, y } of boutons) {
       el.style.left = `${x}px`
       el.style.top = `${y}px`
     }
@@ -99,7 +127,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   }
   controls.addEventListener('change', dessiner)
 
-  function cadrer(reinitialiser = true, ajout?: Rail) {
+  // Seul un cadrage explicite inclut éventuellement la pièce en aperçu.
+  function cadrer(ajout?: Rail) {
     const w = cadre.clientWidth,
       h = cadre.clientHeight
     const points = (ajout ? [...rails, ajout] : rails).flatMap(sommets)
@@ -107,11 +136,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       ys = points.map((p) => p.y)
     const x = points.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0
     const y = points.length ? (Math.min(...ys) + Math.max(...ys)) / 2 : 0
-    const direction = reinitialiser
-      ? plan
-        ? new THREE.Vector3(0, 1600, 0.2)
-        : new THREE.Vector3(440, 1210, 980)
-      : camera.position.clone().sub(controls.target)
+    const direction = plan ? new THREE.Vector3(0, 1600, 0.2) : new THREE.Vector3(440, 1210, 980)
     controls.target.set(x, 8, -y)
     camera.position.copy(controls.target).add(direction)
     controls.enableRotate = !plan
@@ -170,7 +195,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     studio.add(objet)
     const bb = new THREE.Box3().setFromObject(objet),
       centre = bb.getCenter(new THREE.Vector3())
-    const angle = piece.ports.length === 2 ? 52 : 20
+    const angle = piece.famille === 'pont' ? 78 : piece.ports.length === 2 ? 52 : 20
     portrait.position
       .copy(centre)
       .add(new THREE.Vector3(300 * Math.sin(angle * rad), 430, 300 * Math.cos(angle * rad)))
@@ -181,7 +206,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       if (!(o instanceof THREE.Mesh)) return
       const pos = o.geometry.attributes.position
       const matrix = portrait.matrixWorldInverse.clone().multiply(o.matrixWorld)
-      for (let i = 0; i < pos.count; i++) bb.expandByPoint(proj.fromBufferAttribute(pos, i).applyMatrix4(matrix))
+      for (let i = 0; i < pos.count; i++)
+        bb.expandByPoint(proj.fromBufferAttribute(pos, i).applyMatrix4(matrix))
     })
     const milieu = bb.getCenter(new THREE.Vector3()),
       size = bb.getSize(new THREE.Vector3())
@@ -191,7 +217,12 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     portrait.bottom = milieu.y - l / 1.6
     portrait.top = milieu.y + l / 1.6
     portrait.updateProjectionMatrix()
-    renderer.setSize(256, 160, false)
+    // Une série de vignettes peut être demandée à tout moment par le catalogue ou la commande.
+    if (!renduMiniature) {
+      renderer.setSize(256, 160, false)
+      renduMiniature = true
+      dessiner()
+    }
     renderer.render(studio, portrait)
     studio.remove(objet)
     return canvas.toDataURL()
@@ -216,8 +247,6 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       if (rail === selection) teinter(modeleRail, 2)
       posees.add(modeleRail)
     }
-    for (const [a, b] of reseau.liens)
-      if (doubleMale(a, b) && reseau.tous.indexOf(a) < reseau.tous.indexOf(b)) posees.add(raccorder(a))
     trajet = rails.length ? parcours(depart ?? rails[0], reseau, !!depart) : undefined
     decor(rails)
     dessiner()
@@ -233,24 +262,13 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       suivreMenu = suivi
       dessiner()
     },
-    apercu(rail?: Rail, bloque = false, ajuster = false) {
+    apercu(rail?: Rail, bloque = false) {
       preview.clear()
       if (rail) {
         const g = modele(rail)
         teinter(g, bloque ? 1 : 0)
         g.position.y = 3
         preview.add(g)
-        if (ajuster) {
-          const rect = cadre.getBoundingClientRect(),
-            zone = canvas.getBoundingClientRect()
-          const deborde = sommets(rail).some((p) => {
-            const point = projeter(p)
-            const x = zone.left + point.x,
-              y = zone.top + point.y
-            return x < rect.left + 8 || x > rect.right - 8 || y < rect.top + 8 || y > rect.bottom - 8
-          })
-          if (deborde) cadrer(false, rail)
-        }
       }
       decor(rail ? [...rails, rail] : rails)
       dessiner()

@@ -1,5 +1,7 @@
 # Catalogue des pièces de référence
 
+L’éditeur utilise la **[gamme modulaire](#gamme-modulaire)**, indépendante des maillages. Les fiches ci-dessous conservent les relevés d’origine pour comparaison.
+
 **3 références de jeu · 4 fichiers STL · 2 profils observés · 1 profil cible.** Ce relevé décrit les modèles locaux fournis pour l’étude de la compatibilité avec les trains en bois BRIO. Les identifiants sont propres au projet : ce ne sont ni des références commerciales BRIO ni des cotes officielles.
 
 ![Vue de dessus à la même échelle : le croisement a deux tenons et deux encoches, le deux-voies deux tenons et une encoche, le trois-voies quatre encoches.](planche.svg)
@@ -86,7 +88,7 @@ Un écart au fond de l’encoche ne suffit pas à déclarer deux rails incompati
 
 ## Repères pour l’éditeur
 
-Dans [pieces.json](pieces.json), `profilCible` décrit la section de notre prototype. `raccordsDocumentes` sépare les raccords BRIO relevés par McMaven de ceux de sa variante imprimée. Aucun des deux jeux de cotes n’est encore retenu pour la fabrication. `profils` et `references` restent les relevés des STL.
+Dans [gamme.json](gamme.json), `profilCible` décrit la section commune à nos rails. Dans [pieces.json](pieces.json), `raccordsDocumentes` sépare les raccords BRIO relevés par McMaven de ceux de sa variante imprimée. Aucun des deux jeux de cotes n’est encore retenu pour la fabrication. `profils` et `references` restent les relevés des STL.
 
 Les coordonnées sont en millimètres, vues de dessus comme sur la planche. L’origine est le milieu de la face A au niveau de la base. **X** va vers la droite, **Y** vers le haut du plan, **Z** monte en hauteur. Le cap est la direction vers l’extérieur du rail, à partir de +Y, positive dans le sens horaire. Deux faces à assembler doivent se faire face : leurs caps diffèrent de 180°.
 
@@ -117,16 +119,29 @@ Pour comparer les essais, faire d’abord rouler la même locomotive sur des rai
 
 Tester ensuite la jonction BRIO–prototype, le virage du huit et les deux axes du croisement, en roues libres puis au moteur. Noter le modèle, le sens et l’endroit de tout frottement, blocage ou déraillement. Un essai réussi avec la 33592 ne suffit pas à valider toute la gamme.
 
-## Les trois pièces virtuelles de l’éditeur
+## Gamme modulaire
 
-Le champ `piecesVirtuelles` de [pieces.json](pieces.json) complète les trois références mesurées. Chaque pièce simple a une encoche en A et un tenon en B. Ces esquisses ne sont ni des relevés de STL ni des modèles prêts à imprimer.
+Les [paramètres de conception](gamme.json) et le [générateur](../../src/prototype/gamme.ts) remplacent les premières esquisses de 65 et 108 mm. Neuf familles donnent **42 références distinctes**. On choisit une famille ; la direction et les raccords déterminent les variantes qui peuvent effectivement se monter. Les poses miroir du deux-voies et des virages ne doublent pas les quantités à commander.
 
-| Référence | Trajet A–B | Exemple |
+| Famille | Axe horizontal ou vertical | Diagonale |
 | --- | --- | --- |
-| **DRT-108** | Droite de 108 mm | Deux exemplaires complètent le tour du lac. |
-| **DRT-065** | Droite de 65 mm | Quatre exemplaires prolongent le croisement du [huit](../../README.md#le-premier-circuit--le-huit). |
-| **CRB-110-45** | Courbe réversible à 45°, rayon d’axe 110 mm | Huit exemplaires pour le tour du lac, douze pour le huit. |
+| Courte, droite, longue | 1, 2 ou 3 × 50 mm | 1, 2 ou 3 × 50√2 mm |
+| Virage | Du raccord axial au raccord diagonal | Même courbe parcourue dans l’autre sens |
+| Aiguillages à 2 ou 3 voies | Tronc de 100 mm, déviation(s) à 45° | Tronc de 100√2 mm, déviation(s) à 45° |
+| Aiguillage en Y | Deux déviations à ±45° sans voie directe | Même principe depuis une diagonale |
+| Croisement passif | Deux traversées de 100 mm | Deux traversées de 100√2 mm |
+| Pont monobloc | 400 mm au sol (8 pas) | 300√2 mm au sol (6 pas diagonaux) |
 
-L’éditeur dessine les six références sur une section commune de 40 × 12 mm avec un entraxe de 25 mm. Le rendu simplifie les rainures et illustre les raccords avec les cotes P40. Un raccord double mâle virtuel peut relier deux encoches si l’une est celle du trois-voies. Ni le profil détaillé des chanfreins ni le mécanisme mobile ne sont simulés.
+**Virage et déviations.** Les tangentes se rencontrent à un nœud de la grille, à un pas de chaque raccord. Un arc de rayon 110 mm remplace le coin. Sur chaque tangente, retirer `110 × tan(22,5°)` (45,56 mm) : il reste environ 4,44 mm côté axe et 25,15 mm côté diagonale. Le décalage d’un virage partant vers le nord est exactement de 50 mm à droite ou à gauche et de 100 mm vers le nord. La voie ne change pas de largeur dans la courbe. Pour les deux rainures, les rayons sont de 97,5 et 122,5 mm.
+
+**Aiguillages.** Le bouton **Dévier** change le trajet depuis le tronc A, sans changer la référence. Chaque exemplaire a son propre réglage, figuré par une flèche. Dans l’autre sens, chaque branche rejoint A. Il s’agit du choix d’un parcours dans la simulation, pas du dessin d’un mécanisme imprimable.
+
+**Pont monobloc.** Une seule pièce en bois clair, sans barrières ni piliers rapportés. La [forme 3D](../../src/prototype/pont-3d.ts) comporte deux flancs pleins et une arche de 80 mm de large. Seule une droite perpendiculaire peut passer dessous. La hauteur libre au-dessus de cette droite est de 60 mm au centre et de 57,3 mm à ses bords, pour un gabarit virtuel de 55 mm.
+
+Les deux raccords restent au sol. Le [profil vertical](../../src/prototype/pont.ts) réserve un plat de 20 mm à chaque extrémité et arrondit les changements de pente sur un rayon de 90 mm. Sur l’axe, le train parcourt 432,4 mm pour 400 mm au sol et une élévation de 72 mm. **La pente atteint 53,3 % (28,1°)** : le pont court est une maquette, pas une garantie de montée au moteur. Tester les essieux, les attelages et la traction d’un convoi réel dans les deux sens avant fabrication en série.
+
+**Embouts fixes.** `F` désigne une encoche, `M` un tenon. Les droites, les courbes et les ponts existent aussi en `-FF` et `-MM` pour fermer un intervalle entre deux bouts identiques. Une courbe standard `CRB-45` a le tenon côté diagonale, la variante `-MF` côté axe. Sur les aiguillages, `-MF` inverse tous les embouts. `-A` et `-D` indiquent l’orientation du tronc ou du croisement. Ces variantes sont des pièces entières, sans petit raccord amovible. Les nouvelles dimensions d’emboîtement sont des hypothèses à essayer, pas une promesse de compatibilité avec les raccords de rails BRIO.
+
+**Vérifications.** `mise run check` coupe le dessin des rainures près de chaque face pour mesurer les deux ouvertures et leur entraxe. Il contrôle aussi les trajectoires, les raccords sur la grille et les quatre exemples. Le rendu conserve une ouverture de 8 mm sur 3 mm de profondeur, mais simplifie le fond et les chanfreins du profil cible. Ce n’est pas un modèle prêt à imprimer.
 
 **Premier essai conseillé :** sur une droite BRIO, mesurer au même niveau la distance entre les bords intérieurs des deux rainures et celle entre leurs bords extérieurs. La moyenne de ces deux distances donne l’entraxe. Comparer le résultat à la cible de 25 mm et relever le profil du fond, puis imprimer un petit échantillon de voie avec ses deux raccords. Tester les deux sens d’emboîtement et faire rouler le train sur la jonction avant de produire les quatre droites et les douze courbes.

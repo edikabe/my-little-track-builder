@@ -8,7 +8,7 @@ My Little Track Builder est le nom de travail d’un éditeur web destiné d’a
 
 L’enfant, autour de 5 ans, pourra participer en choisissant un virage, en plaçant un décor ou en prenant les commandes du train. Les rails doivent permettre aux trains **BRIO World** de rouler sans blocage ni déraillement. La [locomotive rouge BRIO 33592](docs/catalogue/train-brio.md) est proposée pour les premiers essais. La compatibilité des pièces imprimées reste à vérifier sur du matériel réel.
 
-**État du projet :** prototype web d’**Edikabe**. L’éditeur 3D permet d’assembler six références et de faire rouler un train miniature. Le schéma ci-dessous reste une illustration en 2D.
+**État du projet :** prototype web d’**Edikabe**. L’éditeur 3D propose neuf familles de rails originaux sur une grille invisible de 50 mm. Les rainures sont espacées de **25 mm d’axe en axe**, y compris sur les aiguillages et les courbes.
 
 ## Essayer l’éditeur
 
@@ -22,23 +22,25 @@ mise run dev
 
 Ouvrir l’adresse locale indiquée par Vite. La tâche de développement installe automatiquement les dépendances npm à partir de `package-lock.json`. Les fichiers STL et le PDF locaux ne sont pas nécessaires.
 
-1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 108 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Appuyer sur **Jouer**.
+1. **Terminer le tour du lac.** Toucher un **+** sur le plateau, choisir la **Droite de 100 mm** et appuyer sur **Poser**. Répéter une fois : la dernière pièce choisie est proposée en premier. Appuyer sur **Jouer**.
 2. **Inventer un circuit.** Dans **Circuits**, choisir **Plateau vide**, puis toucher le **+** central pour ouvrir le catalogue. Choisir une pièce pour en voir l’aperçu. **Orienter** parcourt les assemblages possibles, y compris les deux faces des pièces réversibles. Un obstacle signalé en rouge empêche la pose. **Changer** rouvre le catalogue au même endroit et **Annuler** ferme le menu sans toucher au réseau.
-3. **Corriger.** Toucher un rail posé pour le retirer ou faire partir le train de là. **Annuler** et **Rétablir** fonctionnent aussi après avoir vidé le plateau.
-4. **Explorer.** Passer de **3D** à **Dessus**, faire glisser le tapis, zoomer avec la molette ou deux doigts. En 3D, faire pivoter avec le bouton droit ou deux doigts. Dans **Circuits**, essayer **Le grand huit**.
+3. **Corriger.** Toucher un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, **Dévier** change la direction indiquée par la flèche verte. **Annuler** et **Rétablir** fonctionnent aussi après avoir vidé le plateau.
+4. **Explorer.** Passer de **3D** à **Dessus**, faire glisser le tapis, zoomer avec la molette ou deux doigts. En 3D, faire pivoter avec le bouton droit ou deux doigts. Le zoom et la position restent fixes pendant les aperçus, les poses, les retraits et les retours en arrière. Pour revoir tout le circuit, utiliser **Recentrer** sous le zoom. Dans **Circuits**, essayer **Le petit pont** : la locomotive et son wagon montent sur le pont, puis repassent dessous au milieu de ce huit de 18 pièces.
 5. **Préparer une commande.** Appuyer sur **Commander** (icône panier) pour voir la liste des rails posés, regroupés par référence. Décocher les modèles déjà disponibles ou diminuer les quantités. **Valider la liste** ouvre le récapitulatif. Revenir avec **Modifier** ou choisir **Confirmer la commande** pour créer un bon local numéroté.
 
 **Aucune commande réelle n’est envoyée et aucun paiement n’est effectué.** Les bons sont consultables via **Commander → Commandes** jusqu’au rechargement de la page. Pour en conserver une copie, télécharger le CSV. Le choix des quantités ne modifie pas le circuit. Chaque aiguillage est compté comme une seule pièce, mécanisme et éventuels raccords compris.
 
-Le train repart en marche arrière en bout de voie et privilégie la voie directe en arrivant par le tronc d’un aiguillage. C’est une animation sur les axes des rails, pas une simulation mécanique. **Recharger la page réinitialise le circuit.** Il n’y a pas encore de sauvegarde du tracé, d’inventaire familial ni d’export pour l’impression.
+Le train repart en marche arrière en bout de voie. En arrivant par le tronc d’un aiguillage, il emprunte la voie choisie. En venant d’une branche, il rejoint le tronc. L’aiguillage en Y offre deux virages à 45° sans voie directe. Dans **La grande boucle**, avec les réglages par défaut, il parcourt la partie haute puis tourne dans le huit : un circuit sans bout libre ne garantit pas que le train repasse par toutes les voies. C’est une animation sur les axes des rails, pas une simulation mécanique. **Recharger la page réinitialise le circuit.** Il n’y a pas encore de sauvegarde du tracé, d’inventaire familial ni d’export pour l’impression.
 
 | Tâche Mise | Effet |
 | --- | --- |
 | `mise run install` | Installer les dépendances npm si nécessaire. |
 | `mise run dev` | Démarrer Vite avec rechargement à chaud. |
-| `mise run check` | Vérifier les types TypeScript. |
+| `mise run check` | Vérifier les types, les cotes des rainures, les assemblages et les parcours. |
 | `mise run build` | Vérifier les types et compiler le site dans `dist/`. |
 | `mise run preview` | Compiler et servir localement le résultat. |
+
+Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement et l’aperçu d’un pont hors champ. Il est indépendant des tests Node et n’est pas livré avec la démo.
 
 Pour comparer les dispositions du catalogue sur ordinateur, ouvrir `/?variant=A` en développement et utiliser les flèches gauche/droite : **A** grille, **B** bandeau, **C** liste avec quantités posées. Les trois menus s’ouvrent au niveau du **+**. Changer de disposition conserve le réseau.
 
@@ -46,7 +48,15 @@ Pour comparer les dispositions du catalogue sur ordinateur, ouvrir `/?variant=A`
 
 À chaque push sur `main`, [GitHub Actions](.github/workflows/pages.yml) utilise Mise pour installer les outils, vérifier les types et compiler la démo. Seul `dist/` est déployé sur [GitHub Pages](https://edikabe.github.io/my-little-track-builder/). Le déploiement peut aussi être lancé manuellement depuis l’onglet **Actions** du dépôt.
 
-Les ressources utilisent des chemins relatifs. La démo inclut les [licences des dépendances](https://edikabe.github.io/my-little-track-builder/THIRD_PARTY_LICENSES.txt). La compilation ne conserve du catalogue que les données utiles à l’éditeur. Les STL et le PDF de référence restent hors du dépôt et du site.
+Les ressources utilisent des chemins relatifs. La démo inclut les [licences des dépendances](https://edikabe.github.io/my-little-track-builder/THIRD_PARTY_LICENSES.txt). Le site utilise seulement les paramètres de la gamme originale, pas les relevés des modèles locaux. Les STL et le PDF de référence restent hors du dépôt et du site.
+
+## Une grille invisible, des pièces de longueur fixe
+
+Le **+** adapte les références à la direction du rail. Une **Courte** franchit une case : 50 mm en ligne droite, 50√2 mm (environ 70,71 mm) en diagonale. Une **Droite** en franchit deux et une **Longue** trois. Les virages à 45° et les aiguillages se terminent aussi sur la grille. Les dimensions affichées sont arrondies, pas les calculs.
+
+**Relie ici** indique une pièce qui raccorde deux extrémités en une pose. Si les deux bouts portent chacun un tenon, l’éditeur propose la variante à deux encoches. Deux encoches en vis-à-vis appellent la variante à deux tenons. Chaque variante a sa propre référence dans la commande. Aucun rail posé n’est étiré ou déplacé. Une voie bloquée ou deux bouts mal orientés peuvent toujours empêcher une fermeture.
+
+**À essayer :** dans **Circuits → La grande boucle**, retirer la courte à deux encoches sur la ligne du haut. Toucher l’un des deux **+**, choisir **Courte** puis **Poser** : les 31 pièces forment de nouveau 33 jonctions. La ligne de 600 mm contient trois longues de 150 mm et trois courtes de 50 mm.
 
 ## Le premier circuit : le huit
 
@@ -56,13 +66,14 @@ Le train passe deux fois par le centre à chaque tour, dans deux directions diff
 
 ### Exemple : préparer la boîte pour le huit
 
-Pour ce tracé de **17 pièces**, imaginons une famille qui possède déjà le croisement, les quatre droites et huit courbes utilisables dans les deux sens.
+Pour ce tracé de **17 pièces**, imaginons une famille qui possède déjà le croisement, les quatre droites et huit courbes, quatre de chaque variante.
 
 | Pièce | Nécessaires | Dans la boîte | Manquantes |
 | --- | ---: | ---: | ---: |
-| Croisement à 90° | 1 | 1 | 0 |
-| Droite de 65 mm | 4 | 4 | 0 |
-| Courbe à 45°, rayon d’axe 110 mm | 12 | 8 | **4** |
+| Croisement diagonal à 90° | 1 | 1 | 0 |
+| Courte diagonale de 50√2 mm | 4 | 4 | 0 |
+| Virage à 45°, tenon côté diagonale | 6 | 4 | **2** |
+| Virage à 45°, tenon côté axe | 6 | 4 | **2** |
 
 Le parent peut alors modifier le tracé pour utiliser uniquement son stock ou garder le huit et prévoir quatre courbes supplémentaires. Ces quantités illustrent le fonctionnement attendu de l’éditeur, pas le contenu d’un coffret BRIO.
 
@@ -76,6 +87,14 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 4. **Vérifier le parcours.** Signaler les raccords ouverts, les chevauchements et les sorties de la zone de jeu. Distinguer une impasse volontaire, par exemple une voie de garage, d’une interruption sur le parcours choisi.
 5. **Faire circuler le train.** Démarrer, arrêter ou changer la vitesse de la locomotive. Passer de la vue d’ensemble à la caméra de poursuite ou à la vue depuis la cabine. Avec les aiguillages, choisir la prochaine direction.
 6. **Construire ensemble.** Enregistrer le circuit, retrouver le plan de montage et préparer les rails à sortir de la boîte. Conserver l’inventaire d’un circuit à l’autre et l’enrichir au fil des achats et des impressions.
+
+### Feuille de route
+
+- [ ] **Finir le circuit automatiquement.** Toucher deux extrémités libres et choisir **Relier**. L’éditeur propose les rails à ajouter sans déplacer les pièces déjà posées. Vérifier les raccords, les obstacles et, en mode **Ma boîte**, le stock disponible. Montrer le tracé avant validation ou expliquer pourquoi aucune solution n’a été trouvée.
+- [ ] **Choisir son train.** Sélectionner une locomotive ou une rame dans une galerie illustrée et pouvoir en changer sans reconstruire le circuit.
+- [x] **Pont monobloc.** Une seule pièce de 400 mm sur l’axe, avec une arche pour laisser passer une voie droite perpendiculaire.
+- [ ] **Valider le pont pour chaque train.** Mesurer la traction en pente, le passage aux changements de pente et le gabarit sous le tablier avec une rame réelle.
+- [ ] **Passages à niveau automatiques.** Abaisser les barrières à l’approche du train, dans les deux sens, puis les relever une fois le dernier wagon passé.
 
 ## Direction artistique et commandes
 
@@ -95,7 +114,7 @@ La première version prend la forme d’une **maquette cartoon, colorée et mign
 
 Le calcul du circuit doit pouvoir être testé sans afficher la scène 3D. Une référence du **catalogue** décrit les dimensions, les raccords orientés, les trajets autorisés, le visuel et les éventuels fichiers de fabrication. Le **réseau** indique où chaque exemplaire est posé. L’**inventaire** indique combien d’exemplaires la famille possède. Poser un rail sur le plan ne modifie donc pas le stock réel.
 
-Dans `src/prototype/`, `reseau.ts` instancie les références de [pieces.json](docs/catalogue/pieces.json), aligne les raccords et crée les circuits d’exemple. `train.ts` suit les trajets de chaque exemplaire, sans dépendance au rendu. `rails.ts` construit les volumes à partir des faces et des axes de voie, et contrôle le recouvrement des corps hors tenons. Le huit sert de cas de vérification : la locomotive doit traverser le centre deux fois par tour et revenir au point de départ dans le même sens.
+Dans `src/prototype/`, `gamme.ts` calcule les références à partir de [gamme.json](docs/catalogue/gamme.json). `reseau.ts` sélectionne les variantes, aligne les raccords et crée les circuits d’exemple. `train.ts` suit les trajets de chaque exemplaire, sans dépendance au rendu. `rails.ts` construit les volumes à partir des faces et des axes de voie, et contrôle le recouvrement des corps hors tenons. Le huit sert de cas de vérification : la locomotive doit traverser le centre deux fois par tour et revenir au point de départ dans le même sens.
 
 ## Pièces physiques et fabrication
 
@@ -107,11 +126,11 @@ Dans `src/prototype/`, `reseau.ts` instancie les références de [pieces.json](d
 
 **Nos rails auront un entraxe nominal de 25 mm**, des droites aux aiguillages. Le [profil cible et sa coupe cotée](docs/catalogue/README.md#profil-cible) prévoient une section de 40 × 12 mm. Les profils P40 et P39 décrivent uniquement les quatre STL du dossier local `analyse-pieces-brio/`. Leurs mesures sont conservées pour comparaison. La compatibilité avec les trains BRIO World reste à tester sur les pièces imprimées.
 
-### Dimensions du huit à valider
+### Dimensions du huit
 
-La droite et la courbe simples existent dans l’éditeur, mais leurs versions imprimables restent à concevoir. En interprétant les coordonnées des STL en millimètres, le croisement mesure 90 mm entre faces de raccordement, hors tenons. La déviation de l’aiguillage court donne un rayon d’axe de 110 mm. Du centre du croisement au début du virage, on obtient donc **45 mm + 65 mm = 110 mm**. Six courbes de 45° forment ensuite les 270° de chaque boucle. Chaque boucle relie un tenon du croisement à une encoche.
+Les quatre bras du croisement et les quatre courtes mesurent chacun 50√2 mm. Chacun des douze virages comporte un arc de 45° de rayon 110 mm et deux segments tangents. Pour un tour complet, le train emprunte les deux axes du croisement et parcourt environ **1,96 m**. Le huit mesure environ **74 × 34 cm** dans la vue du dessus, hors décors. La grande boucle mesure **94 × 64 cm**.
 
-Avec des rails de 40 mm de large, le tracé ferait environ **1,48 m de long** et occuperait **57 × 26 cm** dans l’orientation du schéma, hors décors. Ce sont des hypothèses de conception, pas des cotes BRIO certifiées. Avant de fabriquer une série, comparer les raccords et les rainures à ceux d’un rail BRIO, imprimer un raccord d’essai, puis tester le passage du train en courbe et au croisement.
+Ces dimensions décrivent la maquette numérique, pas des cotes BRIO certifiées. Avant de fabriquer une série, comparer les rainures à celles d’un rail BRIO, imprimer un raccord d’essai, puis tester le roulement en courbe, sur les raccords, au croisement et aux aiguillages. Voir [la géométrie des rails modulaires](docs/catalogue/README.md#gamme-modulaire).
 
 ### À terme : compléter sa boîte
 

@@ -1,0 +1,25 @@
+{
+  "unite": "mm",
+  "pas": 50,
+  "rayonAxe": 110,
+  "pont": { "hauteur": 72, "rampe": 200, "plat": 20, "rayon": 90, "ouverture": 80, "voute": 20 },
+  "profilCible": {
+    "largeur": 40,
+    "hauteur": 12,
+    "rainures": {
+      "entraxe": 25,
+      "distanceBordAxe": 7.5,
+      "largeurOuverture": 8,
+      "profondeur": 3,
+      "hauteurChanfrein": 1.25,
+      "angleChanfreinDeg": 45,
+      "largeurChangementPente": 5.5,
+      "hauteurFlancInferieur": 1.75,
+      "largeurFond": 5
+    }
+  },
+  "raccords": {
+    "tenon": { "largeurCol": 6, "diametre": 11.5, "avanceCentre": 11.5 },
+    "encoche": { "passageEtroit": 7.5, "diametre": 13, "reculCentre": 11.5 }
+  }
+}

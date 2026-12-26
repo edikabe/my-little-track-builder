@@ -106,8 +106,10 @@ dialog ol {padding-left:22px}
 #examples button svg {width:30px;height:30px;color:var(--green)}
 #examples button:hover {background:#dff5e8}
 #variants {position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--ink);color:white;border-radius:25px;font-size:14px;z-index:5}
-[data-variant=B] #catalogue {width:690px}
-[data-variant=B] #pieces {grid-template-columns:repeat(6,minmax(98px,1fr))}
+body:not([data-variant=B],[data-variant=C]) .piece:last-child:nth-child(3n + 1) {grid-column:1/-1;flex-direction:row;gap:12px;min-height:56px;padding:4px}
+body:not([data-variant=B],[data-variant=C]) .piece:last-child:nth-child(3n + 1) img {width:84px;height:46px}
+[data-variant=B] #catalogue {width:790px}
+[data-variant=B] #pieces {grid-template-columns:repeat(7,minmax(98px,1fr))}
 [data-variant=C] #catalogue {width:284px}
 [data-variant=C] .piece {flex-direction:row;justify-content:start;padding:4px 10px;gap:9px;text-align:left}
 [data-variant=C] .piece b {display:block;margin-left:auto;padding:2px 7px;border-radius:10px;background:#233e5110}

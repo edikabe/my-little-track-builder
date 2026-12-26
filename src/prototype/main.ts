@@ -4,6 +4,8 @@ import '@fontsource-variable/nunito'
 import './style.css'
 import {
   Blocks,
+  GitFork,
+  Waves,
   Box,
   Check,
   ChevronDown,
@@ -36,12 +38,12 @@ import {
   accoles,
   bouts,
   connexions,
-  doubleMale,
+  estAiguillage,
+  voieActive,
+  familles,
+  type Famille,
   exemple,
-  monde,
   options,
-  pieces,
-  surTrajet,
   type Bout,
   type Point,
   type Piece,
@@ -59,6 +61,8 @@ const icone = (node: Parameters<typeof createElement>[0]) =>
 createIcons({
   icons: {
     Blocks,
+    GitFork,
+    Waves,
     Box,
     ChevronDown,
     CircleHelp,
@@ -91,31 +95,48 @@ const passe: Rail[][] = [],
 const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
-let derniere: Piece | undefined
+let derniere: Famille | undefined
+type Selection = { mode: 'rail'; rail: Rail; point: Point }
 type Outil =
   | { mode: 'choix'; port?: Bout }
   | { mode: 'pose'; port?: Bout; propositions: ReturnType<typeof candidats>; index: number; clic: Point }
-  | { mode: 'rail'; rail: Rail; point: Point }
+  | Selection
 let outil: Outil | undefined
 
-const miniatures = new Map(pieces.map((piece) => [piece, vue.miniature(piece)] as const))
-const actualiserCommande = commandesLocales(miniatures)
-const cartes = new Map(
-  pieces.map((piece) => {
+// Les cartes suivent le cap du +. La commande, elle, garde la référence
+// précise (diagonale, sens des embouts, pièce de fermeture).
+const images = new Map<Piece, string>()
+function miniature(piece: Piece) {
+  if (!images.has(piece)) images.set(piece, vue.miniature(piece))
+  return images.get(piece)!
+}
+const actualiserCommande = commandesLocales(miniature)
+function choisir(port?: Bout) {
+  outil = { mode: 'choix', port }
+  vue.apercu()
+  const ordre = derniere ? [derniere, ...familles.filter((f) => f !== derniere)] : familles
+  const liste = el('pieces')
+  liste.replaceChildren()
+  for (const famille of ordre) {
+    const propositions = candidats(famille, port)
+    const index = Math.max(
+      0,
+      propositions.findIndex((p) => !p.erreur),
+    )
+    const proposition = propositions[index]
+    const { piece } = proposition.rail
     const btn = document.createElement('button')
     btn.className = 'piece'
+    btn.dataset.famille = famille
     btn.title = `${piece.nom} · ${piece.detail} (${piece.id})`
-    btn.innerHTML = `<img alt="" draggable="false" src="${miniatures.get(piece)}"><span>${piece.nom}<small>${piece.detail}</small></span><i>${icone(History)}Dernier choix</i><b></b>`
+    const raccord = proposition.relie && !proposition.erreur && piece.ports.length === 2
+    const info = raccord ? 'Relie ici' : 'Dernier choix'
+    btn.classList.toggle('derniere', famille === derniere || raccord)
+    const nombre = rails.filter((r) => r.piece.famille === famille).length
+    btn.innerHTML = `<img alt="" draggable="false" src="${miniature(piece)}"><span>${piece.nom}<small>${piece.legende}</small></span><i>${icone(raccord ? CircleCheck : History)}${info}</i><b>${nombre}</b>`
     btn.onclick = (event) => {
       if (outil?.mode !== 'choix') return
-      const { port } = outil
-      const propositions = candidats(piece, port)
-      if (!propositions.length) return
-      derniere = piece
-      const index = Math.max(
-        0,
-        propositions.findIndex((p) => !p.erreur),
-      )
+      derniere = famille
       const rect = btn.getBoundingClientRect(),
         zone = canvas.getBoundingClientRect()
       const clic = {
@@ -126,31 +147,17 @@ const cartes = new Map(
       actualiser()
     }
     btn.onpointerenter = (e) => {
-      if (e.pointerType !== 'mouse' || outil?.mode !== 'choix') return
-      const choix = candidats(piece, outil.port)
-      const p = choix.find((c) => !c.erreur) ?? choix[0]
-      if (p) vue.apercu(p.rail, !!p.erreur)
+      if (e.pointerType === 'mouse' && outil?.mode === 'choix')
+        vue.apercu(proposition.rail, !!proposition.erreur)
     }
     btn.onpointerleave = () => {
       if (outil?.mode === 'choix') vue.apercu()
     }
-    return [piece, btn] as const
-  }),
-)
-
-function choisir(port?: Bout) {
-  outil = { mode: 'choix', port }
-  vue.apercu()
-  const ordre = derniere ? [derniere, ...pieces.filter((p) => p !== derniere)] : pieces
-  for (const piece of ordre) {
-    const carte = cartes.get(piece)!
-    carte.classList.toggle('derniere', piece === derniere)
-    carte.querySelector('b')!.textContent = String(rails.filter((r) => r.piece === piece).length)
-    el('pieces').append(carte)
+    liste.append(btn)
   }
   actualiser()
-  el('pieces').scrollTo(0, 0)
-  cartes.get(ordre[0])!.focus({ preventScroll: true })
+  liste.scrollTo(0, 0)
+  liste.querySelector('button')!.focus({ preventScroll: true })
 }
 function quitter() {
   lecture = false
@@ -163,17 +170,17 @@ function annuler() {
   actualiser()
 }
 bouton('cancel-choice').onclick = annuler
-function changer(liste: Rail[]) {
+function changer(liste: Rail[], selection?: Selection) {
   quitter()
   rails = liste
+  outil = selection
   reseau = connexions(rails)
   actualiser()
-  vue.cadrer(false)
 }
-function memoriser(liste: Rail[]) {
+function memoriser(liste: Rail[], selection?: Selection) {
   passe.push(rails)
   futur.length = 0
-  changer(liste)
+  changer(liste, selection)
 }
 function historique(depuis: Rail[][], vers: Rail[][]) {
   if (outil) return annuler()
@@ -181,19 +188,14 @@ function historique(depuis: Rail[][], vers: Rail[][]) {
   vers.push(rails)
   changer(depuis.pop()!)
 }
-function candidats(choisie: Piece, port?: Bout) {
-  const liste: Rail[] = port
-    ? options(choisie, port)
-    : Array.from({ length: choisie.reversible ? 16 : 8 }, (_, i) => {
-        const rail = { x: 0, y: 0, cap: 90 + i * 45, piece: choisie, miroir: i >= 8 }
-        const milieu = monde(rail, surTrajet(choisie.trajets[0], 0.5))
-        return { ...rail, x: -milieu.x, y: -milieu.y }
-      })
-  return liste.map((rail) => ({
-    rail,
-    erreur: obstacle(rail, rails, reseau),
-    adaptateur: bouts(rail).some((p) => reseau.libres.some((b) => accoles(p, b) && doubleMale(p, b))),
-  }))
+function candidats(famille: Famille, port?: Bout) {
+  return options(famille, port, reseau.libres)
+    .map((rail) => ({
+      rail,
+      erreur: obstacle(rail, rails, reseau),
+      relie: bouts(rail).some((p) => reseau.libres.some((b) => b !== port && accoles(b, p))),
+    }))
+    .sort((a, b) => Number(b.relie) - Number(a.relie))
 }
 function action(texte: string, svg: Parameters<typeof icone>[0], faire: () => void, classe = '') {
   const b = document.createElement('button')
@@ -205,6 +207,13 @@ function action(texte: string, svg: Parameters<typeof icone>[0], faire: () => vo
   return b
 }
 
+function indication(texte: string, alerte = false) {
+  const info = document.createElement('span')
+  info.setAttribute('role', 'status')
+  info.textContent = texte
+  info.className = alerte ? 'warning' : 'label'
+  bar.append(info)
+}
 function positionnerBoutons() {
   const marqueurs = new Map<HTMLElement, Point>()
   el('points').replaceChildren()
@@ -237,7 +246,9 @@ function positionnerBoutons() {
       const btn = document.createElement('button')
       btn.className = 'plus'
       btn.innerHTML = icone(Plus)
-      btn.title = port ? `Ajouter ici · ${port.rail.piece.nom} ${port.nom} (${i + 1})` : 'Placer le premier rail'
+      btn.title = port
+        ? `Ajouter ici · ${port.rail.piece.nom} ${port.nom} (${i + 1})`
+        : 'Placer le premier rail'
       btn.setAttribute('aria-label', btn.title)
       btn.setAttribute('aria-controls', 'catalogue')
       btn.onclick = () => choisir(port)
@@ -248,23 +259,24 @@ function positionnerBoutons() {
   vue.boutons(marqueurs)
 }
 function commandes() {
-  bouton('play').innerHTML = lecture ? `${icone(Pause)}<span>Pause</span>` : `${icone(Play)}<span>Jouer</span>`
+  bouton('play').innerHTML = lecture
+    ? `${icone(Pause)}<span>Pause</span>`
+    : `${icone(Play)}<span>Jouer</span>`
   bouton('play').setAttribute('aria-label', lecture ? 'Pause' : 'Jouer')
   catalogue.hidden = outil?.mode !== 'choix'
   bar.hidden = !outil || outil.mode === 'choix'
   hint.hidden = !!outil
-  const orientation = document.activeElement?.classList.contains('orient')
+  const focus = bar.querySelector(':focus')?.classList
   bar.replaceChildren()
   const actif = outil
   if (actif?.mode === 'pose') {
     const p = actif.propositions[actif.index]
-    vue.apercu(p.rail, !!p.erreur, true)
-    if (p.erreur || p.adaptateur) {
-      const info = document.createElement('span')
-      info.setAttribute('role', 'status')
-      info.textContent = p.erreur || 'Avec raccord double'
-      info.className = p.erreur ? 'warning' : 'label'
-      bar.append(info)
+    vue.apercu(p.rail, !!p.erreur)
+    if (p.erreur || p.relie) {
+      indication(
+        p.erreur || (p.rail.piece.fermeture ? `Raccord · ${p.rail.piece.fermeture}` : 'Relie les deux bouts'),
+        !!p.erreur,
+      )
     }
     action('Poser', Check, () => memoriser([...rails, p.rail]), 'accept').disabled = !!p.erreur
     if (actif.propositions.length > 1)
@@ -280,6 +292,23 @@ function commandes() {
     action('Changer', Blocks, () => choisir(actif.port), 'soft')
     action('Annuler', X, annuler, 'cancel')
   } else if (actif?.mode === 'rail') {
+    const rail = actif.rail
+    if (estAiguillage(rail)) {
+      const angle = voieActive(rail).angle * (rail.miroir ? -1 : 1)
+      indication(`Voie : ${angle === 0 ? 'tout droit' : angle > 0 ? 'à droite' : 'à gauche'}`)
+      action(
+        'Dévier',
+        GitFork,
+        () => {
+          const suivant = { ...rail, voie: ((rail.voie ?? 0) + 1) % rail.piece.trajets.length }
+          memoriser(
+            rails.map((r) => (r === rail ? suivant : r)),
+            { ...actif, rail: suivant },
+          )
+        },
+        'soft devier',
+      )
+    }
     action('Retirer', Trash2, () => memoriser(rails.filter((r) => r !== actif.rail)), 'remove')
     action('Départ ici', TrainFront, () => jouer(actif.rail), 'accept')
     action('Annuler', X, annuler, 'cancel')
@@ -297,7 +326,11 @@ function commandes() {
   }
   positionnerBoutons()
   if (!bar.hidden) {
-    const cible = orientation ? '.orient' : 'button:not(:disabled)'
+    const cible = focus?.contains('orient')
+      ? '.orient'
+      : focus?.contains('devier')
+        ? '.devier'
+        : 'button:not(:disabled)'
     bar.querySelector<HTMLButtonElement>(cible)?.focus({ preventScroll: true })
   }
 }
@@ -347,7 +380,8 @@ bouton('clear').onclick = () => memoriser([])
 bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undefined)
 bouton('zoom-in').onclick = () => vue.zoom(1.2)
 bouton('zoom-out').onclick = () => vue.zoom(1 / 1.2)
-bouton('fit').onclick = () => vue.cadrer()
+bouton('fit').onclick = () =>
+  vue.cadrer(outil?.mode === 'pose' ? outil.propositions[outil.index].rail : undefined)
 for (const id of ['top', 'three'])
   bouton(id).onclick = () => {
     bouton('top').setAttribute('aria-pressed', String(id === 'top'))
@@ -369,7 +403,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
   b.onclick = () => {
     dialogue.close()
     const ex = b.dataset.example
-    memoriser(ex === 'vide' ? [] : exemple(ex === 'huit' ? 'huit' : 'lac'))
+    memoriser(ex === 'vide' ? [] : exemple(ex === 'huit' || ex === 'boucle' || ex === 'pont' ? ex : 'lac'))
+    vue.cadrer()
   }
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return

@@ -1,81 +1,20 @@
-// Prototype : peut-on construire un réseau en ne choisissant qu’une pièce et un raccord ?
-import catalogue from '../../docs/catalogue/pieces.json'
+import {
+  direction,
+  oblique,
+  pas,
+  pieces,
+  type Famille,
+  type Piece,
+  type Point,
+  type Port,
+  type Pose,
+  type Trajet,
+} from './gamme.ts'
+export * from './gamme.ts'
 
-export const profil = catalogue.profilCible
-export const rad = Math.PI / 180
-export type Point = { x: number; y: number }
-export type Pose = Point & { cap: number }
-type Port = Pose & { nom: string; tenon: boolean }
-export type Trajet = { de: Port; vers: Port; longueur: number; angle: number }
-export type Piece = {
-  id: string
-  nom: string
-  detail: string
-  ports: Port[]
-  trajets: Trajet[]
-  reversible: boolean
-}
-export type Rail = Pose & { piece: Piece; miroir: boolean }
+export type Rail = Pose & { piece: Piece; miroir: boolean; voie?: number }
 export type Bout = Port & { rail: Rail }
 
-const references: Piece[] = catalogue.references.map((ref) => {
-  const ports = Object.entries(ref.raccords).map(([nom, p]) => ({
-    nom,
-    x: p.x,
-    y: p.y,
-    cap: p.capDeg,
-    tenon: p.type === 'tenon',
-  }))
-  const noms: Record<string, [string, string]> = {
-    'CRO-90': ['Croisement', '90°'],
-    'AIG-2-108': ['Aiguillage', '2 voies'],
-    'AIG-3-144': ['Aiguillage', '3 voies'],
-  }
-  const [nom, detail] = noms[ref.id]
-  return {
-    id: ref.id,
-    nom,
-    detail,
-    ports,
-    reversible: ref.corps.facesRainurees === 2,
-    trajets: ref.trajets.map((t) => ({
-      de: ports.find((p) => p.nom === t.extremites[0])!,
-      vers: ports.find((p) => p.nom === t.extremites[1])!,
-      longueur: t.longueur,
-      angle: 'angleDeg' in t ? Number(t.angleDeg) : 0,
-    })),
-  }
-})
-
-// Les pièces simples sont des esquisses de l’éditeur, pas des STL mesurés.
-const simples: Piece[] = catalogue.piecesVirtuelles.map((p) => {
-  const angle = p.angleDeg ?? 0
-  const r = p.rayonAxe ?? 0
-  const longueur = p.longueur ?? r * angle * rad
-  const de = { nom: 'A', x: 0, y: 0, cap: 180, tenon: false }
-  const vers = {
-    nom: 'B',
-    x: r * (1 - Math.cos(angle * rad)),
-    y: r ? r * Math.sin(angle * rad) : longueur,
-    cap: angle,
-    tenon: true,
-  }
-  return {
-    id: p.id,
-    nom: p.nom,
-    detail: r ? `${angle}° · R${r}` : `${longueur} mm`,
-    reversible: !!r,
-    ports: [de, vers],
-    trajets: [{ de, vers, angle, longueur }],
-  }
-})
-export const pieces = [...simples, ...references]
-export const parId = (id: string) => pieces.find((p) => p.id === id)!
-
-// Repère du catalogue (mm, cap horaire depuis +Y). Le rendu convertit Y en −Z.
-export function direction(cap: number) {
-  return { x: Math.sin(cap * rad), y: Math.cos(cap * rad) }
-}
 export function monde(rail: Rail, pose: Pose): Pose {
   const d = direction(rail.cap)
   const signe = rail.miroir ? -1 : 1
@@ -83,29 +22,17 @@ export function monde(rail: Rail, pose: Pose): Pose {
     x: rail.x + d.y * pose.x * signe + d.x * pose.y,
     y: rail.y + d.y * pose.y - d.x * pose.x * signe,
     cap: rail.cap + signe * pose.cap,
-  }
-}
-export function surTrajet(t: Trajet, fraction: number): Pose {
-  const debut = t.de.cap + 180
-  const cap = debut + t.angle * fraction
-  const a = direction(debut),
-    b = direction(cap)
-  const rayon = t.angle ? t.longueur / (t.angle * rad) : 0
-  return {
-    x: t.de.x + (rayon ? rayon * (a.y - b.y) : a.x * t.longueur * fraction),
-    y: t.de.y + (rayon ? rayon * (b.x - a.x) : a.y * t.longueur * fraction),
-    cap,
+    z: pose.z,
+    pente: pose.pente,
   }
 }
 export function bouts(rail: Rail): Bout[] {
   return rail.piece.ports.map((p) => ({ ...p, ...monde(rail, p), rail }))
 }
-export const memePoint = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 0.05
-export const doubleMale = (a: Bout, b: Bout) =>
-  !a.tenon && !b.tenon && [a, b].some((p) => p.rail.piece.id === 'AIG-3-144')
-export const compatibles = (a: Bout, b: Bout) => a.tenon !== b.tenon || doubleMale(a, b)
-export const accoles = (a: Bout, b: Bout) =>
-  memePoint(a, b) && Math.cos((a.cap - b.cap) * rad) < -0.999999 && compatibles(a, b)
+// Ne rattraper que l'erreur numérique des rotations, jamais un défaut de conception.
+export const memePoint = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-7
+const faceAFace = (a: Pose, b: Pose) => memePoint(a, b) && Math.abs((a.cap - b.cap) % 360) === 180
+export const accoles = (a: Bout, b: Bout) => faceAFace(a, b) && a.tenon !== b.tenon
 
 export function connexions(rails: Rail[]) {
   const tous = rails.flatMap(bouts)
@@ -128,45 +55,107 @@ function aligner(piece: Piece, cible: Bout, port: Port, miroir: boolean): Rail {
   const origine = monde(rail, port)
   return { ...rail, x: cible.x - origine.x, y: cible.y - origine.y }
 }
-export function options(piece: Piece, cible: Bout) {
-  // Un raccord direct est proposé avant le double mâle amovible.
-  const ports = [...piece.ports].sort((a, b) => Number(b.tenon) - Number(a.tenon))
-  return ports.flatMap((port) => {
-    const rail = aligner(piece, cible, port, false)
-    if (!compatibles(cible, { ...port, rail })) return []
-    return piece.reversible ? [rail, aligner(piece, cible, port, true)] : [rail]
-  })
+
+// Si les deux bouts ont le même type, seule la pièce à poser change.
+// Aucun rail déjà posé ne change de longueur, de position ou de référence.
+function fermer(rail: Rail, entree: Port, libres: Bout[]): Rail {
+  const { piece } = rail
+  if (piece.ports.length !== 2) return rail
+  const sortie = bouts(rail).find((p) => p.nom !== entree.nom)!
+  if (!libres.some((b) => faceAFace(b, sortie) && b.tenon === sortie.tenon)) return rail
+  const variante = pieces.find(
+    (p) =>
+      p.famille === piece.famille &&
+      p.diagonale === piece.diagonale &&
+      p.fermeture &&
+      p.ports[0].tenon === entree.tenon,
+  )!
+  return { ...rail, piece: variante }
 }
 
-export function exemple(modele: 'lac' | 'huit'): Rail[] {
-  const rails: Rail[] = []
-  function prolonger(depart: Bout, id: string, n: number, miroir = false) {
-    let cible = depart
-    const piece = parId(id)
-    for (let i = 0; i < n; i++) {
-      const port = piece.ports.find((p) => p.tenon !== cible.tenon)!
-      const rail = aligner(piece, cible, port, miroir)
-      rails.push(rail)
-      cible = bouts(rail).find((p) => p.nom !== port.nom)!
+// Le catalogue montre une carte par famille. Chaque possibilité correspond à
+// une référence physique de la gamme, y compris les diagonales et fermetures.
+export function options(famille: Famille, cible?: Bout, libres: Bout[] = []): Rail[] {
+  const liste: Rail[] = []
+  for (const piece of pieces) {
+    if (piece.famille !== famille || piece.fermeture) continue
+    const faces = piece.reversible ? [false, true] : [false]
+    if (!cible) {
+      if (piece.ports[0].tenon) continue
+      for (const miroir of faces)
+        for (let i = 0; i < 4; i++) {
+          const cap = 90 + 90 * i + (piece.diagonale ? 45 : 0)
+          liste.push({ x: 0, y: 0, cap, piece, miroir })
+        }
+      continue
     }
-    return cible
+    for (const port of piece.ports) {
+      if (port.tenon === cible.tenon || oblique(cible.cap - port.cap) !== piece.diagonale) continue
+      for (const miroir of faces) liste.push(fermer(aligner(piece, cible, port, miroir), port, libres))
+    }
   }
-  if (modele === 'lac') {
-    const premier = { piece: parId('DRT-108'), x: -108, y: 110, cap: 90, miroir: false }
+  return liste
+}
+
+// Le réglage appartient à l'exemplaire, jamais à la référence partagée.
+export function estAiguillage(r: Rail) {
+  return r.piece.trajets.length > 1 && r.piece.trajets.every((t) => t.de.nom === 'A')
+}
+export function voieActive(r: Rail, entree = 'A'): Trajet {
+  if (entree === 'A' && estAiguillage(r)) return r.piece.trajets[r.voie ?? 0]
+  return r.piece.trajets.find((t) => t.de.nom === entree || t.vers.nom === entree)!
+}
+
+export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont'): Rail[] {
+  const rails: Rail[] = []
+  // Utiliser les mêmes variantes que le menu +, en imposant le cap de sortie.
+  function ajouter(cible: Bout, famille: Famille, angle = 0) {
+    for (const rail of options(famille, cible, connexions(rails).libres)) {
+      const ports = bouts(rail)
+      if (famille === 'deux' && !accoles(cible, ports[0])) continue
+      const sortie = ports.find((b) => (b.cap - cible.cap - angle) % 360 === 0)
+      if (!sortie) continue
+      rails.push(rail)
+      return { sortie, branche: ports[1] }
+    }
+    throw new Error(`Impossible de poser ${famille} vers ${cible.cap + angle}°`)
+  }
+  function tourner(bout: Bout, angle: number, nombre: number) {
+    for (let i = 0; i < nombre; i++) bout = ajouter(bout, 'virage', angle).sortie
+    return bout
+  }
+  if (modele === 'pont') {
+    // Un huit sans croisement à niveau. Trois droites passent sous l’arche.
+    const pont = { ...options('pont')[0], x: -4 * pas }
+    rails.push(pont)
+    let bout = bouts(pont)[1]
+    bout = tourner(bout, 45, 4)
+    bout = ajouter(bout, 'courte').sortie
+    bout = tourner(bout, 45, 2)
+    for (let i = 0; i < 3; i++) bout = ajouter(bout, 'droite').sortie
+    bout = tourner(bout, -45, 2)
+    bout = ajouter(bout, 'courte').sortie
+    tourner(bout, -45, 4)
+  } else if (modele === 'lac') {
+    const premier = { ...options('droite')[0], x: -2 * pas, y: 3 * pas }
     rails.push(premier)
     const [gauche, droite] = bouts(premier)
-    prolonger(prolonger(droite, 'DRT-108', 1), 'CRB-110-45', 4)
-    prolonger(gauche, 'CRB-110-45', 4)
+    tourner(ajouter(droite, 'droite').sortie, 45, 4)
+    tourner(gauche, -45, 4)
   } else {
-    const centre = { piece: parId('CRO-90'), x: 0, y: 0, cap: -45, miroir: false }
-    const milieu = monde(centre, { x: 0, y: 45, cap: 0 })
-    centre.x = -milieu.x
-    centre.y = -milieu.y
+    const centre = { ...options('croisement').find((r) => r.cap === 315)!, x: pas, y: -pas }
     rails.push(centre)
-    for (const sortie of bouts(centre).filter((p) => p.tenon)) {
-      const debut = prolonger(sortie, 'DRT-065', 1)
-      const fin = prolonger(debut, 'CRB-110-45', 6, sortie.nom === 'B')
-      prolonger(fin, 'DRT-065', 1)
+    for (const debut of bouts(centre).filter((p) => p.tenon)) {
+      const angle = debut.nom === 'B' ? -45 : 45
+      let bout = ajouter(debut, 'courte').sortie
+      bout = tourner(bout, angle, 1)
+      const { sortie, branche } = ajouter(bout, modele === 'boucle' ? 'deux' : 'virage', angle)
+      ajouter(tourner(sortie, angle, 4), 'courte')
+      if (modele === 'boucle') {
+        let haut = tourner(branche, -angle, 4)
+        if (angle < 0) for (let i = 0; i < 3; i++) haut = ajouter(haut, 'longue').sortie
+        for (let i = 0; i < (angle < 0 ? 1 : 2); i++) haut = ajouter(haut, 'courte').sortie
+      }
     }
   }
   return rails

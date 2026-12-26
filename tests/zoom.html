@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : garder le zoom pendant la construction</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="1024" height="720"></iframe>
+  <script type="module">
+    // Exécuté par le navigateur sous Vite : on vérifie la projection réelle, pas un double de la caméra.
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    const image = () => new Promise(requestAnimationFrame)
+    async function verifier() {
+      const page = cadre.contentDocument
+      await page.fonts.ready
+      async function clic(selecteur) {
+        page.querySelector(selecteur).click()
+        await image()
+        await image()
+      }
+      const positions = () =>
+        Array.from(page.querySelectorAll('.plus'), (el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        })
+      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+      for (const vue of ['#three', '#top']) {
+        await clic(vue)
+        await clic('#zoom-in')
+        await clic('#zoom-in')
+        const [a, b] = positions()
+        // Le lac a une ouverture de 200 mm. La droite en remplit exactement la moitié.
+        await clic('.plus')
+        await clic('[data-famille=droite]')
+        await clic('#bar .accept')
+        function controler(etape, pose) {
+          const [c, d] = positions()
+          const fixe = pose ? c : d
+          if (distance(b, fixe) > 0.2 || Math.abs(distance(a, b) - (pose ? 2 : 1) * distance(c, d)) > 0.2)
+            throw new Error(`${vue} : déplacement ou changement de zoom (${etape})`)
+        }
+        controler('pose', true)
+        await clic('#undo')
+        controler('annulation', false)
+        await clic('#redo')
+        controler('rétablissement', true)
+        await clic('.plus')
+        await clic('[data-famille=pont]')
+        await clic('#bar .cancel')
+        controler('aperçu hors champ', true)
+        await clic('#undo')
+      }
+    }
+    cadre.onload = async () => {
+      try {
+        await verifier()
+        resultat.textContent = 'OK : cadrage conservé en 3D et en vue du dessus.'
+      } catch (e) {
+        resultat.textContent = `Échec : ${e.message}`
+        throw e
+      }
+    }
+    cadre.src = '../'
+  </script>
+</html>

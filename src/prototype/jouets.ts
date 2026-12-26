@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { profil } from './gamme'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -73,7 +74,7 @@ function chassis(essieux: number[], rayon: number, longueur: number, couleur: nu
   bloc(0, 2 * rayon + 0.9, 0, longueur - 1, 1.6, 31.4, creme)
   for (const s of cotes) {
     for (const x of essieux) {
-      cyl(x, rayon, s * 12.5, rayon, 4.6, charbon, 'z')
+      cyl(x, rayon, (s * profil.rainures.entraxe) / 2, rayon, 4.6, charbon, 'z')
       cyl(x, rayon, s * 14.8, rayon * 0.71, 0.9, couleur, 'z')
       cyl(x, rayon, s * 15.4, 2.8, 1, nuit, 'z')
       cyl(x, rayon, s * 16, 1.7, 0.8, or, 'z')

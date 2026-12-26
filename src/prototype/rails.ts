@@ -1,14 +1,28 @@
 import * as THREE from 'three'
 import { difference, union, setPrecision } from 'polyclip-ts'
-import { accoles, bouts, direction, memePoint, monde, pieces, profil, rad, surTrajet } from './reseau'
-import type { Piece, Point, Pose, Rail, Reseau, Trajet } from './reseau'
-import catalogue from '../../docs/catalogue/pieces.json'
+import { sousArche } from './pont.ts'
+import { blocPont } from './pont-3d.ts'
+import {
+  accoles,
+  bouts,
+  direction,
+  memePoint,
+  monde,
+  profil,
+  raccords,
+  rad,
+  surTrajet,
+  estAiguillage,
+  voieActive,
+} from './reseau.ts'
+import type { Piece, Point, Pose, Rail, Reseau, Trajet } from './reseau.ts'
 
 type XY = [number, number]
 type Contour = XY[][][]
-const tenon = catalogue.profils.P40.tenonIntegre
-const encoche = catalogue.profils.P40.encoche
+const { tenon, encoche } = raccords
 const largeur = profil.largeur
+// Gabarit de la rame de démonstration au-dessus du rail, marge comprise.
+const hauteurLibreMin = 55
 const g = profil.rainures
 setPrecision(0.00001)
 
@@ -17,11 +31,15 @@ function point(p: Pose, cote: number, avance = 0): XY {
   return [p.x + d.y * cote + d.x * avance, p.y - d.x * cote + d.y * avance]
 }
 function bande(t: Trajet, centre: number, demi: number, marge = 0): XY[][] {
-  const n = t.angle ? 24 : 1
+  // Inclure les deux points de tangence : les parties droites restent exactes.
+  const stations = [0, 1]
+  if (t.angle) {
+    const debut = t.avant / t.longueur,
+      fin = 1 - t.apres / t.longueur
+    stations.splice(1, 0, ...Array.from({ length: 25 }, (_, i) => debut + ((fin - debut) * i) / 24))
+  }
   const bord = (x: number) =>
-    Array.from({ length: n + 1 }, (_, i) =>
-      point(i === n ? t.vers : surTrajet(t, i / n), x, i === 0 ? -marge : i === n ? marge : 0),
-    )
+    stations.map((f) => point(surTrajet(t, f), x, f === 0 ? -marge : f === 1 ? marge : 0))
   return [[...bord(centre - demi), ...bord(centre + demi).reverse()]]
 }
 function embout(p: Pose, male: boolean) {
@@ -37,16 +55,7 @@ function embout(p: Pose, male: boolean) {
 function dessiner(piece: Piece) {
   // Réunir les branches avant de creuser les deux rainures : pas de sol plein aux croisements.
   const bandes = piece.trajets.map((t) => bande(t, 0, largeur / 2))
-  let empreinte = union(bandes[0], ...bandes.slice(1))
-  if (piece.id === 'AIG-2-108') {
-    // La bande droite dépasse légèrement la face oblique. Dégager son coin
-    // pour que le rail qui prolonge G puisse s’emboîter, même en courbe.
-    const sortie = piece.ports.find((p) => p.nom === 'G')!
-    const bord = largeur / 2
-    empreinte = difference(empreinte, [
-      [point(sortie, 0), point(sortie, bord), point(sortie, bord + 0.5, 8), point(sortie, 0, 8)],
-    ])
-  }
+  const empreinte = union(bandes[0], ...bandes.slice(1))
   let corps = empreinte
   for (const p of piece.ports) corps = (p.tenon ? union : difference)(corps, embout(p, p.tenon))
   const sillons = piece.trajets.flatMap((t) =>
@@ -54,14 +63,18 @@ function dessiner(piece: Piece) {
   )
   return { empreinte, corps, dessus: difference(corps, ...sillons) }
 }
-const plans = new Map(pieces.map((p) => [p, dessiner(p)]))
+const plans = new Map<Piece, ReturnType<typeof dessiner>>()
+export function plan(piece: Piece) {
+  if (!plans.has(piece)) plans.set(piece, dessiner(piece))
+  return plans.get(piece)!
+}
 
 // Une empreinte exclut les tenons : ils se glissent dans le rail voisin.
 type Triangle = Point[]
 function decouper(rail: Rail) {
   const triangles: Triangle[] = []
   const points: Point[] = []
-  for (const [contour] of plans.get(rail.piece)!.empreinte) {
+  for (const [contour] of plan(rail.piece).empreinte) {
     const bord = contour.slice(0, -1).map(([x, y]) => {
       const p = monde(rail, { x, y, cap: 0 })
       return new THREE.Vector2(p.x, p.y)
@@ -84,25 +97,38 @@ export function sommets(r: Rail) {
 
 // Les triangles sont orientés dans le sens trigonométrique par triangulateShape.
 // Si les trois points de B sont à droite d'un bord de A, ils ne se recouvrent pas.
-// On néglige uniquement les arrondis numériques des cotes du catalogue (en mm).
+// On néglige uniquement les arrondis de triangulation des contours (en mm).
 function separes(a: Triangle, b: Triangle) {
   return a.some((p, i) => {
     const q = a[(i + 1) % 3]
     const dx = q.x - p.x,
       dy = q.y - p.y
-    const epsilon = 0.002 * Math.hypot(dx, dy)
+    const epsilon = 0.00005 * Math.hypot(dx, dy)
     return b.every((t) => dx * (t.y - p.y) - dy * (t.x - p.x) <= epsilon)
   })
+}
+// Un passage inférieur n'est pas une jonction. Seule une droite au sol,
+// perpendiculaire et entièrement sous la voûte, peut passer sous le pont.
+function sousTablier(haut: Rail, bas: Rail) {
+  const pont = haut.piece.trajets[0].pont
+  if (!pont || !['courte', 'droite', 'longue'].includes(bas.piece.famille)) return false
+  if (Math.abs((haut.cap - bas.cap) % 180) !== 90) return false
+  const d = direction(haut.cap)
+  const ecart = (bas.x - haut.x) * d.x + (bas.y - haut.y) * d.y - pont.emprise / 2
+  return sousArche(Math.abs(ecart) + largeur / 2) - profil.hauteur >= hauteurLibreMin
 }
 export function obstacle(r: Rail, posees: Rail[], reseau: Reseau): string {
   for (const port of bouts(r)) {
     const rencontre = reseau.tous.find((p) => memePoint(p, port))
-    if (rencontre && (!accoles(port, rencontre) || reseau.liens.has(rencontre))) return 'Raccords incompatibles'
+    if (rencontre && (!accoles(port, rencontre) || reseau.liens.has(rencontre)))
+      return 'Raccords incompatibles'
   }
   const a = surface(r).triangles
   for (const autre of posees) {
+    if (sousTablier(r, autre) || sousTablier(autre, r)) continue
     const b = surface(autre).triangles
-    if (a.some((u) => b.some((v) => !separes(u, v) && !separes(v, u)))) return 'Un autre rail occupe cet espace'
+    if (a.some((u) => b.some((v) => !separes(u, v) && !separes(v, u))))
+      return 'Un autre rail occupe cet espace'
   }
   return ''
 }
@@ -129,7 +155,7 @@ function textureBois() {
   texture.repeat.set(1 / 120, 1 / 120)
   return texture
 }
-const bois = new THREE.MeshStandardMaterial({ map: textureBois(), roughness: 0.86 })
+const bois = new THREE.MeshStandardMaterial({ roughness: 0.86 })
 const fonce = new THREE.MeshStandardMaterial({ color: 0xca884b })
 const bord = new THREE.MeshStandardMaterial({ color: 0xe9a961 })
 
@@ -153,39 +179,48 @@ function volume(polys: Contour, h: number, z: number, mat: THREE.Material) {
   mesh.castShadow = mesh.receiveShadow = true
   return mesh
 }
-const modeles = new Map(
-  pieces.map((p) => {
-    const { corps, dessus } = plans.get(p)!
+// Une flèche posée entre les sillons indique le choix de chaque aiguillage.
+const fleche = new THREE.Shape()
+fleche.moveTo(-2.8, -13)
+fleche.lineTo(2.8, -13)
+fleche.lineTo(2.8, 0)
+fleche.lineTo(7, 0)
+fleche.lineTo(0, 13)
+fleche.lineTo(-7, 0)
+fleche.lineTo(-2.8, 0)
+fleche.closePath()
+const indicateur = new THREE.Mesh(
+  new THREE.ShapeGeometry(fleche).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x007e73 }),
+)
+const modeles = new Map<Piece, THREE.Group>()
+export function modele(rail: Rail) {
+  if (!bois.map) bois.map = textureBois()
+  if (!modeles.has(rail.piece)) {
+    const { corps, dessus } = plan(rail.piece)
     const groupe = new THREE.Group()
     const bas = profil.hauteur - g.profondeur
-    groupe.add(volume(corps, bas, 0, fonce), volume(dessus, g.profondeur, bas, bois))
-    return [p, groupe]
-  }),
-)
-
-export function modele(rail: Rail) {
+    const pont = rail.piece.trajets[0].pont
+    if (pont) {
+      const bloc = new THREE.Mesh(blocPont(pont, corps[0][0]), [bois, fonce])
+      bloc.castShadow = bloc.receiveShadow = true
+      groupe.add(bloc)
+    } else {
+      groupe.add(volume(corps, bas, 0, fonce), volume(dessus, g.profondeur, bas, bois))
+    }
+    modeles.set(rail.piece, groupe)
+  }
   const groupe = modeles.get(rail.piece)!.clone()
+  if (estAiguillage(rail)) {
+    const t = voieActive(rail)
+    const p = surTrajet(t, 1 - 26 / t.longueur)
+    const choix = indicateur.clone()
+    choix.rotation.y = -p.cap * rad
+    choix.position.set(p.x, profil.hauteur + 0.6, -p.y)
+    groupe.add(choix)
+  }
   groupe.position.set(rail.x, 0, -rail.y)
   groupe.rotation.y = -rail.cap * rad
   groupe.scale.x = rail.miroir ? -1 : 1
   return groupe
-}
-const double = catalogue.references.flatMap((r) => r.complements?.elements ?? []).find((r) => 'diametreTete' in r)!
-const decalage = double.entraxeTetes! / 2
-const rayonTete = double.diametreTete! / 2
-const colDouble = new THREE.BoxGeometry(double.largeurCol, double.hauteur, double.entraxeTetes)
-const teteDouble = new THREE.CylinderGeometry(rayonTete, rayonTete, double.hauteur, 24)
-export function raccorder(p: Pose) {
-  const joint = new THREE.Group()
-  const col = new THREE.Mesh(colDouble, bois)
-  col.position.y = double.hauteur! / 2
-  joint.add(col)
-  for (const z of [-decalage, decalage]) {
-    const tete = new THREE.Mesh(teteDouble, bois)
-    tete.position.set(0, col.position.y, z)
-    joint.add(tete)
-  }
-  joint.position.set(p.x, 0, -p.y)
-  joint.rotation.y = -p.cap * rad
-  return joint
 }

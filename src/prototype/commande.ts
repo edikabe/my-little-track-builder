@@ -34,7 +34,7 @@ function telecharger(commande: Commande) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function commandesLocales(miniatures: Map<Piece, string>) {
+export function commandesLocales(miniature: (piece: Piece) => string) {
   const ouvrir = document.querySelector<HTMLButtonElement>('#order')!
   const dialogue = document.querySelector<HTMLDialogElement>('#order-dialog')!
   const titre = dialogue.querySelector<HTMLElement>('#order-title')!
@@ -69,7 +69,7 @@ export function commandesLocales(miniatures: Map<Piece, string>) {
     const libelle = document.createElement(editable ? 'label' : 'div')
     const image = document.createElement('img')
     image.alt = ''
-    image.src = miniatures.get(piece)!
+    image.src = miniature(piece)
     const nom = document.createElement('span')
     nom.textContent = `${piece.nom} · ${piece.detail}`
     const detail = document.createElement('small')
