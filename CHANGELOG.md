@@ -1,5 +1,9 @@
 # Historique de My Little Track Builder
 
+## Non publié
+
+- Sur écran tactile, le pincement et les doubles appuis ne doivent plus agrandir l’interface. Le zoom de la maquette reste disponible à deux doigts et avec les boutons **+** et **−**.
+
 ## 0.2.0 — 26 décembre 2026 — Aux commandes !
 
 [Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/) · [Feuille de route](https://github.com/edikabe/my-little-track-builder/blob/v0.2.0/ROADMAP.md)

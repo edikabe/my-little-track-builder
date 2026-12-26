@@ -73,6 +73,8 @@ Un seul circuit est conservé par navigateur et par origine (protocole, adresse 
 | `mise run build` | Vérifier les types et compiler le site dans `dist/`. |
 | `mise run preview` | Compiler et servir localement le résultat. |
 
+Pour vérifier le zoom tactile, lancer `node tests/zoom-tactile.mjs http://127.0.0.1:5174/` en adaptant l’adresse au serveur Vite. Le test ouvre un profil temporaire de Chrome (ou de Chromium, chemin configurable avec `CHROME`) et simule un pincement sur les commandes, sur leur marge et sur le plateau, puis deux appuis rapides sur **+**. Seule la maquette doit être agrandie.
+
 Pour contrôler le zoom en conditions réelles, ouvrir `/tests/zoom.html` sur le serveur de développement. Ce [test navigateur](tests/zoom.html) contrôle le cadrage en 3D et en vue du dessus après une pose, une annulation, un rétablissement, l’aperçu d’un pont hors champ et l’inversion des boutons de la souris. Il vérifie aussi que l’aide s’adapte à ce réglage et que les changements de météo et de lumière, la confirmation du vidage et la restauration du circuit préservent le cadrage. Il est indépendant des tests Node et n’est pas livré avec la démo.
 
 Le [test de sauvegarde](tests/sauvegarde.html) recharge le plateau après une pose, une annulation, un rétablissement, une visite et un vidage. Il utilise un emplacement distinct du circuit du joueur.
