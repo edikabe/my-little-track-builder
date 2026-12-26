@@ -21,8 +21,10 @@
         <button id="redo" title="Rétablir (⌘/Ctrl Maj Z)">
           <i data-lucide="redo-2"></i><span>Rétablir</span>
         </button>
-        <span class="sep"></span
-        ><button id="clear" title="Vider le plateau"><i data-lucide="trash-2"></i></button>
+        <span class="sep"></span>
+        <button id="clear" title="Vider le plateau" aria-haspopup="dialog" aria-controls="clear-dialog">
+          <i data-lucide="trash-2"></i>
+        </button>
       </div>
       <div class="actions">
         <button id="presets" class="soft" title="Choisir un circuit">
@@ -85,6 +87,14 @@
       </button>
       <div id="hint" class="panel" aria-live="polite"></div>
     </main>
+    <dialog id="clear-dialog" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-note">
+      <h2 id="clear-title">Vider le plateau ?</h2>
+      <p id="clear-note"></p>
+      <div>
+        <button id="clear-cancel" class="soft" autofocus>Annuler</button>
+        <button id="clear-confirm" class="remove"><i data-lucide="trash-2"></i>Tout retirer</button>
+      </div>
+    </dialog>
     <dialog id="link-help" aria-labelledby="link-help-title" aria-describedby="link-steps">
       <div class="heading">
         <h2 id="link-help-title">Relier deux rails</h2>
@@ -211,6 +221,10 @@
               <li>
                 Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche
                 <b>Dévier</b> pour changer la direction de la flèche.
+              </li>
+              <li>
+                Pour vider le plateau, touche la poubelle puis <b>Tout retirer</b>. Si tu changes d’avis,
+                touche <b>Annuler</b> en haut du plateau pour retrouver ton circuit.
               </li>
               <li>
                 Le <b>Pont</b> est d’un seul bloc. Ajoute une droite perpendiculaire sous son arche pour

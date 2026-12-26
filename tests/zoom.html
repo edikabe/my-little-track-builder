@@ -83,6 +83,18 @@
           await clic('#close')
         }
         controler('fermeture de l’aide', false)
+
+        await clic('#clear')
+        if (!page.querySelector('#clear-dialog[open]') || page.activeElement.id !== 'clear-cancel')
+          throw new Error('La poubelle doit demander confirmation avec Annuler par défaut')
+        await clic('#clear-cancel')
+        controler('abandon du vidage', false)
+        await clic('#clear')
+        await clic('#clear-confirm')
+        if (!page.querySelector('#clear').disabled || page.querySelector('#count').textContent !== '0 pièces')
+          throw new Error('Le plateau devrait être vide')
+        await clic('#undo')
+        controler('restauration du circuit entier', false)
       }
     }
     cadre.onload = async () => {

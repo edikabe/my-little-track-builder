@@ -102,6 +102,11 @@ dialog p {color:#526771;line-height:1.5;margin:12px 0 16px}
 dialog h2 {font-size:26px}
 dialog li {padding:4px 0}
 dialog ol {padding-left:22px}
+#clear-dialog {width:min(360px,94vw);padding:22px;text-align:center}
+#clear-dialog p {margin:8px 0 20px}
+#clear-dialog div {display:flex;gap:12px}
+#clear-dialog button {flex:1;min-height:46px;gap:6px}
+#clear-confirm:hover {background:#ffd9c6}
 #close {position:absolute;right:12px;top:16px}
 #examples button {width:100%;background:#eef1e6;margin:4px 0;padding:14px 18px;font-size:17px;justify-content:flex-start;gap:18px;text-align:left}
 #examples button svg {width:30px;height:30px;color:var(--green)}

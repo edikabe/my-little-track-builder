@@ -536,7 +536,24 @@ canvas.addEventListener('pointermove', (e) => {
 })
 bouton('undo').onclick = () => historique(passe, futur)
 bouton('redo').onclick = () => historique(futur, passe)
-bouton('clear').onclick = () => memoriser([])
+const confirmation = el('clear-dialog') as HTMLDialogElement
+bouton('clear').onclick = () => {
+  if (lecture) vue.jouer(false)
+  el('clear-note').textContent =
+    rails.length === 1
+      ? 'La dernière pièce du circuit sera retirée.'
+      : `Les ${rails.length} pièces du circuit seront retirées.`
+  confirmation.showModal()
+}
+bouton('clear-cancel').onclick = () => confirmation.close()
+confirmation.onclose = () => {
+  if (lecture) vue.jouer(true)
+}
+bouton('clear-confirm').onclick = () => {
+  confirmation.close()
+  memoriser([])
+  bouton('undo').focus({ preventScroll: true })
+}
 bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undefined)
 bouton('zoom-in').onclick = () => vue.zoom(1.2)
 bouton('zoom-out').onclick = () => vue.zoom(1 / 1.2)
