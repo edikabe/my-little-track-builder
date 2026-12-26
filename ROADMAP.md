@@ -13,7 +13,7 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 - [x] **Jour et nuit.** Allumer les phares, les voitures voyageurs, les fenêtres des maisons et de la gare et les lampadaires à la tombée de la nuit. Les éteindre au retour du jour.
 - [x] **[Visite guidée](README.md#visite-guidée).** Découvrir les commandes en quatre défis sur un circuit d’essai, avec lecture facultative des consignes.
 
-## 0.2.0 — Aux commandes !
+## 0.2.0 — Aux commandes ! (publiée)
 
 - [x] Regrouper **Mon train** et **Démarrer / Pause** en bas à gauche, sur ordinateur et tablette.
 - [x] Démarrer ou suspendre avec **Espace** sans intercepter les commandes qui ont le focus. Expliquer le raccourci dans l’aide.
@@ -22,7 +22,7 @@ Les cases cochées indiquent ce qui fonctionne localement. Les versions sont des
 - [x] Inverser le sens de marche sans déplacer la rame, y compris sur une boucle et après un aiguillage.
 - [x] Ajouter un klaxon ou un sifflet selon le train, et des phares automatiques ou manuels.
 
-## Sauvegarde locale — avancée avant la bibliothèque
+### Sauvegarde locale incluse dans la 0.2.0
 
 - [x] Sauvegarder automatiquement le circuit et retrouver le tracé et l’historique récent à la prochaine ouverture.
 

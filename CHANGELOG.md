@@ -1,11 +1,17 @@
 # Historique de My Little Track Builder
 
-## Non publié
+## 0.2.0 — 26 décembre 2026 — Aux commandes !
+
+[Ouvrir la démo](https://edikabe.github.io/my-little-track-builder/) · [Feuille de route](https://github.com/edikabe/my-little-track-builder/blob/v0.2.0/ROADMAP.md)
+
+**À essayer :** choisir **Circuits → Le petit pont**, puis **Mon train → La vapeur**. Toucher **Démarrer** et maintenir le bouton rouge pour faire siffler la locomotive.
 
 - Le navigateur sauvegarde le circuit après chaque modification validée et restaure jusqu’à 20 étapes d’annulation et de rétablissement. Il retrouve aussi la dernière rame choisie. La visite guidée ne modifie ni le circuit enregistré ni la rame préférée.
 - Une visite guidée propose quatre défis sur un lac d’essai, avec lecture facultative des consignes et retour au circuit initial.
 - Le poste de conduite réunit **Mon train**, **Démarrer / Pause** et trois allures en bas à gauche. Sur le plateau, **Espace** démarre ou suspend le trajet.
-- En marche, une manette règle la vitesse et un inverseur permet de rebrousser chemin. Les phares peuvent suivre la nuit ou être commandés manuellement. Chaque train a son avertisseur sonore, déclenché à la demande.
+- En marche, une manette règle la vitesse et un inverseur permet de rebrousser chemin. Les phares peuvent suivre la nuit ou être commandés manuellement. Chaque train a son avertisseur sonore, qui sonne tant que le bouton rouge reste enfoncé.
+
+La sauvegarde locale utilise son premier format (schéma 1). La version 0.1.0 ne conservait pas le plateau. Les préférences existantes restent disponibles. Les circuits ne sont pas synchronisés entre appareils.
 
 ## 0.1.0 — 26 décembre 2026
 
