@@ -1,0 +1,28 @@
+[tools]
+node = "24.24.0"
+
+[tasks.install]
+description = "Installer les dépendances verrouillées du prototype"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci"
+
+[tasks.dev]
+description = "Ouvrir l’atelier de rails avec Vite"
+depends = ["install"]
+run = "npm run dev --"
+
+[tasks.check]
+description = "Vérifier les types TypeScript"
+depends = ["install"]
+run = "npm run check"
+
+[tasks.build]
+description = "Vérifier les types et compiler le prototype dans dist/"
+depends = ["install"]
+run = "npm run build"
+
+[tasks.preview]
+description = "Compiler puis prévisualiser le prototype"
+depends = ["build"]
+run = "npm run preview --"

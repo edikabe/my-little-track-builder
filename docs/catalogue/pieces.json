@@ -1,0 +1,134 @@
+{
+  "unite": "mm",
+  "origine": "Centre de la face A au niveau de la base, hors tenon",
+  "axes": "Vue de dessus : X vers la droite, Y vers le haut du plan, Z en hauteur",
+  "capDeg": "Normale sortante de la face, depuis +Y, sens horaire positif",
+  "statut": "Profil cible de conception distinct des profils mesurés dans les STL locaux ; compatibilité physique non vérifiée",
+  "profilCible": {
+    "source": "McMaven, Notes on Wooden Train Track Dimensions, figures 1 et 15 (p. 5 et 15). Interprétation des cotes pour le prototype, à vérifier sur un rail BRIO World.",
+    "largeur": 40,
+    "hauteur": 12,
+    "rainures": {
+      "entraxe": 25,
+      "distanceBordAxe": 7.5,
+      "largeurOuverture": 8,
+      "profondeur": 3,
+      "hauteurChanfrein": 1.25,
+      "angleChanfreinDeg": 45,
+      "largeurChangementPente": 5.5,
+      "hauteurFlancInferieur": 1.75,
+      "largeurFond": 5
+    }
+  },
+  "raccordsDocumentes": {
+    "source": "analyse-pieces-brio/doc-technique-rails.pdf",
+    "statut": "Comparaison uniquement, cotes de fabrication à valider par des essais dans les deux sens",
+    "brioObserve": {
+      "page": 6,
+      "tenonIntegre": { "largeurCol": 6, "longueurCol": 7, "diametre": 11.5, "avanceCentre": 11.91 },
+      "encoche": { "passageEtroit": 7, "distanceFaceDebutCercle": 5.5, "diametre": 13, "reculCentre": 10.98, "chanfreinEntree": 0.75 }
+    },
+    "varianteMcMaven": {
+      "page": 16,
+      "tenonIntegre": { "largeurCol": 6.5, "longueurCol": 6.8, "diametre": 12.25, "avanceCentre": 11.99 },
+      "encoche": { "passageEtroit": 7.25, "distanceFaceDebutCercle": 5.6, "diametre": 13, "reculCentre": 11, "chanfreinEntree": 1 }
+    }
+  },
+  "profils": {
+    "P40": {
+      "largeur": 40, "hauteur": 12,
+      "rainures": { "zMesure": 10, "entraxe": 26, "largeur": 6, "profondeur": 3 },
+      "encoche": { "passageEtroit": 7.5, "diametre": 13.5, "reculCentre": 11.5, "profondeurAxiale": 18.25 },
+      "tenonIntegre": { "largeurCol": 6, "diametre": 11.25, "avanceCentre": 12.25, "saillie": 17.875 }
+    },
+    "P39": {
+      "largeur": 39, "hauteur": 12,
+      "rainures": { "zMesure": 10, "entraxe": 24.24, "largeur": 5.79, "profondeur": 3.1 },
+      "encoche": { "passageEtroit": 6.92, "diametre": 13.5, "reculCentre": 10.84, "profondeurAxiale": 17.588 },
+      "tenonIntegre": null
+    }
+  },
+  "piecesVirtuelles": [
+    { "id": "DRT-108", "nom": "Droite", "longueur": 108 },
+    { "id": "DRT-065", "nom": "Droite courte", "longueur": 65 },
+    { "id": "CRB-110-45", "nom": "Virage", "rayonAxe": 110, "angleDeg": 45 }
+  ],
+  "references": [
+    {
+      "id": "CRO-90",
+      "nom": "Croisement à 90°",
+      "profil": "P40",
+      "corps": {
+        "stl": "analyse-pieces-brio/crossing_90_mf.stl",
+        "triangles": 61278,
+        "origineDansStl": [0, 0, 0],
+        "enveloppeXYZ": [107.875, 107.875, 12],
+        "facesRainurees": 1
+      },
+      "raccords": {
+        "A": { "type": "encoche", "x": 0, "y": 0, "capDeg": 180 },
+        "B": { "type": "tenon", "x": 0, "y": 90, "capDeg": 0 },
+        "G": { "type": "encoche", "x": -45, "y": 45, "capDeg": -90 },
+        "D": { "type": "tenon", "x": 45, "y": 45, "capDeg": 90 }
+      },
+      "trajets": [
+        { "extremites": ["A", "B"], "forme": "droite", "longueur": 90 },
+        { "extremites": ["G", "D"], "forme": "droite", "longueur": 90 }
+      ]
+    },
+    {
+      "id": "AIG-2-108",
+      "nom": "Aiguillage court à deux voies",
+      "profil": "P40",
+      "corps": {
+        "stl": "analyse-pieces-brio/2_way_switch_short_mf.stl",
+        "triangles": 62194,
+        "origineDansStl": [0, 0, 0],
+        "enveloppeXYZ": [66.505, 125.875, 12],
+        "facesRainurees": 2
+      },
+      "raccords": {
+        "A": { "type": "encoche", "x": 0, "y": 0, "capDeg": 180 },
+        "B": { "type": "tenon", "x": 0, "y": 108, "capDeg": 0 },
+        "G": { "type": "tenon", "x": -32.218, "y": 77.782, "capDeg": -45 }
+      },
+      "trajets": [
+        { "extremites": ["A", "B"], "forme": "droite", "longueur": 108 },
+        { "extremites": ["A", "G"], "forme": "arc", "rayonAxe": 110, "angleDeg": -45, "longueur": 86.394 }
+      ]
+    },
+    {
+      "id": "AIG-3-144",
+      "nom": "Aiguillage mécanique à trois voies",
+      "profil": "P39",
+      "corps": {
+        "stl": "analyse-pieces-brio/3-path-mechanical_stls/obj_1_track.stl",
+        "triangles": 42676,
+        "origineDansStl": [128.00088, 49.68790, 0],
+        "enveloppeXYZ": [145.906, 156.624, 12],
+        "facesRainurees": 1
+      },
+      "raccords": {
+        "A": { "type": "encoche", "x": 0, "y": 0, "capDeg": 180 },
+        "B": { "type": "encoche", "x": 0, "y": 144, "capDeg": 0 },
+        "G": { "type": "encoche", "x": -59.164, "y": 142.836, "capDeg": -45 },
+        "D": { "type": "encoche", "x": 59.164, "y": 142.836, "capDeg": 45 }
+      },
+      "trajets": [
+        { "extremites": ["A", "B"], "forme": "droite", "longueur": 144 },
+        { "extremites": ["A", "G"], "forme": "arc", "rayonAxe": 202, "angleDeg": -45, "longueur": 158.650 },
+        { "extremites": ["A", "D"], "forme": "arc", "rayonAxe": 202, "angleDeg": 45, "longueur": 158.650 }
+      ],
+      "complements": {
+        "stl": "analyse-pieces-brio/3-path-mechanical_stls/obj_2_Assembly.stl",
+        "triangles": 10964,
+        "elements": [
+          { "nom": "Cadre à crans", "quantite": 1 },
+          { "nom": "Levier", "quantite": 1 },
+          { "nom": "Languette de guidage", "quantite": 1 },
+          { "nom": "Raccord double mâle", "quantite": 4, "diametreTete": 11.5, "entraxeTetes": 22.5, "largeurCol": 5.9, "hauteur": 12 }
+        ]
+      }
+    }
+  ]
+}

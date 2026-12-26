@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 524" width="1080" height="524" role="img" aria-labelledby="title desc" xml:lang="fr">
+  <title id="title">Les trois références à la même échelle, vues du dessus</title>
+  <desc id="desc">Croisement : encoches A et G, tenons B et D. Aiguillage court : encoche A, tenons B et G. Aiguillage mécanique : quatre encoches, sans raccords rapportés. La longueur utile se mesure entre les faces, sans les tenons.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #183c42; text-anchor: middle; font-weight: 650 }
+    .ref { font-size: 15px; letter-spacing: 1.4px; fill: #426568 }
+    .nom { font-size: 23px }
+    .mesure { font-size: 17px; font-weight: 500; fill: #3c6063 }
+    .lettre { fill: white; font-size: 10px; font-weight: 750 }
+    .fond { fill: #f2f7f3 }
+    .socle { fill: none; stroke: #c28b4b; stroke-width: 41 }
+    .bois { fill: none; stroke: #ffda92; stroke-width: 40 }
+    .rainure { fill: none; stroke: #c28b4b; stroke-width: 6 }
+    .axe { fill: none; stroke: #fff7db; stroke-width: 1.5; stroke-dasharray: 4 3 }
+  </style>
+  <defs>
+    <!-- Repère du catalogue : les raccords sont posés sur les faces, et non au bout des tenons. -->
+    <g id="tenon" fill="#d95432"><path d="M-3 .5V-12H3V.5Z"/><circle cy="-12.25" r="5.625"/></g>
+    <g id="encoche"><path class="fond" d="M-3.75 -1V12H3.75V-1Z"/><circle class="fond" cy="11.5" r="6.75"/><path fill="none" stroke="#147a83" stroke-width="1.5" d="M-3.75 0V5.89A6.75 6.75 0 1 0 3.75 5.89V0"/></g>
+    <g id="encoche39"><path class="fond" d="M-3.46 -1V11H3.46V-1Z"/><circle class="fond" cy="10.84" r="6.75"/><path fill="none" stroke="#147a83" stroke-width="1.5" d="M-3.46 0V5.04A6.75 6.75 0 1 0 3.46 5.04V0"/></g>
+    <circle id="F" r="8" fill="#147a83"/><circle id="M" r="8" fill="#c64327"/>
+    <path id="croix" d="M0 0V-90 M-45 -45H45"/>
+    <path id="court" d="M0 0V-108 M0 0A110 110 0 0 0 -32.218 -77.782"/>
+    <path id="long" d="M0 0V-144 M0 0A202 202 0 0 0 -59.164 -142.836 M0 0A202 202 0 0 1 59.164 -142.836"/>
+    <path id="paire" d="M-12.12 0A189.88 189.88 0 0 0 -67.734 -134.266 M12.12 0A214.12 214.12 0 0 0 -50.594 -151.406"/>
+    <g id="A" transform="translate(0 15)"><use xlink:href="#F"/><text class="lettre" y="3.5">A</text></g>
+    <g id="B"><use xlink:href="#M"/><text class="lettre" y="3.5">B</text></g>
+  </defs>
+  <rect width="1080" height="524" rx="25" fill="#dcebe5"/>
+  <g class="fond">
+    <rect x="12" y="12" width="344" height="446" rx="17"/>
+    <rect x="368" y="12" width="344" height="446" rx="17"/>
+    <rect x="724" y="12" width="344" height="446" rx="17"/>
+  </g>
+  <g class="ref"><text x="184" y="45">CRO-90</text><text x="540" y="45">AIG-2-108</text><text x="896" y="45">AIG-3-144</text></g>
+  <g transform="translate(172 297) scale(1.7)">
+    <use xlink:href="#croix" class="socle"/><use xlink:href="#croix" class="bois"/>
+    <path class="rainure" d="M-13 0V-90 M13 0V-90 M-45 -32H45 M-45 -58H45"/>
+    <use xlink:href="#croix" class="axe"/>
+    <use xlink:href="#encoche" transform="rotate(180)"/><use xlink:href="#encoche" transform="translate(-45 -45) rotate(-90)"/>
+    <use xlink:href="#tenon" y="-90"/><use xlink:href="#tenon" transform="translate(45 -45) rotate(90)"/>
+    <use xlink:href="#A"/><use xlink:href="#B" y="-122"/>
+    <g transform="translate(-60 -45)"><use xlink:href="#F"/><text class="lettre" y="3.5">G</text></g>
+    <g transform="translate(77 -45)"><use xlink:href="#M"/><text class="lettre" y="3.5">D</text></g>
+  </g>
+  <g transform="translate(571 319) scale(1.7)">
+    <use xlink:href="#court" class="socle"/><use xlink:href="#court" class="bois"/>
+    <path class="rainure" d="M-13 0V-108 M13 0V-108 M-13 0A97 97 0 0 0 -41.411 -68.589 M13 0A123 123 0 0 0 -23.026 -86.974"/>
+    <use xlink:href="#court" class="axe"/>
+    <use xlink:href="#encoche" transform="rotate(180)"/><use xlink:href="#tenon" y="-108"/><use xlink:href="#tenon" transform="translate(-32.218 -77.782) rotate(-45)"/>
+    <use xlink:href="#A"/><use xlink:href="#B" y="-140"/>
+    <g transform="translate(-54.85 -100.41)"><use xlink:href="#M"/><text class="lettre" y="3.5">G</text></g>
+  </g>
+  <g transform="translate(896 346) scale(1.7)">
+    <use xlink:href="#long" fill="none" stroke="#c28b4b" stroke-width="40"/><use xlink:href="#long" fill="none" stroke="#ffda92" stroke-width="39"/>
+    <g class="rainure"><path d="M-12.12 0V-144 M12.12 0V-144"/><use xlink:href="#paire"/><use xlink:href="#paire" transform="scale(-1 1)"/></g>
+    <use xlink:href="#long" class="axe"/>
+    <circle cy="-29.34" r="7.65" fill="#805738"/>
+    <use xlink:href="#encoche39" transform="rotate(180)"/><use xlink:href="#encoche39" y="-144"/>
+    <use xlink:href="#encoche39" transform="translate(-59.164 -142.836) rotate(-45)"/><use xlink:href="#encoche39" transform="translate(59.164 -142.836) rotate(45)"/>
+    <use xlink:href="#A"/>
+    <g transform="translate(0 -159)"><use xlink:href="#F"/><text class="lettre" y="3.5">B</text></g>
+    <g transform="translate(-69.771 -153.443)"><use xlink:href="#F"/><text class="lettre" y="3.5">G</text></g>
+    <g transform="translate(69.771 -153.443)"><use xlink:href="#F"/><text class="lettre" y="3.5">D</text></g>
+  </g>
+  <g class="nom"><text x="184" y="403">Croisement à 90°</text><text x="540" y="403">Aiguillage court</text><text x="896" y="403">Aiguillage mécanique</text></g>
+  <g class="mesure"><text x="184" y="433">Deux axes de 90 mm</text><text x="540" y="433">108 mm · rayon 110 mm</text><text x="896" y="433">144 mm · rayon 202 mm</text></g>
+  <g font-size="17">
+    <circle cx="70" cy="491" r="8" fill="#147a83"/><text x="155" y="497">Encoche (F)</text>
+    <circle cx="301" cy="491" r="8" fill="#c64327"/><text x="376" y="497">Tenon (M)</text>
+    <text x="633" y="497">Vue de dessus · corps seuls</text>
+    <path d="M850 484V497 M850 491H935 M935 484V497" fill="none" stroke="#183c42" stroke-width="2"/><text x="993" y="497">50 mm</text>
+  </g>
+</svg>

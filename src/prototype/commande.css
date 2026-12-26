@@ -1,0 +1,98 @@
+#order {
+  background: #dff4e9;
+  color: #067464;
+}
+#order:hover:not(:disabled) {background: #c8eedc}
+
+#order-dialog {
+  width: min(558px, 95vw);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+  --pad: 24px;
+}
+#order-dialog[open] {display: flex; flex-direction: column}
+.order-heading, .order-actions, #order-lines li, #order-lines li > :first-child, .order-quantity {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.order-heading {padding: var(--pad) var(--pad) 0}
+.order-heading small {color: var(--green); font-weight: 900; margin:0 0 2px}
+.order-icon {
+  background: #dcf4e7;
+  color: var(--green);
+  border-radius: 17px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.order-icon svg {width: 26px; height:26px}
+#order-title {outline: none}
+#order-close {margin-left:auto; margin-right:-8px; color:var(--muted)}
+#order-content {overflow-y:auto; overscroll-behavior:contain; padding: 0 var(--pad)}
+#order-note {font-size:15px; line-height:1.4; margin:16px 0}
+#order-history {
+  background:#f3f2e9;
+  color:var(--ink);
+  border-radius:12px;
+  padding:8px;
+  font:inherit;
+  border:1px solid #dfded3;
+  margin-bottom:12px;
+  width:100%;
+}
+#order-lines {list-style:none;padding:0; margin: 0}
+#order-lines li {padding: 12px 0; border-top: 1px solid #e8e7d9; justify-content:space-between}
+#order-lines img {width:68px;height:53px;object-fit:contain; border-radius:13px;background:#f5f2e8}
+#order-lines label {flex:1;cursor:pointer}
+#order-lines label:has(input:not(:checked)) {color:var(--muted)}
+#order-lines label:has(input:not(:checked)) img {opacity:.5}
+#order-lines input {width:21px;height:21px;margin:0;accent-color:var(--green);cursor:pointer;flex:none}
+#order-lines span {font-weight:850;font-size:16px}
+#order-lines small {margin-top:4px}
+#order-lines strong {padding:7px 13px;background:#e4f4e9;color:#067464;border-radius:12px;white-space:nowrap}
+.order-quantity {gap:0; border:1px solid #dfdfd1; border-radius:14px; background:white}
+.order-quantity button {min-width:40px;color:var(--green)}
+.order-quantity svg {width:18px;height:18px}
+.order-quantity output {min-width:27px; text-align:center; font-weight:900; font-variant-numeric:tabular-nums}
+.order-footer {border-top:1px solid #e8e7d9;padding:16px var(--pad) var(--pad)}
+#order-total {font-weight:900; margin-bottom:15px; color:var(--green)}
+.order-actions {justify-content:space-between}
+.order-actions button {padding:0 16px;min-height:46px}
+@media (max-width:520px), (max-height:520px) {
+  #order-dialog {--pad:15px}
+  #order-title {font-size:21px}
+  .order-icon {width:40px;height:40px;border-radius:13px}
+  .order-heading, .order-actions, #order-lines li, #order-lines li > :first-child {gap:8px}
+  #order-note {font-size:14px;margin:12px 0}
+  #order-lines img {width:48px;height:42px}
+  #order-lines span {font-size:14px}
+  #order-lines small {font-size:12px}
+  .order-quantity button {min-width:33px;min-height:39px}
+  .order-quantity output {min-width:20px}
+  .order-actions button {padding:7px 10px; font-size:14px; gap:5px}
+  .order-footer {padding-top:10px}
+  #order-total {margin-bottom:10px;font-size:15px}
+}
+@media (max-width:430px) {
+  #order-lines label img {width:40px;height:38px}
+  .order-actions button svg {display:none}
+}
+@media (max-width:385px) {
+  #order-lines label img {display:none}
+}
+@media (max-width:350px) {
+  #order-dialog {--pad:11px}
+  .order-icon {display:none}
+  .order-actions button {font-size:13px; padding:6px 8px}
+}
+@media (max-height:450px) {
+  #order-dialog {--pad:10px;max-height:calc(100dvh - 12px)}
+  #order-total {margin:0}
+  .order-footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .order-actions button {min-height:39px}
+}

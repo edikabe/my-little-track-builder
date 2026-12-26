@@ -1,0 +1,25 @@
+# Le réseau de train jouet
+
+## La boîte de pièces
+
+**Référence** : modèle de pièce de jeu du catalogue. Un aiguillage mécanique est une seule référence, même si son montage demande plusieurs éléments.
+
+**Exemplaire** : pièce individuelle d’une **référence**. Retourner un aiguillage réversible ne crée pas un second exemplaire.
+
+**Inventaire** : nombre d’**exemplaires** possédés pour chaque **référence**, indépendamment du circuit en cours.
+
+## La géométrie des voies
+
+**Raccord** : extrémité de voie où l’on assemble deux pièces, avec un tenon ou une encoche. Un raccord double mâle amovible peut relier deux encoches compatibles.
+
+**Face de raccordement** : surface d’appui en bout de voie, de part et d’autre du tenon ou de l’encoche.
+
+**Entraxe des rainures** : distance entre les centres des deux rainures de roulement, mesurée perpendiculairement à la voie à une même hauteur. C’est la cote retenue pour décrire l’écartement dans le catalogue.
+
+**Profil de voie** : ensemble des dimensions de la section du rail et de ses **raccords**, notamment la largeur extérieure, l’épaisseur et l’**entraxe des rainures**.
+
+**Trajet** : chemin possible du train entre deux **raccords** d’une même pièce. Un croisement à niveau offre deux trajets rectilignes, sans virage entre eux.
+
+**Longueur utile** : distance parcourue sur l’axe d’un **trajet** entre deux **faces de raccordement**, sans ajouter les tenons.
+
+**Rayon d’axe** : rayon de la courbe au milieu des deux rainures de roulement, et non au bord intérieur ou extérieur du rail.

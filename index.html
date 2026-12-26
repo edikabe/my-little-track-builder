@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="/locomotive.svg" />
+    <meta
+      name="description"
+      content="Crée un circuit de train miniature en 3D, emboîte les rails et fais rouler la locomotive. Démo gratuite, sans inscription ni commande réelle."
+    />
+    <meta name="author" content="Edikabe" />
+    <title>My Little Track Builder · Mon circuit</title>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <img src="/locomotive.svg" alt="" /><span>My Little <strong>Track Builder</strong></span>
+      </h1>
+      <div class="history">
+        <button id="undo" title="Annuler (⌘/Ctrl Z)"><i data-lucide="undo-2"></i><span>Annuler</span></button>
+        <button id="redo" title="Rétablir (⌘/Ctrl Maj Z)"><i data-lucide="redo-2"></i><span>Rétablir</span></button>
+        <span class="sep"></span><button id="clear" title="Vider le plateau"><i data-lucide="trash-2"></i></button>
+      </div>
+      <div class="actions">
+        <button id="presets" class="soft" title="Choisir un circuit">
+          <i data-lucide="map"></i><span>Circuits</span><i data-lucide="chevron-down"></i>
+        </button>
+        <button
+          id="order"
+          title="Commander les pièces"
+          aria-haspopup="dialog"
+          aria-controls="order-dialog"
+          disabled
+        >
+          <i data-lucide="shopping-cart"></i><span>Commander</span>
+        </button>
+        <button id="play" class="primary"><i data-lucide="play"></i><span>Jouer</span></button>
+      </div>
+    </header>
+    <main>
+      <canvas id="scene" aria-label="Plateau de construction en 3D"></canvas>
+      <div id="frame"></div>
+      <div id="points"></div>
+      <div id="stats" class="panel">
+        <i data-lucide="blocks"></i><strong id="count"></strong><span>·</span><span id="ends"></span>
+        <button id="help" title="Comment construire ?"><i data-lucide="circle-help"></i></button>
+      </div>
+      <aside id="catalogue" class="panel contexte" aria-labelledby="choix-titre" hidden>
+        <div class="heading">
+          <h2 id="choix-titre">Choisis une pièce</h2>
+          <button id="cancel-choice" title="Annuler"><i data-lucide="x"></i></button>
+        </div>
+        <div id="pieces"></div>
+      </aside>
+      <div id="bar" class="panel contexte" role="group" aria-label="Actions sur le rail" hidden></div>
+      <div class="views panel">
+        <button id="three" aria-pressed="true"><i data-lucide="box"></i>3D</button>
+        <button id="top" aria-pressed="false" title="Vue du dessus"><i data-lucide="grid-2x2"></i>Dessus</button>
+      </div>
+      <div class="camera panel">
+        <button id="zoom-in" title="Zoom avant"><i data-lucide="plus"></i></button>
+        <button id="zoom-out" title="Zoom arrière"><i data-lucide="minus"></i></button>
+        <button id="fit" title="Recentrer le circuit"><i data-lucide="scan"></i></button>
+      </div>
+      <div id="hint" class="panel" aria-live="polite"></div>
+    </main>
+    <dialog id="dialog">
+      <button id="close" title="Fermer"><i data-lucide="x"></i></button>
+      <section id="examples">
+        <h2>Choisis un circuit</h2>
+        <p>Tu peux revenir au précédent avec « Annuler ».</p>
+        <button data-example="lac">
+          <i data-lucide="trees"></i><span>Le tour du lac<small>10 pièces · À compléter</small></span>
+        </button>
+        <button data-example="huit">
+          <i data-lucide="infinity"></i><span>Le grand huit<small>17 pièces · Circuit fermé</small></span>
+        </button>
+        <button data-example="vide">
+          <i data-lucide="plus"></i><span>Plateau vide<small>Construis ton propre réseau</small></span>
+        </button>
+      </section>
+      <section id="guide" hidden>
+        <h2>À toi de jouer !</h2>
+        <p>Pour finir le tour du lac, ajoute deux droites de 108 mm entre les deux bouts libres.</p>
+        <ol>
+          <li>
+            Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière choisie
+            est proposée en premier.
+          </li>
+          <li>
+            Si plusieurs sens sont possibles, essaie-les avec <b>Orienter</b>. Touche <b>Poser</b> pour fixer la
+            pièce, <b>Changer</b> pour en essayer une autre ou <b>Annuler</b> pour arrêter.
+          </li>
+          <li>Touche un rail posé pour le retirer ou faire partir le train de là.</li>
+          <li>
+            Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide la liste
+            avant de confirmer. Rien n’est envoyé.
+          </li>
+        </ol>
+        <p>
+          Fais glisser le tapis pour le déplacer. Pince ou utilise la molette pour zoomer. En 3D, tourne la vue avec
+          le clic droit ou deux doigts.
+        </p>
+        <p>
+          Le train fait demi-tour en bout de voie et privilégie la ligne droite aux aiguillages. Le circuit reste en
+          mémoire jusqu’au rechargement de la page.
+        </p>
+      </section>
+    </dialog>
+    <dialog id="order-dialog" aria-labelledby="order-title" aria-describedby="order-note">
+      <div class="order-heading">
+        <div class="order-icon"><i data-lucide="shopping-cart"></i></div>
+        <div>
+          <small id="order-step"></small>
+          <h2 id="order-title" tabindex="-1"></h2>
+        </div>
+        <button id="order-close" title="Fermer la commande"><i data-lucide="x"></i></button>
+      </div>
+      <div id="order-content">
+        <p id="order-note"></p>
+        <select id="order-history" aria-label="Commandes de cette session" hidden></select>
+        <ul id="order-lines"></ul>
+      </div>
+      <div class="order-footer">
+        <div id="order-total" aria-live="polite"></div>
+        <div class="order-actions">
+          <button id="order-back" class="soft"></button>
+          <button id="order-next" class="accept"></button>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="/src/prototype/main.ts"></script>
+  </body>
+</html>

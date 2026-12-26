@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="864" viewBox="0 0 1080 864" role="img" aria-labelledby="titre info" xml:lang="fr">
+  <title id="titre">Profil cible du rail — coupe et détail d’une rainure, en millimètres</title>
+  <desc id="info">Rail de 40 par 12 mm. Axes des rainures à 7,5 mm des bords et espacés de 25 mm. Une rainure mesure 8 mm à la surface, 5,5 mm à 1,25 mm de profondeur, puis 5 mm au fond à 3 mm. La hauteur du flanc inférieur est de 1,75 mm. Les chanfreins extérieurs ne sont pas représentés.</desc>
+  <defs>
+    <marker id="fleche" markerWidth="7" markerHeight="6" refX="6.7" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0 0L7 3L0 6Z" fill="#24525a"/>
+    </marker>
+    <pattern id="hachure" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <rect width="16" height="16" fill="#ffe4af"/><path d="M0 0V16" stroke="#ebbf78" stroke-width="2"/>
+    </pattern>
+    <style>
+      text{font:600 21px system-ui,sans-serif;fill:#183c42;text-anchor:middle}
+      .rappel{fill:none;stroke:#759394;stroke-width:1.4}
+      .axe{fill:none;stroke:#147a83;stroke-width:1.7;stroke-dasharray:13 5 2 5}
+      .cote{stroke:#24525a;stroke-width:1.7;marker-start:url(#fleche);marker-end:url(#fleche)}
+      .note{font-size:17px;font-weight:500;fill:#3c6063}
+      .accent{fill:#fff;font-size:23px;font-weight:750}
+      .etiquette{font-size:18px;text-anchor:start}
+    </style>
+  </defs>
+  <rect width="1080" height="864" rx="25" fill="#f2f7f3"/>
+  <!-- Coupe transversale, 20 unités graphiques par mm. -->
+  <path id="coupe" fill="url(#hachure)" stroke="#916435" stroke-width="3" d="M140 150L210 150L235 175L240 210L340 210L345 175L370 150L710 150L735 175L740 210L840 210L845 175L870 150L940 150L940 390L140 390Z"/>
+  <path class="rappel" d="M140 143V40 M940 143V40 M210 143V86 M370 143V86 M710 143V86 M870 143V86 M132 150H65 M132 390H65 M140 397V446 M940 397V446"/>
+  <path class="axe" d="M290 36V238 M790 36V238"/>
+  <path class="cote" d="M140 52H290"/><path class="cote" d="M290 52H790"/><path class="cote" d="M790 52H940"/>
+  <text x="215" y="39">7,5</text><text x="865" y="39">7,5</text>
+  <rect x="445" y="15" width="190" height="54" rx="16" fill="#147a83"/><text class="accent" x="540" y="50">Entraxe 25</text>
+  <path class="cote" d="M210 108H370"/><path class="cote" d="M370 108H710"/><path class="cote" d="M710 108H870"/>
+  <g fill="#f2f7f3"><rect x="278" y="73" width="24" height="30"/><rect x="778" y="73" width="24" height="30"/></g>
+  <text x="290" y="96">8</text><text x="540" y="96">17</text><text x="790" y="96">8</text>
+  <path class="cote" d="M80 150V390"/><text x="51" y="277">12</text>
+  <path class="rappel" d="M733 210H631"/><path class="cote" d="M643 150V210"/>
+  <rect x="585" y="160" width="43" height="40" rx="8" fill="#fff7e6"/><text x="606" y="187">3</text>
+  <path class="cote" d="M140 430H940"/><rect x="505" y="404" width="70" height="48" rx="12" fill="#147a83"/><text class="accent" x="540" y="436">40</text>
+  <text class="note" x="540" y="477">Coupe en mm · Chanfreins des quatre arêtes extérieures non représentés.</text>
+  <!-- Détail agrandi, 52 unités graphiques par mm. -->
+  <rect x="22" y="498" width="1036" height="342" rx="20" fill="#fffdf8"/>
+  <text x="168" y="542">Détail d’une rainure</text>
+  <path id="detail" d="M60 596L332 596L397 661L410 752L670 752L683 661L748 596L1020 596L1020 814L60 814Z" fill="url(#hachure)"/>
+  <path d="M60 596H332 M748 596H1020 M410 752H670" fill="none" stroke="#916435" stroke-width="3"/>
+  <path d="M332 596L397 661 M683 661L748 596" fill="none" stroke="#bf4c29" stroke-width="5"/>
+  <path d="M397 661L410 752 M670 752L683 661" fill="none" stroke="#147a83" stroke-width="5"/>
+  <path class="rappel" d="M332 588V547 M748 588V547 M410 760V803 M670 760V803 M401 752H241 M692 661H818 M678 752H818"/>
+  <path class="cote" d="M332 560H748"/><path class="cote" d="M397 661H683"/><path class="cote" d="M410 790H670"/>
+  <rect x="516" y="540" width="48" height="36" rx="8" fill="#fffdf8"/><text x="540" y="567">8</text>
+  <rect x="499" y="641" width="82" height="36" rx="8" fill="#fffdf8"/><text x="540" y="668">5,50</text>
+  <rect x="510" y="771" width="60" height="36" rx="8" fill="#fff7e6"/><text x="540" y="797">5</text>
+  <path class="cote" d="M258 596V752"/><rect x="124" y="654" width="111" height="40" rx="8" fill="#fff7e6"/><text x="179" y="681">Total : 3</text>
+  <path class="cote" d="M798 596V661"/><path class="cote" d="M798 661V752"/>
+  <rect x="815" y="605" width="197" height="47" rx="9" fill="#fff7e6"/><text class="etiquette" x="829" y="635" style="fill:#a83d21">1,25 · chanfrein</text>
+  <rect x="815" y="684" width="197" height="47" rx="9" fill="#fff7e6"/><text class="etiquette" x="829" y="714" style="fill:#106b73">1,75 · flanc inférieur</text>
+  <text x="540" y="622" style="fill:#a83d21;font-size:18px">45° déduits des cotes</text>
+</svg>
