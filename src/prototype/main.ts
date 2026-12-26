@@ -13,6 +13,8 @@ import {
   ChevronUp,
   ChevronLeft,
   ChevronRight,
+  Volume2,
+  WandSparkles,
   CircleCheck,
   CircleHelp,
   Ellipsis,
@@ -66,6 +68,7 @@ import { commandesLocales } from './commande'
 import { galerie } from './galerie'
 import { guide } from './guide'
 import { commandesCiel } from './ciel'
+import { visiteGuidee } from './visite'
 
 const el = (id: string) => document.getElementById(id)!
 const bouton = (id: string) => el(id) as HTMLButtonElement
@@ -78,8 +81,12 @@ createIcons({
     GitFork,
     Waves,
     Box,
+    Check,
     ChevronDown,
+    ChevronRight,
     ChevronUp,
+    Volume2,
+    WandSparkles,
     CircleHelp,
     Grid2x2,
     Infinity: Huit,
@@ -107,7 +114,7 @@ const vue = atelier(canvas, el('frame'))
 const bar = el('bar')
 const dialogue = el('dialog') as HTMLDialogElement
 guide(dialogue, vue)
-commandesCiel(vue.ambiance)
+const ciel = commandesCiel(vue.ambiance)
 let rails = exemple('lac'),
   reseau = connexions(rails)
 const passe: Rail[][] = [],
@@ -115,7 +122,8 @@ const passe: Rail[][] = [],
 const catalogue = el('catalogue')
 const hint = el('hint')
 let lecture = false
-galerie(vue, () => lecture)
+let enVisite = false
+const trains = galerie(vue, () => lecture)
 let derniere: Famille | undefined
 type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }
 type Selection = { mode: 'rail'; rail: Rail; point: Point }
@@ -135,6 +143,32 @@ function miniature(piece: Piece) {
 }
 const actualiserCommande = commandesLocales(miniature)
 const boite = boiteDeSession(miniature)
+const invitation = visiteGuidee(exercice)
+
+// Le lac d’essai utilise les vraies commandes, sans écrire dans l’historique ni les préférences.
+function exercice() {
+  dialogue.close()
+  const avant = { rails, reseau, derniere, lecture, outil }
+  const reprendreVue = vue.suspendre()
+  const reprendreCiel = ciel.essai()
+  const rame = trains.active
+  enVisite = true
+  derniere = undefined
+  changer(exemple('lac'))
+  choisirVue(false)
+  return () => {
+    quitter()
+    enVisite = false
+    ;({ rails, reseau, derniere, lecture, outil } = avant)
+    trains.choisir(rame)
+    reprendreCiel()
+    if (outil?.mode === 'choix') choisir(outil.port)
+    else if (outil?.mode === 'relier') void proposer(outil.port, outil.cible, outil.resultat)
+    else actualiser()
+    indiquerVue(reprendreVue())
+    if (!outil) (invitation.isConnected ? invitation : bouton('help')).focus({ preventScroll: true })
+  }
+}
 
 function arreterRecherche() {
   if (outil?.mode === 'relier') outil.controle.abort()
@@ -146,7 +180,8 @@ async function proposer(port: Bout, cible?: Bout, connu?: Resultat) {
   vue.apercu(connu?.ajouts)
   actualiser()
   if (!cible || connu) return
-  const resultat = await relier(rails, reseau, port, cible, boite.stock(), demande.controle.signal)
+  const stock = enVisite ? undefined : boite.stock()
+  const resultat = await relier(rails, reseau, port, cible, stock, demande.controle.signal)
   // Un changement de circuit ou une annulation a pu intervenir pendant la recherche.
   if (outil !== demande) return
   demande.resultat = resultat
@@ -160,7 +195,11 @@ function commencerLiaison(port: Bout) {
 function choisir(port?: Bout) {
   outil = { mode: 'choix', port }
   bouton('link').hidden = !port || reseau.libres.length < 2
-  bouton('link').onclick = port ? () => aideRelier(reseau.libres.length, () => commencerLiaison(port)) : null
+  bouton('link').onclick = () => {
+    if (!port) return
+    if (enVisite) commencerLiaison(port)
+    else aideRelier(reseau.libres.length, () => commencerLiaison(port))
+  }
   vue.apercu()
   const ordre = derniere ? [derniere, ...familles.filter((f) => f !== derniere)] : familles
   const liste = el('pieces')
@@ -227,8 +266,10 @@ function changer(liste: Rail[], selection?: Selection) {
   actualiser()
 }
 function memoriser(liste: Rail[], selection?: Selection) {
-  passe.push(rails)
-  futur.length = 0
+  if (!enVisite) {
+    passe.push(rails)
+    futur.length = 0
+  }
   changer(liste, selection)
 }
 function historique(depuis: Rail[][], vers: Rail[][]) {
@@ -391,8 +432,8 @@ function positionnerBoutons() {
 function commandes() {
   bouton('play').innerHTML = lecture
     ? `${icone(Pause)}<span>Pause</span>`
-    : `${icone(Play)}<span>Jouer</span>`
-  bouton('play').setAttribute('aria-label', lecture ? 'Pause' : 'Jouer')
+    : `${icone(Play)}<span>Démarrer</span>`
+  bouton('play').setAttribute('aria-label', lecture ? 'Pause' : 'Démarrer')
   catalogue.hidden = outil?.mode !== 'choix'
   const destination = outil?.mode === 'relier' && !outil.cible
   bar.hidden = !outil || outil.mode === 'choix' || destination
@@ -476,7 +517,8 @@ function commandes() {
   } else if (!reseau.libres.length && rails.length) {
     hint.innerHTML = `${icone(CircleCheck)} Circuit fermé ! Lance le train.`
   } else {
-    hint.innerHTML = `${icone(MousePointerClick)}<span>Touche un <b>+</b> pour choisir ${rails.length ? 'une pièce' : 'ton premier rail'}</span>`
+    hint.innerHTML = `${icone(MousePointerClick)}<span>Touche un <b>+</b><span> pour choisir ${rails.length ? 'une pièce' : 'ton premier rail'}</span></span>`
+    if (!enVisite && !passe.length && !futur.length) hint.append(invitation)
   }
   positionnerBoutons()
   if (!bar.hidden) {
@@ -558,6 +600,16 @@ bouton('clear-confirm').onclick = () => {
   memoriser([])
   bouton('undo').focus({ preventScroll: true })
 }
+const allures = [1, 1.5, 0.5]
+let allure = 0
+const vitesse = bouton('speed')
+vitesse.onclick = () => {
+  allure = (allure + 1) % allures.length
+  const facteur = allures[allure]
+  vue.reglerVitesse(facteur)
+  vitesse.textContent = `×${facteur.toLocaleString('fr-FR')}`
+  vitesse.setAttribute('aria-label', `Changer la vitesse : ${vitesse.textContent}`)
+}
 bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undefined)
 bouton('zoom-in').onclick = () => vue.zoom(1.2)
 bouton('zoom-out').onclick = () => vue.zoom(1 / 1.2)
@@ -569,12 +621,16 @@ bouton('fit').onclick = () =>
         ? outil.resultat?.ajouts
         : undefined,
   )
-for (const id of ['top', 'three'])
-  bouton(id).onclick = () => {
-    bouton('top').setAttribute('aria-pressed', String(id === 'top'))
-    bouton('three').setAttribute('aria-pressed', String(id === 'three'))
-    vue.vue(id === 'top')
-  }
+function indiquerVue(dessus: boolean) {
+  bouton('top').setAttribute('aria-pressed', String(dessus))
+  bouton('three').setAttribute('aria-pressed', String(!dessus))
+}
+function choisirVue(dessus: boolean) {
+  indiquerVue(dessus)
+  vue.vue(dessus)
+}
+bouton('top').onclick = () => choisirVue(true)
+bouton('three').onclick = () => choisirVue(false)
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
   b.onclick = () => {
     dialogue.close()
@@ -583,7 +639,14 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
     vue.cadrer()
   }
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return
+  if (enVisite || document.querySelector('dialog[open]')) return
+  if (e.key === ' ') {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+    if (outil || !el('weather-options').hidden || (e.target !== document.body && e.target !== el('scene'))) return
+    e.preventDefault()
+    if (!e.repeat) bouton('play').click()
+    return
+  }
   if (e.key === 'Escape' && outil) annuler()
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
@@ -612,7 +675,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('variant')) 
     vue.taille()
   }
   document.addEventListener('keydown', (e) => {
-    if (!document.querySelector('dialog[open]') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+    if (!enVisite && !document.querySelector('dialog[open]') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
       montrer(e.key === 'ArrowLeft' ? -1 : 1)
   })
   montrer(0)

@@ -1,0 +1,98 @@
+/* Une invitation non bloquante sur le lac, toujours disponible dans l’aide. */
+#hint #tour-quick,#tour-start {background:#ddf6e8;color:#066754;gap:8px}
+#hint #tour-quick:hover,#tour-start:hover {background:#c9f0dd}
+#hint #tour-quick {padding:2px 13px 2px 6px;margin-left:4px}
+#tour-quick img {width:35px;height:35px}
+#tour-start {width:100%;margin-top:12px;padding:8px 14px 8px 8px;gap:12px;font:550 20px/1.1 var(--title);text-align:left;border-radius:20px}
+#tour-start img {width:52px}
+#tour-start svg {margin-left:auto}
+#tour-start small {color:#356a60}
+@media (max-width:700px),(max-height:545px) {
+  #hint:has(#tour-quick) {padding:4px 5px 4px 12px;gap:5px}
+  #hint #tour-quick {min-height:36px;font-size:14px;gap:5px;padding:2px 10px 2px 5px}
+  #tour-quick img {width:30px;height:30px}
+}
+@media (max-width:385px) {
+  #hint:has(#tour-quick)>svg {display:none}
+  #tour-start {font-size:18px;gap:8px;padding:6px}
+  #tour-start small {font-size:12px}
+}
+@media (max-height:610px) and (min-width:620px) {
+  #guide:has(#tour-start:not([hidden])) {grid-template-rows:auto auto auto auto}
+  #tour-start {grid-area:2/2;margin:0;padding:4px 10px;font-size:17px}
+  #tour-start img {width:40px}
+  #guide:has(#tour-start:not([hidden])) #tips {grid-area:3/2/5}
+}
+
+/* Le plateau reste visible : pas de voile sombre devant le train ou la neige. */
+body:has(#tour:not([hidden])) {--tour-space:112px}
+body:has(#tour:not([hidden])) :is(#hint,#variants) {display:none}
+body:has(#tour:not([hidden])) #frame {bottom:var(--tour-space)}
+body:has(#tour:not([hidden])) #catalogue {max-height:calc(100% - var(--tour-space) - 16px)}
+body:has(#tour:not([hidden])) #pieces {grid-auto-rows:max-content}
+body:has(#tour:not([hidden])) :is(header,main) button[inert] {opacity:.48;pointer-events:none}
+body:has(#tour:not([hidden])) #trains.tour-target {z-index:2}
+#tour {position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:14px;width:min(716px,calc(100% - 24px));display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--paper);border-radius:28px;box-shadow:0 5px 0 #27493433,0 10px 36px #19372135}
+#tour>img {width:66px;flex:none;rotate:-6deg}
+#tour-instruction {flex:1;min-width:0}
+#tour-instruction div {display:flex;align-items:center;gap:9px;color:#00705e;font:550 18px/1.08 var(--title)}
+#tour-progress {flex:none;text-align:center;padding:4px 9px;border-radius:30px;font:600 14px/1 var(--title);background:#ddf6e8}
+#tour-instruction p {font-size:17px;line-height:1.22;margin:5px 0 0;font-weight:850;text-wrap:pretty}
+.tour-actions {display:flex;align-items:center;gap:7px}
+.tour-actions button {min-width:44px;min-height:44px}
+#tour-assist {background:#ffe9a8;color:#704215;padding:0 12px;gap:6px}
+#tour-assist:hover {background:#ffdf80}
+#tour-voice {background:#e8ecfa;color:#3e5489}
+#tour-voice[aria-pressed=true] {color:white;background:#405797}
+#tour-exit {color:var(--muted)}
+#tour-return {padding:0 16px}
+#tour:has(#tour-return:not([hidden])) #tour-progress {background:#ffe9a8;color:#915206}
+button.tour-target:not(.plus,#trains) {position:relative}
+button.tour-target,#points .plus.tour-target {outline:3px solid #684119;outline-offset:4px;box-shadow:0 0 0 6px #ffda44,0 5px 10px 5px #1e342838;z-index:2}
+#pieces .piece.tour-target {outline-offset:-3px;border-color:#ffc326;box-shadow:inset 0 0 0 5px #ffda44;background:#fff3c9}
+button.tour-target svg.tour-hand {position:absolute;width:var(--taille-main,43px)!important;height:var(--taille-main,43px)!important;right:-16px;bottom:-29px;z-index:3;pointer-events:none;fill:white!important;stroke:var(--ink);stroke-width:1.8;rotate:-24deg;filter:drop-shadow(0 3px 1px #1c324846);animation:indiquer 1.5s ease-in-out infinite}
+#trains svg.tour-hand {right:-28px;bottom:10%;rotate:-72deg}
+#play svg.tour-hand {right:-28px;bottom:5%;rotate:-72deg}
+#night svg.tour-hand,#weather-options svg.tour-hand {right:3px;scale:-1 1;rotate:26deg}
+#pieces svg.tour-hand {right:-6px;bottom:-4px}
+@keyframes indiquer {50% {translate:4px 7px}}
+@media (prefers-reduced-motion:reduce) {
+  button.tour-target svg.tour-hand {animation:none}
+}
+body:has(#tour:not([hidden])) #cab:not(:has(.tour-target)) {visibility:hidden}
+body:has(#tour:not([hidden])) #cab button[inert] {display:none}
+@media (max-width:1200px) {
+  body:has(#tour:not([hidden])) #cab {bottom:calc(var(--tour-space) + 8px)}
+}
+@media (max-width:900px) {
+  body:has(#tour:not([hidden])) .camera {visibility:hidden}
+  #tour {width:min(580px,calc(100% - 24px));padding:10px;gap:10px}
+  #tour-assist {padding:0}
+  #tour-assist span {display:none}
+  #tour>img {width:54px}
+  #tour-instruction p {font-size:16px}
+}
+@media (max-width:570px) and (min-height:461px) {
+  body:has(#tour:not([hidden])) {--tour-space:156px}
+  #tour {display:grid;grid-template-columns:52px auto;gap:8px 10px;bottom:9px;width:calc(100% - 18px);padding:10px 12px;border-radius:23px}
+  #tour-instruction div {font-size:17px;gap:6px}
+  #tour-instruction p {font-size:15px}
+  .tour-actions {grid-column:1/-1;justify-content:center;gap:10px}
+  #tour-assist {padding:0 13px}
+  #tour-assist span {display:inline}
+  #tour>img {width:52px}
+  #tour-progress {font-size:13px;padding:4px 7px}
+}
+@media (max-height:460px) {
+  body:has(#tour:not([hidden])) {--tour-space:83px;--taille-main:34px}
+  body:has(#tour:not([hidden])) #frame {top:32px}
+  #tour {width:min(550px,calc(100% - 16px));bottom:7px;border-radius:21px;padding:7px 9px;gap:10px}
+  #tour>img {width:45px}
+  #tour-instruction div {font-size:16px}
+  #tour-instruction p {font-size:14px;line-height:1.14;margin-top:3px}
+  #tour-assist {padding:0}
+  #tour-assist span {display:none}
+  .tour-actions {gap:3px}
+  button.tour-target svg.tour-hand {bottom:-22px;right:-15px}
+  body:has(#tour:not([hidden])) #weather-options button {min-height:48px;gap:2px}
+}

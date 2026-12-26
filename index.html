@@ -39,7 +39,6 @@
         >
           <i data-lucide="shopping-cart"></i><span>Commander</span>
         </button>
-        <button id="play" class="primary"><i data-lucide="play"></i><span>Jouer</span></button>
       </div>
     </header>
     <main>
@@ -52,7 +51,7 @@
         <div class="tools">
           <button
             id="help"
-            title="Aide et commandes à la souris"
+            title="Aide et visite guidée"
             aria-haspopup="dialog"
             aria-controls="dialog"
           >
@@ -92,11 +91,34 @@
         <button id="zoom-out" title="Zoom arrière"><i data-lucide="minus"></i></button>
         <button id="fit" title="Recentrer le circuit"><i data-lucide="scan"></i></button>
       </div>
-      <button id="trains" class="panel" aria-haspopup="dialog" aria-controls="depot">
-        <img alt="" /><span><small>Mon train</small><strong></strong></span><i data-lucide="chevron-up"></i>
-      </button>
+      <div id="cab" class="panel" role="group" aria-label="Poste de conduite">
+        <button id="trains" aria-haspopup="dialog" aria-controls="depot">
+          <img alt="" /><span><small>Mon train</small><strong></strong></span><i data-lucide="chevron-up"></i>
+        </button>
+        <button id="play" class="primary" aria-keyshortcuts="Space" title="Démarrer ou mettre en pause (Espace)">
+          <i data-lucide="play"></i><span>Démarrer</span>
+        </button>
+        <button id="speed" title="Changer la vitesse" aria-label="Changer la vitesse : ×1">×1</button>
+      </div>
       <div id="hint" class="panel" aria-live="polite"></div>
     </main>
+    <section id="tour" aria-label="Visite guidée" hidden>
+      <img src="/guide.svg" alt="" />
+      <div id="tour-instruction" role="status" aria-atomic="true">
+        <div><span id="tour-progress"></span><strong id="tour-title"></strong></div>
+        <p id="tour-text"></p>
+      </div>
+      <div class="tour-actions">
+        <button id="tour-voice" aria-pressed="false" title="Lire les consignes à voix haute" hidden>
+          <i data-lucide="volume-2"></i>
+        </button>
+        <button id="tour-assist" title="Montre-moi">
+          <i data-lucide="wand-sparkles"></i><span>Montre-moi</span>
+        </button>
+        <button id="tour-exit" title="Quitter la visite"><i data-lucide="x"></i></button>
+        <button id="tour-return" class="accept" hidden><i data-lucide="check"></i>Mon circuit</button>
+      </div>
+    </section>
     <dialog id="clear-dialog" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-note">
       <h2 id="clear-title">Vider le plateau ?</h2>
       <p id="clear-note"></p>
@@ -164,6 +186,11 @@
           <button id="show-help"><i data-lucide="circle-help"></i>Aide</button>
           <button id="show-settings"><i data-lucide="settings"></i>Réglages</button>
         </div>
+        <button id="tour-start">
+          <img src="/guide.svg" alt="" />
+          <span>Visite guidée<small>4 petits défis sur un circuit d’essai</small></span>
+          <i data-lucide="chevron-right"></i>
+        </button>
         <h2>À la souris</h2>
         <label class="setting" id="mouse-setting">
           Inverser les boutons gauche et droit
@@ -225,8 +252,8 @@
                 <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
               </li>
               <li>
-                Touche <b>Mon train</b> pour changer de rame, même pendant le trajet. Chaque train a sa propre
-                allure.
+                Choisis ta rame dans <b>Mon train</b>. Touche <b>Démarrer</b> ou <b>Pause</b>, ou appuie sur
+                <b>Espace</b> sur le plateau. Touche <b>×1</b> pour changer de vitesse, même en roulant.
               </li>
               <li>
                 Touche un rail posé pour le retirer ou faire partir le train de là. Sur un aiguillage, touche

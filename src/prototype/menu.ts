@@ -6,8 +6,9 @@ export function placerMenu(menu: HTMLElement, ancre: Point, contour: Point[], cl
   const zone = menu.parentElement!
   const w = menu.offsetWidth,
     h = menu.offsetHeight
+  const reserve = parseFloat(getComputedStyle(menu).getPropertyValue('--tour-space')) || 0
   const maxX = zone.clientWidth - w - 8,
-    maxY = zone.clientHeight - h - 8
+    maxY = zone.clientHeight - reserve - h - 8
   const borner = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
   const catalogue = menu.id === 'catalogue'
   const marge = catalogue ? 34 : 24
@@ -41,5 +42,5 @@ export function placerMenu(menu: HTMLElement, ancre: Point, contour: Point[], cl
   const meilleur = notes.sort((a, b) => a.score - b.score)[0]
   menu.style.left = `${Math.round(meilleur.left)}px`
   menu.style.top = `${Math.round(meilleur.top)}px`
-  menu.classList.toggle('info-haut', meilleur.top + h + 45 > zone.clientHeight)
+  menu.classList.toggle('info-haut', meilleur.top + h + 45 > zone.clientHeight - reserve)
 }

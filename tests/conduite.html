@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : poste de conduite</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="1024" height="720"></iframe>
+  <script type="module">
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    cadre.onload = async () => {
+      const page = cadre.contentDocument
+      const el = (s) => page.querySelector(s)
+      function exiger(condition, message) {
+        if (!condition) throw new Error(message)
+      }
+      function espace(cible = page.body, options = {}) {
+        return cible.dispatchEvent(new KeyboardEvent('keydown', {
+          key: ' ', bubbles: true, cancelable: true, ...options,
+        }))
+      }
+      const action = () => el('#play').getAttribute('aria-label')
+      try {
+        await page.fonts.ready
+        for (const [largeur, hauteur] of [[1440,900],[1161,760],[1024,720],[841,610],[768,1024],[667,375],[390,844],[320,568]]) {
+          cadre.width = largeur
+          cadre.height = hauteur
+          await new Promise(requestAnimationFrame)
+          const poste = el('#cab').getBoundingClientRect()
+          for (const voisin of ['#hint', '.camera']) {
+            const rect = el(voisin).getBoundingClientRect()
+            exiger(poste.right <= rect.left || poste.bottom <= rect.top, `${largeur} : collision avec ${voisin}`)
+          }
+        }
+        exiger(action() === 'Démarrer', 'Départ inattendu')
+        exiger(espace(el('#speed')) && espace(page.body, { ctrlKey: true }), 'Espace intercepté')
+        exiger(!espace() && action() === 'Pause', 'Démarrage impossible')
+        espace(page.body, { repeat: true })
+        for (const vitesse of ['×1,5', '×0,5', '×1']) {
+          el('#speed').click()
+          exiger(el('#speed').textContent === vitesse && action() === 'Pause', `Vitesse ${vitesse}`)
+        }
+        espace()
+        exiger(action() === 'Démarrer', 'Pause impossible')
+        el('.plus').click()
+        exiger(espace() && action() === 'Démarrer', 'Départ pendant le choix d’une pièce')
+        resultat.textContent = 'OK : commandes, vitesse et disposition.'
+      } catch (e) {
+        resultat.textContent = `Échec : ${e.message}`
+        throw e
+      }
+    }
+    cadre.src = '../'
+  </script>
+</html>

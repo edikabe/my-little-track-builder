@@ -18,6 +18,11 @@ export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean
     for (const carte of liste.querySelectorAll('button'))
       carte.setAttribute('aria-pressed', String(carte.dataset.rame === active.id))
   }
+  function choisir(rame: Rame) {
+    active = rame
+    vue.choisirTrain(active)
+    afficher()
+  }
   function remplir() {
     for (const rame of rames) {
       const carte = document.createElement('button')
@@ -29,9 +34,7 @@ export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean
       carte.prepend(img)
       carte.append(createElement(CircleCheck, { 'aria-hidden': 'true' }))
       carte.onclick = () => {
-        active = rame
-        vue.choisirTrain(active)
-        afficher()
+        choisir(rame)
         dialogue.close()
       }
       liste.append(carte)
@@ -47,4 +50,10 @@ export function galerie(vue: ReturnType<typeof atelier>, enMarche: () => boolean
   dialogue.querySelector('button')!.onclick = () => dialogue.close()
   dialogue.onclose = () => vue.jouer(enMarche())
   afficher()
+  return {
+    get active() {
+      return active
+    },
+    choisir,
+  }
 }

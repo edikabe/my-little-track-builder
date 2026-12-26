@@ -44,9 +44,10 @@ export function commandesCiel(appliquer: (meteo: Meteo, nuit: boolean) => void) 
   const boutons = new Map<Meteo, HTMLButtonElement>()
   const icone = (svg: Parameters<typeof createElement>[0]) => createElement(svg, { 'aria-hidden': 'true' })
 
+  let essai: { nuit: boolean; temps: Meteo } | undefined
   function afficher() {
-    const nuit = modeNuit.active
-    const actuel = meteo.valeur
+    const nuit = essai?.nuit ?? modeNuit.active
+    const actuel = essai?.temps ?? meteo.valeur
     const symboles = { clair: nuit ? Sparkles : Sun, couvert: Cloud, pluie: CloudRain, neige: Snowflake }
     const noms = { clair: nuit ? 'Ciel clair' : 'Soleil', couvert: 'Couvert', pluie: 'Pluie', neige: 'Neige' }
     for (const [id, bouton] of boutons) {
@@ -74,13 +75,14 @@ export function commandesCiel(appliquer: (meteo: Meteo, nuit: boolean) => void) 
   function montrer(ouvert: boolean) {
     ouvrir.setAttribute('aria-expanded', String(ouvert))
     liste.hidden = !ouvert
-    if (ouvert) boutons.get(meteo.valeur)!.focus({ preventScroll: true })
+    if (ouvert) boutons.get(essai?.temps ?? meteo.valeur)!.focus({ preventScroll: true })
   }
   for (const id of meteos) {
     const bouton = document.createElement('button')
     bouton.dataset.meteo = id
     bouton.onclick = () => {
-      meteo.valeur = id
+      if (essai) essai.temps = id
+      else meteo.valeur = id
       afficher()
       montrer(false)
       ouvrir.focus({ preventScroll: true })
@@ -91,7 +93,8 @@ export function commandesCiel(appliquer: (meteo: Meteo, nuit: boolean) => void) 
   ouvrir.onclick = () => montrer(!!liste.hidden)
   lune.onclick = () => {
     montrer(false)
-    modeNuit.active = !modeNuit.active
+    if (essai) essai.nuit = !essai.nuit
+    else modeNuit.active = !modeNuit.active
     afficher()
   }
   panneau.addEventListener('keydown', (event) => {
@@ -101,9 +104,21 @@ export function commandesCiel(appliquer: (meteo: Meteo, nuit: boolean) => void) 
     ouvrir.focus({ preventScroll: true })
   })
   function quitter(event: Event) {
-    if (!liste.hidden && !panneau.contains(event.target as Node)) montrer(false)
+    if (!essai && !liste.hidden && !panneau.contains(event.target as Node)) montrer(false)
   }
   document.addEventListener('pointerdown', quitter)
   document.addEventListener('focusin', quitter)
   afficher()
+  return {
+    essai() {
+      essai = { nuit: false, temps: 'clair' }
+      montrer(false)
+      afficher()
+      return () => {
+        essai = undefined
+        montrer(false)
+        afficher()
+      }
+    },
+  }
 }

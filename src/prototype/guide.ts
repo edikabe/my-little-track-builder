@@ -30,6 +30,7 @@ export function guide(dialogue: HTMLDialogElement, vue: ReturnType<typeof atelie
     dialogue.querySelector<HTMLElement>('#examples')!.hidden = page !== 'examples'
     dialogue.querySelector<HTMLElement>('#guide')!.hidden = page === 'examples'
     dialogue.querySelector<HTMLElement>('#tips')!.hidden = reglages
+    bouton('tour-start').hidden = reglages
     for (const champ of dialogue.querySelectorAll<HTMLElement>('.setting')) champ.hidden = !reglages
     bouton('show-help').setAttribute('aria-pressed', String(!reglages))
     bouton('show-settings').setAttribute('aria-pressed', String(reglages))

@@ -109,6 +109,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       lien.lookAt(arriere)
     })
   }
+  let facteurVitesse = 1
   let rame = rames[0],
     vehicules = modeles(rame)
   scene.add(...vehicules)
@@ -187,7 +188,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     }
     const dt = marche && precedent ? Math.min(60, temps - precedent) : 0
     precedent = marche ? temps : 0
-    const poses = trainVisible ? trajet?.((dt * rame.vitesse) / 1000, rame.reculs) : undefined
+    const poses = trainVisible ? trajet?.((dt * rame.vitesse * facteurVitesse) / 1000, rame.reculs) : undefined
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
     eclairerTrain(nuit, rame, vehicules)
@@ -261,17 +262,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     camera.updateProjectionMatrix()
     dessiner()
   }
-  function taille() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setSize(width, height, false)
+  function ajusterCadre() {
     const rect = cadre.getBoundingClientRect(),
       zone = canvas.getBoundingClientRect()
-    camera.left = -width / 2
-    camera.right = width / 2
-    camera.top = height / 2
-    camera.bottom = -height / 2
     camera.setViewOffset(
       width,
       height,
@@ -280,11 +273,23 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       width,
       height,
     )
+  }
+  function taille() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setSize(width, height, false)
+    camera.left = -width / 2
+    camera.right = width / 2
+    camera.top = height / 2
+    camera.bottom = -height / 2
+    ajusterCadre()
     cadrer()
   }
+  // Un changement de cadre sans redimensionnement (visite) est géré explicitement :
+  // un second recadrage asynchrone écraserait le point de vue retrouvé à la sortie.
   const observer = new ResizeObserver(taille)
   observer.observe(canvas)
-  observer.observe(cadre)
 
   // Réutiliser les mêmes volumes pour les vignettes du catalogue.
   const projTaille = new THREE.Vector2()
@@ -376,6 +381,23 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     dessiner()
   }
   return {
+    // Garder aussi la fonction de parcours : elle contient le sens et la position exacte du train.
+    suspendre() {
+      const avant = { plan, trajet, marche, trainVisible, min: controls.minZoom, max: controls.maxZoom }
+      controls.saveState()
+      ajusterCadre()
+      return () => {
+        ;({ plan, trajet, marche, trainVisible } = avant)
+        precedent = 0
+        controls.enableRotate = !plan
+        controls.minZoom = avant.min
+        controls.maxZoom = avant.max
+        ajusterCadre()
+        controls.reset()
+        dessiner()
+        return plan
+      }
+    },
     // Seuls les glissements changent : ni le clic de sélection, ni le tactile, ni le cadrage.
     inverserSouris(inverser: boolean) {
       controls.mouseButtons.LEFT = inverser ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
@@ -412,6 +434,9 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       railsEnApercu = ajouts
       replacerDecor = true
       dessiner()
+    },
+    reglerVitesse(facteur: number) {
+      facteurVitesse = facteur
     },
     jouer(actif: boolean) {
       marche = actif

@@ -157,7 +157,6 @@ body[data-variant] #frame {bottom:115px}
   h1 strong {display:block}
   .actions {gap:5px}
   .actions button {height:38px; min-height:38px;padding:0 8px;min-width:38px}
-  .actions button.primary {font-size:17px;gap:5px;min-width:83px;border-radius:13px}
   .history {gap:0}
   .history button {min-width:34px;padding:0 6px}
   .sep {display:none}
@@ -186,8 +185,6 @@ body[data-variant] #frame {bottom:115px}
   .views button {min-width:37px;width:37px;padding:0;font-size:0;gap:0}
 }
 @media (max-width:440px) {
-  .primary span {display:none}
-  .actions button.primary {min-width:40px}
 }
 @media (max-width:365px) {
   header {padding:0 6px;gap:2px}
