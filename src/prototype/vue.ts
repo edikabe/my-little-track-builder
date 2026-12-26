@@ -68,6 +68,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const decor = paysage(scene)
+  let railsEnApercu: Rail[] = []
+  let replacerDecor = true
   const posees = new THREE.Group(),
     preview = new THREE.Group()
   scene.add(posees, preview)
@@ -158,19 +160,40 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
     g.position.set(pose.x, (pose.z ?? 0) + profil.hauteur - profil.rainures.profondeur, -pose.y)
     g.rotation.set(0, Math.PI / 2 - pose.cap * rad, pose.pente ?? 0, 'YXZ')
   }
+  const reduireMouvements = matchMedia('(prefers-reduced-motion: reduce)')
+  reduireMouvements.addEventListener('change', dessiner)
+  let reveil = 0,
+    imagePrairie = 0
   let renduMiniature = false
+
+  // À l’arrêt, ne rafraîchir que la scène, sans recalculer la rame, les boutons ou le menu.
+  function rendre(temps: number) {
+    const prairieAnimee = !reduireMouvements.matches && decor.animer(temps / 1000, camera)
+    renderer.render(scene, camera)
+    if (marche) dessiner()
+    else if (prairieAnimee) {
+      reveil = window.setTimeout(() => {
+        imagePrairie = requestAnimationFrame(rendre)
+      }, 60)
+    }
+  }
   function afficher(temps: number) {
     if (renduMiniature) {
       renderer.setSize(width, height, false)
       renduMiniature = false
     }
     frame = 0
+    // Une seule implantation par image, même si le réseau et l’aperçu changent ensemble.
+    if (replacerDecor) {
+      decor.placer(rails.concat(railsEnApercu))
+      replacerDecor = false
+    }
     const dt = marche && precedent ? Math.min(60, temps - precedent) : 0
     precedent = marche ? temps : 0
     const poses = trainVisible ? trajet?.((dt * rame.vitesse) / 1000, rame.reculs) : undefined
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
-    renderer.render(scene, camera)
+    rendre(temps)
     // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
     // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
     const boutons = Array.from(marqueurs, ([el, p]) => ({ el, ...projeter(p) }))
@@ -197,10 +220,12 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       el.style.top = `${y}px`
     }
     suivreMenu?.(projeter)
-    if (marche) dessiner()
   }
   function dessiner() {
-    if (!frame) frame = requestAnimationFrame(afficher)
+    if (frame) return
+    clearTimeout(reveil)
+    cancelAnimationFrame(imagePrairie)
+    frame = requestAnimationFrame(afficher)
   }
   controls.addEventListener('change', dessiner)
 
@@ -348,7 +373,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
       posees.add(modeleRail)
     }
     trajet = rails.length ? parcours(depart ?? rails[0], reseau, !!depart) : undefined
-    decor(rails)
+    replacerDecor = true
     dessiner()
   }
   return {
@@ -378,7 +403,8 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement) {
         g.position.y = hauteurApercu
         preview.add(g)
       }
-      decor(rails.concat(ajouts))
+      railsEnApercu = ajouts
+      replacerDecor = true
       dessiner()
     },
     jouer(actif: boolean) {

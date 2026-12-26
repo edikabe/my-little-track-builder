@@ -112,7 +112,9 @@ Voici le parcours envisagé pour l’éditeur sur ordinateur et tablette.
 
 ## Direction artistique et commandes
 
-La première version prend la forme d’une **maquette cartoon, colorée et mignonne** : locomotive rouge aux formes arrondies, gare, arbres et étang. Les décors proches d’une voie s’effacent pour ne pas gêner la construction.
+La maquette garde son style **cartoon, coloré et mignon** : trains aux formes arrondies, gare, arbres et étang. Deux vaches et un veau se promènent et broutent de part et d’autre du circuit, même quand le train est à l’arrêt. Ils restent immobiles si la réduction des animations est activée sur l’appareil.
+
+Dès l’aperçu, les animaux, la gare, l’étang, les arbres et les fleurs qui gênent la voie se déplacent vers un emplacement libre à proximité. Les animaux gardent assez de place pour marcher. Annuler l’aperçu ou la pose rétablit la disposition précédente.
 
 Un trait brun suit les rainures et les flancs du bois à chaque jonction. Il permet de distinguer les pièces sans les écarter. Le même repère, en vert foncé, distingue les pièces d’un raccord en aperçu.
 

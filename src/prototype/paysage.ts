@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { gare } from './jouets'
+import { troupeau } from './troupeau'
 import { monde, surTrajet, type Rail } from './reseau'
+import { repartir, type Emplacement } from './implantation'
 
 function prairie() {
   // Un tapis dessiné à la volée, sans image distante ni maillage de grille.
@@ -159,7 +161,7 @@ function fleurs() {
 // Les décors s'écartent des voies ; ils ne font pas partie de l'inventaire.
 export function paysage(scene: THREE.Scene) {
   scene.add(prairie())
-  const objets: { objet: THREE.Group; rayon: number }[] = []
+  const objets: { objet: THREE.Group; origine: Emplacement }[] = []
   const arbres = [arbre(0), arbre(1), arbre(2)],
     bouquet = fleurs()
   function poser(objet: THREE.Group, x: number, z: number, taille: number, rayon: number) {
@@ -169,12 +171,14 @@ export function paysage(scene: THREE.Scene) {
       if (o instanceof THREE.Mesh && !o.geometry.isShapeGeometry) o.receiveShadow = o.castShadow = true
     })
     scene.add(objet)
-    objets.push({ objet, rayon: rayon * taille })
+    objets.push({ objet, origine: { x, z, rayon: rayon * taille } })
   }
   const station = gare(),
     etang = lac()
-  poser(station, -62, 5, 1.04, 49)
-  poser(etang, 84, 6, 0.97, 57)
+  const vaches = troupeau()
+  poser(station, -62, 5, 1.04, 53)
+  poser(etang, 84, 6, 0.97, 64)
+  for (const { pre, x, z, taille, rayon } of vaches) poser(pre, x, z, taille, rayon)
   for (const [x, z, s, t] of [
     [-145, -25, 0.89, 0],
     [-124, -11, 0.6, 1],
@@ -205,7 +209,7 @@ export function paysage(scene: THREE.Scene) {
     [12, 225, 0.97, 0],
     [-25, 240, 0.64, 1],
   ])
-    poser(arbres[t].clone(), x, z, s, 21)
+    poser(arbres[t].clone(), x, z, s, t === 0 ? 20 : 25)
   for (const [x, z] of [
     [-26, 32],
     [130, 42],
@@ -221,23 +225,43 @@ export function paysage(scene: THREE.Scene) {
     [-50, -164],
     [54, 158],
   ])
-    poser(bouquet.clone(), x, z, 0.8, 13)
-  return (rails: Rail[]) => {
-    const points = rails.flatMap((r) =>
-      r.piece.trajets.flatMap((t) => {
-        const n = Math.max(10, Math.ceil(t.longueur / 20))
-        return Array.from({ length: n + 1 }, (_, i) => monde(r, surTrajet(t, i / n)))
-      }),
-    )
-    // Décaler les deux repères dans les boucles si un croisement occupe le centre.
-    const croisement = rails.some((r) => r.piece.famille === 'croisement' && Math.hypot(r.x, r.y) < 80)
-    station.position.x = croisement ? -200 : -62
-    etang.position.x = croisement ? 200 : 84
-    for (const { objet, rayon } of objets) {
-      const { x, z } = objet.position
-      objet.visible = !points.some((p) => Math.hypot(p.x - x, p.y + z) < rayon + 21)
-      if (croisement && objet !== station && objet !== etang && Math.hypot(Math.abs(x) - 200, z) < rayon + 52)
-        objet.visible = false
-    }
+    poser(bouquet.clone(), x, z, 0.8, 16)
+
+  function placer(rails: Rail[]) {
+    // Dans les deux formes de huit, préférer le milieu des boucles aux abords du pont ou du croisement.
+    const centre = rails.find((r) => {
+      if (r.piece.famille !== 'pont' && r.piece.famille !== 'croisement') return false
+      const p = monde(r, surTrajet(r.piece.trajets[0], 0.5))
+      return Math.hypot(p.x, p.y) < 80
+    })
+    const origines = objets.map(({ objet, origine }) => {
+      if (!centre || (objet !== station && objet !== etang)) return origine
+      const cote = objet === station ? -1 : 1
+      return centre.piece.famille === 'pont'
+        ? { ...origine, x: 175 * cote, z: 150 * cote }
+        : { ...origine, x: 200 * cote }
+    })
+    repartir(origines, rails).forEach(({ x, z }, i) => objets[i].objet.position.set(x, 0, z))
   }
+
+  // Inutile de redessiner le plateau si les prés sont hors champ.
+  const champ = new THREE.Frustum()
+  const projection = new THREE.Matrix4()
+  const zone = new THREE.Sphere()
+  function animer(secondes: number, camera: THREE.Camera) {
+    camera.updateMatrixWorld()
+    champ.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    let actif = false
+    for (const vache of vaches) {
+      zone.center.copy(vache.pre.position).y = 16 * vache.taille
+      zone.radius = vache.rayon * vache.taille
+      if (!champ.intersectsSphere(zone)) continue
+      vache.animer(secondes)
+      actif = true
+    }
+    return actif
+  }
+  return { placer, animer }
 }

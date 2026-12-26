@@ -14,7 +14,7 @@ const creme = 0xffefc6,
   reflet = 0xe7fbff
 const cotes = [-1, 1]
 
-// Les pièces sont fixes : un seul maillage par jouet, partagé par ses clones.
+// Un maillage par bloc rigide, partagé par ses clones.
 function atelier() {
   const pieces: THREE.BufferGeometry[] = []
 
@@ -58,9 +58,14 @@ function atelier() {
     pose(g, x, y, z, couleur)
   }
 
-  function groupe() {
+  // Fusionner les pièces accumulées depuis le dernier appel, autour du pivot choisi.
+  function groupe(x = 0, y = 0) {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true })
-    return new THREE.Group().add(new THREE.Mesh(mergeGeometries(pieces), mat))
+    const mesh = new THREE.Mesh(mergeGeometries(pieces.splice(0)), mat)
+    const pivot = new THREE.Group()
+    pivot.position.set(x, y, 0)
+    mesh.position.set(-x, -y, 0)
+    return pivot.add(mesh)
   }
 
   return { pose, bloc, cyl, groupe }
@@ -160,6 +165,51 @@ export function wagon(): THREE.Group {
     }
   }
   return groupe()
+}
+
+// Petite figurine en bois peint, le museau vers +X.
+export function vache(taches = charbon) {
+  const { bloc, cyl, pose, groupe } = atelier()
+  const lait = 0xfff9eb,
+    rose = 0xff9291
+  function ovale(x: number, y: number, z: number, rx: number, ry: number, rz: number, teinte: number) {
+    pose(new THREE.SphereGeometry(1, 16, 12).scale(rx, ry, rz), x, y, z, teinte)
+  }
+  // Les taches sont des calottes qui épousent la courbure du dos.
+  pose(new THREE.SphereGeometry(1, 32, 20).scale(15, 10, 9), -3, 16, 0, lait)
+  function tache(angle: number, inclinaison: number, rayon: number) {
+    const forme = new THREE.SphereGeometry(1.018, 24, 7, 0, Math.PI * 2, 0, rayon)
+    pose(forme.rotateX(inclinaison).rotateZ(angle).scale(15, 10, 9), -3, 16, 0, taches)
+  }
+  tache(1.13, 0.65, 0.78)
+  tache(-0.4, 1.3, 0.54)
+  tache(-0.26, -0.13, 0.48)
+  tache(0.65, -1.45, 0.68)
+  cyl(7.5, 17.5, 0, 8.2, 3.3, rouge, 'x', 8.4)
+  cyl(8.7, 9.5, 0, 1.55, 3.4, or, 'y', 2.55)
+  const corps = groupe()
+
+  bloc(0, 7, 0, 4.8, 11, 4.8, lait, 1.9)
+  bloc(0, 1.85, 0, 5.1, 3.7, 5.1, charbon, 1.4)
+  const patte = groupe(0, 12)
+  bloc(-17.8, 13, 0, 1.9, 14, 1.9, lait, 0.9, -0.24)
+  ovale(-19.5, 6.6, 0, 2, 3.2, 2, taches)
+  const queue = groupe(-16, 19)
+
+  // Grosses joues, cornes, oreilles, yeux et mufle rose.
+  bloc(12, 21, 0, 15, 16, 17, lait, 6)
+  for (const s of cotes) {
+    cyl(10.5, 29.7, s * 5, 0.65, 5.8, 0xffd681, 'y', 2.1)
+    ovale(10, 26, s * 9.5, 2.4, 2.2, 5, taches)
+    ovale(11.9, 26.2, s * 10.4, 0.85, 1.4, 3.2, rose)
+    if (s > 0) ovale(16.6, 24, 5.5, 3.1, 4.2, 3.7, taches)
+    ovale(19, 23.5, s * 4.65, 1.6, 2.2, 1.6, 0x151526)
+    ovale(20, 24.4, s * 4.65 + 0.35, 0.65, 0.7, 0.65, 0xffffff)
+  }
+  ovale(19.6, 18.3, 0, 5.6, 4.8, 7.4, rose)
+  for (const s of cotes) ovale(24, 20.2, s * 2.9, 0.95, 1.05, 0.9, 0x9f4b52)
+  const tete = groupe(6, 16.5)
+  return { corps, patte, queue, tete }
 }
 
 export function gare(): THREE.Group {
