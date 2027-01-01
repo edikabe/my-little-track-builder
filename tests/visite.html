@@ -39,6 +39,21 @@
       await clic('[data-famille=droite]')
       await clic('#bar .accept')
       await clic('#undo')
+
+      // Le coffret ouvert n’est pas toujours celui de la dernière pièce choisie.
+      for (const [coffret, famille] of [['aventures', 'tunnel'], ['classiques', 'droite']]) {
+        await clic('.plus')
+        await clic(`#${coffret}`)
+        await clic('#help')
+        await clic('#tour-start')
+        await clic('#tour-assist')
+        exiger(el('#coffrets').hidden && el('[data-famille=droite].tour-target'), 'Visite hors des classiques')
+        await clic('#tour-exit')
+        exiger(el(`#${coffret}[aria-pressed=true]`)?.offsetWidth, `Coffret perdu : ${coffret}`)
+        await clic(`[data-famille=${famille}]`)
+        await clic('#bar .cancel')
+      }
+
       const avant = position()
       await clic('#trains')
       await clic('[data-rame=fret]')
@@ -61,7 +76,12 @@
       for (const action of actions) {
         exiger(el(action)?.matches('.tour-target'), `Cible manquante : ${action}`)
         await clic(action)
-        if (action === '#trains') await clic('[data-rame=vapeur]')
+        if (action === '#trains') {
+          await clic('#nombre-fret + button')
+          await clic('#nombre-vapeur + button')
+          exiger(el('#trains.tour-target') && el('#depot').open, 'Régler la longueur a validé le défi')
+          await clic('[data-rame=vapeur]')
+        }
       }
       exiger(el('#ends').textContent === 'Circuit fermé', 'Boucle incomplète')
       exiger(el('#play').getAttribute('aria-label') === 'Pause', 'Le train ne roule pas')
@@ -70,6 +90,12 @@
       await clic('#tour-return')
       exiger(!el('[inert], .tour-target, .tour-hand'), 'Une commande reste bloquée')
       exiger(el('#trains strong').textContent === 'Le fret', 'Rame initiale perdue')
+      await clic('#trains')
+      for (const id of ['vapeur', 'fret']) {
+        exiger(el(`#nombre-${id}`).value === '1 wagon', `Longueur modifiée par la visite : ${id}`)
+        exiger(!localStorage.getItem(`edikabe.my-little-track-builder.rame.test.${essai}.${id}`), 'Longueur enregistrée en visite')
+      }
+      await clic('#depot .heading button')
       exiger(
         el('#sky').dataset.meteo === meteo && el('#night').getAttribute('aria-pressed') === nuit,
         'Préférences perdues',

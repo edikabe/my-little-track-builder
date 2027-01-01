@@ -23,3 +23,20 @@
 **Longueur utile** : distance parcourue sur l’axe d’un **trajet** entre deux **faces de raccordement**, sans ajouter les tenons.
 
 **Rayon d’axe** : rayon de la courbe au milieu des deux rainures de roulement, et non au bord intérieur ou extérieur du rail.
+
+## La vie du village
+
+**Lieu** : endroit du village où l’on peut habiter, travailler, faire une course ou s’arrêter. Une maison peut abriter à la fois un logement et une boutique.
+
+**Accès** : liaison entre la porte d’un **lieu** et la rue. Un changement d’accès ne change pas le lieu.
+
+**Foyer** : ensemble des **habitants** qui partagent un même **domicile**, même s’il n’y en a qu’un.
+
+**Domicile** : logement où vit un **foyer**. Un immeuble peut abriter plusieurs domiciles.
+
+**Habitant** : personne du village rattachée à un **foyer**, qu’elle soit chez elle, à pied ou à bord d’un véhicule.
+
+**Sortie** : suite de **déplacements** et d’activités entre le départ du **domicile** et le retour chez soi.
+
+**Déplacement** : partie d’une **sortie** qui relie deux **lieux** pour un motif précis. Aller de la boulangerie à la gare constitue un seul déplacement, même s’il faut finir à pied.
+_Avoid_: trajet (réservé à la géométrie des voies).

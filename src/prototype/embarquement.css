@@ -1,0 +1,92 @@
+/* En route, le sélecteur prend la place du conseil de construction. */
+#ride {
+  display:flex;align-items:center;gap:4px;padding:6px;border-radius:20px;
+  bottom:var(--gap);left:465px;right:100px;margin:auto;width:max-content;
+}
+#ride button {gap:6px;padding:0 10px}
+#ride button:not(.soft) {color:#066754;background:#ddf6e8}
+#ride button:not(.soft):hover {background:#c9f0dd}
+#ride button[aria-pressed=true],#ride button[aria-pressed=true]:hover {background:var(--ink);color:white}
+#ride svg {width:20px}
+@media (max-width:1160px) {#ride {left:300px;right:82px}}
+@media (max-width:840px) {#ride {left:223px;right:72px}}
+@media (max-width:700px) and (min-height:546px), (max-width:640px) {
+  #ride {left:0;right:0;bottom:8px;padding:4px}
+}
+
+/* Une caméra du train n'affecte ni le zoom ni les gestes de l'éditeur. */
+body[data-bord] {--console:108px;--bord:clamp(12px,2.4vmin,26px)}
+body[data-bord] :is(header,#hint,#stats,#points,.views,.camera) {display:none}
+body[data-bord] main {height:100dvh;background:var(--paroi,#20364a)}
+body[data-bord] :is(#scene,#sky) {height:calc(100% - var(--console) + var(--bord));pointer-events:none}
+body[data-bord=poursuite] :is(#scene,#sky),body[data-bord=cinema] :is(#scene,#sky) {height:100%}
+body[data-bord] :is(.view-tools,#leave) {top:calc(var(--bord) + 12px)}
+body[data-bord] .view-tools {right:calc(var(--bord) + 14px)}
+body[data-bord] #leave {left:calc(var(--bord) + 14px);border-radius:18px;padding:0 14px;min-height:46px}
+#leave:hover:not(:disabled) {background:#ddf6e8}
+body[data-bord] #ride {left:auto;right:var(--gap);bottom:18px}
+body[data-bord] #cab {bottom:11px}
+body[data-bord] #controls {position:static;min-width:0;box-shadow:none;padding:4px 7px;border-radius:17px}
+
+@media (max-width:1390px) {
+  #ride button {font-size:14px;padding:0 8px}
+  #ride .soft span {display:none}
+  #ride :is(#window-side,#next-shot) {flex-direction:column;gap:1px;font-size:11px}
+  #ride :is(#window-side,#next-shot) svg {height:17px}
+}
+@media (min-width:1070px) and (max-width:1390px) {
+  #ride :is(#window-side,#next-shot) span {display:block}
+}
+@media (max-width:1310px) {
+  body[data-bord] #trains span,body[data-bord] #cab #play span {display:none}
+  body[data-bord] #cab #play {width:48px;min-width:0}
+}
+@media (max-width:990px) {
+  #ride {padding:4px;gap:3px}
+  #ride button {font:550 12px/1 var(--title);flex-direction:column;gap:2px;min-height:44px;padding:2px 6px;min-width:58px}
+  #ride .soft {min-width:42px}
+  #ride .soft span {display:block}
+  #ride svg {height:19px}
+}
+@media (max-width:880px) {
+  body[data-bord] {--console:158px}
+  body[data-bord] #controls {position:absolute;left:0;bottom:calc(100% + 8px);padding:5px 7px}
+  body[data-bord] #ride {bottom:12px}
+}
+@media (max-width:600px), (min-width:641px) and (max-width:700px) {
+  #ride button {font-size:11px;min-width:53px;padding:2px 4px}
+}
+@media (max-width:545px) {
+  body[data-bord] {--console:214px}
+  body[data-bord] #ride {bottom:8px;left:0;right:0}
+  body[data-bord] #cab {bottom:65px;left:50%;translate:-50% 0;min-width:254px;justify-content:space-between}
+  body[data-bord] #controls {width:100%}
+  body[data-bord] #cab #play {width:93px}
+  body[data-bord] :is(#leave,.view-tools) {top:calc(var(--bord) + 8px)}
+  body[data-bord] #leave {font-size:14px;min-height:42px;padding:0 10px}
+}
+@media (max-height:545px) and (min-width:460px) and (max-width:880px) {
+  body[data-bord] {--console:100px}
+  body[data-bord] #controls {position:static}
+  body[data-bord] #ride {top:calc(var(--bord) + 9px);bottom:auto;left:0;right:0}
+  body[data-bord] #cab {left:50%;translate:-50% 0;bottom:9px}
+  body[data-bord] #cab #play {width:48px}
+}
+@media (min-width:460px) and (max-width:650px) and (max-height:545px) {
+  body[data-bord] #leave {font-size:0;gap:0;min-width:44px;padding:0}
+  body[data-bord] #ride {right:50px}
+  body[data-bord] #ride button {font-size:11px;min-width:46px;padding:2px 3px}
+}
+@media (min-width:460px) and (max-width:525px) and (max-height:545px), (max-width:340px) {
+  #ride .soft span {display:none}
+  body[data-bord] #leave {left:10px}
+  body[data-bord] .view-tools {right:10px}
+}
+@media (min-width:546px) and (max-width:600px) {
+  #ride .soft span {display:none}
+}
+@media (max-width:360px) and (max-height:360px) {
+  body:has(#ride:not([hidden])) .camera {display:none}
+  body:has(#ride:not([hidden])) #stats {font-size:0;gap:0;padding:2px}
+  body:has(#ride:not([hidden])) .view-tools {flex-direction:row}
+}

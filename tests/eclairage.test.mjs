@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Matrix4, Scene, Vector3 } from 'three'
+import { instances } from '../src/prototype/instances.ts'
 import { lumiere, meteos, phares } from '../src/prototype/eclairage.ts'
 import { gare, maison } from '../src/prototype/jouets.ts'
 import { eclairerVoiture, rames } from '../src/prototype/rames.ts'
@@ -54,7 +55,38 @@ test('les fenêtres et les lampadaires suivent les bâtiments et s’éteignent 
   }
 })
 
-test('les phares suivent le nez et la pente des quatre rames, sans feux fantômes sur les voies courtes', () => {
+test('les maisons partagent leurs vitres, sans multiplier les lampes ni les maillages', () => {
+  const scene = new Scene()
+  const modele = maison(0x398caa)
+  const afficher = instances(scene, { bleu: modele.objet })
+  const maisonnettes = Array.from({ length: 20 }, (_, i) => ({
+    modele: 'bleu', x: i * 120, z: 600, taille: 1, angle: 0,
+  }))
+  afficher(maisonnettes.slice(0, 1))
+  const nombre = scene.children.length
+  assert.ok(nombre > 0)
+  modele.eclairer(true)
+  afficher(maisonnettes)
+  assert.ok(vitresAllumees(scene).length > 0)
+  assert.equal(visibles(scene, (o) => o.isLight).length, 0)
+  assert.equal(scene.children.length, nombre)
+  const lot = scene.children[0]
+  assert.equal(lot.count, maisonnettes.length)
+  lot.computeBoundingSphere()
+  afficher([])
+  assert.equal(visibles(scene, (o) => o.isMesh).length, 0)
+  afficher(maisonnettes.slice(-1))
+  assert.equal(scene.children[0], lot)
+  assert.equal(lot.count, 1)
+  assert.equal(lot.boundingSphere, null)
+  const position = new Matrix4()
+  lot.getMatrixAt(0, position)
+  assert.deepEqual(new Vector3().setFromMatrixPosition(position).toArray(), [19 * 120, 0, 600])
+  modele.eclairer(false)
+  assert.equal(vitresAllumees(scene).length, 0)
+})
+
+test('les phares suivent le nez et la pente de chaque rame, sans feux fantômes sur les voies courtes', () => {
   const plateau = new Scene()
   const regler = phares(plateau)
   for (const rame of rames) {
@@ -74,6 +106,9 @@ test('les phares suivent le nez et la pente des quatre rames, sans feux fantôme
     voitures.at(-1).visible = false
     regler(true, rame, voitures)
     assert.equal(feux(), avant)
+    regler(true, rame, voitures, true)
+    assert.equal(feux(), 0, 'pas de halo des ampoules dans la cabine')
+    assert.equal(visibles(plateau, (o) => o.isSpotLight).length, 1)
     tete.visible = false
     regler(true, rame, voitures)
     assert.equal(feux(), 0)
@@ -94,7 +129,7 @@ test('éclairer les voitures voyageurs ne modifie pas les miniatures', () => {
     }
     assert.equal(
       voitures.some((v) => vitresAllumees(v).length),
-      ['tgv-m', 'voyageurs'].includes(rame.id),
+      ['tgv-m', 'voyageurs', 'tramway'].includes(rame.id),
     )
   }
 })

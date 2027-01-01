@@ -1,10 +1,19 @@
-import { accoles, bouts, memePoint, options, pas, rad, type Bout, type Rail, type Reseau } from './reseau.ts'
+import { accoles, bouts, memePoint, options, pas, ponts, poses, rad, type Bout, type Rail, type Reseau } from './reseau.ts'
 import { obstacle } from './rails.ts'
+import { candidats } from './pose.ts'
 
 // Pas d'aiguillage ni de croisement : un raccord ne doit pas créer de nouveaux bouts libres.
-export const famillesLiaison = ['droite', 'longue', 'courte', 'virage', 'pont'] as const
+const simples = ['droite', 'longue', 'courte', 'virage', 'pont'] as const
+const courbes = ['grand', 'quart', 'epingle', 'chicane'] as const
+export const famillesLiaison = [...simples, ...courbes, 'tunnel', 'viaduc', 'suspendu'] as const
 export type Stock = ReadonlyMap<string, number>
 export type Resultat = { ajouts: Rail[]; erreur?: string }
+// Les plats supplémentaires se construisent avec des droites. Seule la grande
+// arche change le dégagement, notamment pour franchir une diagonale à 45°.
+const grandesArches = ponts.filter((p) => {
+  const { a, arche, b } = p.trajets[0].pont!.reglage
+  return arche > 0 && !a && !b
+})
 const maxPieces = 18,
   maxEtapes = 2400
 
@@ -52,7 +61,22 @@ export async function relier(
 ): Promise<Resultat> {
   if (debut === cible || !reseau.libres.includes(debut) || !reseau.libres.includes(cible))
     return { ajouts: [], erreur: 'Choisis deux bouts libres différents.' }
+  const resultat = await chercher(rails, reseau, debut, cible, stock, signal)
+  // Depuis l’extérieur, les détours peuvent épuiser la file avant de trouver
+  // la sortie d’une boucle. Repartir du côté contraint avec le même stock.
+  if (!resultat.limite || signal?.aborted) return resultat
+  const inverse = await chercher(rails, reseau, cible, debut, stock, signal)
+  return inverse.ajouts.length || signal?.aborted ? inverse : resultat
+}
+
+async function chercher(
+  rails: Rail[], reseau: Reseau, debut: Bout, cible: Bout, stock?: Stock, signal?: AbortSignal,
+): Promise<Resultat & { limite?: boolean }> {
   const disponibles = stock && restants(stock, rails)
+  const pontsEnBoite = disponibles && ponts.filter((p) => (disponibles.get(p.id) ?? 0) > 0)
+  // Les ouvrages spéciaux sont un choix du joueur. Sans stock, les grandes
+  // courbes peuvent fermer directement un trou sans multiplier toute la recherche.
+  const premierPas = [...simples, ...courbes]
   const file: Piste[] = [{ bout: debut, ajouts: [], cout: 0, score: 0 }]
   const visites = new Map<string, number>()
   let pause = performance.now(),
@@ -76,13 +100,27 @@ export async function relier(
     if (ajouts.length >= maxPieces) continue
     visites.set(id, cout)
     etapes++
-    for (const famille of famillesLiaison) {
-      for (const rail of options(famille, bout, disponibles ? [] : [cible], !!disponibles)) {
+    const familles = disponibles ? famillesLiaison : ajouts.length ? simples : premierPas
+    for (const famille of familles) {
+      const choix = famille === 'pont' && pontsEnBoite
+        ? poses(pontsEnBoite, bout, [], true)
+        : options(famille, bout, disponibles ? [] : [cible], !!disponibles)
+      if (famille === 'pont' && !disponibles) choix.push(...poses(grandesArches, bout, [cible]))
+      // Sans inventaire, n'ajouter que le meilleur pont reliant directement
+      // les deux bouts. Ne pas multiplier les 2 400 étapes par les variantes.
+      if (famille === 'pont' && !ajouts.length && !disponibles && angle(bout.cap, cible.cap) === 180) {
+        const direct = candidats('pont', rails, reseau, bout).find((p) =>
+          !p.erreur && p.relie && bouts(p.rail).some((b) => accoles(b, cible)),
+        )
+        if (direct && !choix.some((r) => r.piece === direct.rail.piece)) choix.push(direct.rail)
+      }
+      for (const rail of choix) {
         const ref = rail.piece.id
         if (disponibles && utilise.filter((i) => i === ref).length >= (disponibles.get(ref) ?? 0)) continue
         const [a, b] = bouts(rail)
         const sortie = accoles(a, bout) ? b : a
         const arrive = accoles(sortie, cible)
+        if (!disponibles && !arrive && courbes.some((f) => f === famille)) continue
         if (
           !arrive &&
           (reseau.tous.some((p) => memePoint(sortie, p)) ||
@@ -94,7 +132,7 @@ export async function relier(
           cout +
           rail.piece.trajets[0].longueur +
           25 +
-          (famille === 'pont' ? 220 : famille === 'courte' ? 2 : 0)
+          (rail.piece.trajets[0].pont ? 220 : famille === 'courte' ? 2 : 0)
         inserer(file, {
           bout: sortie,
           ajouts: [...ajouts, rail],
@@ -104,7 +142,7 @@ export async function relier(
       }
     }
   }
-  if (etapes >= maxEtapes) return { ajouts: [], erreur: 'Recherche limitée. Rapproche les deux bouts.' }
+  if (etapes >= maxEtapes) return { ajouts: [], limite: true, erreur: 'Recherche limitée. Rapproche les deux bouts.' }
   const erreur = disponibles
     ? 'Aucun tracé trouvé avec les pièces restantes.'
     : etapes === 1

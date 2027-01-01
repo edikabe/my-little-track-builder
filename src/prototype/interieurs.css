@@ -1,0 +1,293 @@
+/* Les pièces du premier plan sont fixes : aucun maillage, matériau ou
+   éclairage à recalculer pendant le trajet. Le ciel reste derrière la vitre. */
+#carriage,#compartment,#windscreen,#dial {display:none}
+body[data-bord=conducteur] {--paroi:#324961;--joint:#152b3e;--livree:#eb3563}
+body[data-bord=passager] {--paroi:#c8d6e0;--livree:#da355f;--bord:clamp(20px,4vmin,48px)}
+body[data-bord=conducteur][data-train=voyageurs] {--paroi:#148689;--joint:#145465;--livree:#ffbc28}
+body[data-bord=conducteur][data-train=vapeur] {--paroi:#77382a;--joint:#4a221a;--livree:#ffb94e;--plaque:#ffd888}
+body[data-bord=conducteur][data-train=fret] {--paroi:#2f5c53;--joint:#152c32;--livree:#a4bcba;--plaque:#ffe995}
+body[data-bord=passager][data-train=voyageurs] {--paroi:#efd6ad;--livree:#128d8a}
+:is([data-bord=conducteur],[data-bord=passager]) #carriage {
+  display:block;position:absolute;inset:var(--bord) var(--bord) var(--console);
+  border-radius:8vmin 8vmin 4vmin 4vmin;pointer-events:none;
+  background:linear-gradient(115deg,#ffffff12 14%,transparent 14% 16%,#ffffff0d 16% 20%,transparent 20%);
+  box-shadow:inset 0 4px 20px #182f4b44,0 0 0 6px var(--joint),0 0 0 11px var(--livree),0 0 0 480px var(--paroi);
+}
+#carriage::before {
+  content:'';position:absolute;top:calc(100% + 15px);height:var(--console);inset-inline:calc(-1 * var(--bord));
+  background:linear-gradient(#ffffff16,#0001 20%,#0002);border-top:3px solid #ffffff3b;
+}
+#sky.nuit + #carriage {filter:brightness(.7) saturate(.8)}
+
+/* Même cadrage pour le rendu Three.js, la météo et la baie. La paroi
+   absorbe la place restante sans changer l’angle de vue du conducteur. */
+body[data-bord=conducteur] {
+  --format:1.5;
+  --retrait-pupitre:min(11vh,12vw,114px);
+  --hauteur-baie:max(1px,100dvh - var(--console) - var(--bord) - var(--retrait-pupitre));
+  --largeur-baie:min(100vw - 2 * var(--bord),var(--hauteur-baie) * var(--format));
+}
+body[data-bord=conducteur][data-train=tgv-m] {--format:calc(5 / 3)}
+body[data-bord=conducteur][data-train=vapeur] {--format:calc(4 / 3)}
+body[data-bord=conducteur][data-train=fret] {--format:1.9}
+body[data-bord=conducteur][data-train=tramway] {--format:1.6}
+body[data-bord=conducteur] main {
+  background:linear-gradient(90deg,#091c3277,transparent 15% 85%,#091c3277),
+    linear-gradient(#07182c80,transparent 26% 62%,#09172999),var(--paroi);
+}
+body[data-bord=conducteur] :is(#scene,#sky,#carriage) {
+  inset:auto 0;top:calc(var(--bord) + (var(--hauteur-baie) - var(--largeur-baie) / var(--format)) / 2);
+  width:var(--largeur-baie);height:calc(var(--largeur-baie) / var(--format));margin-inline:auto;
+  border-radius:var(--arrondi,5% / 8%);
+}
+body[data-bord=conducteur] #carriage {
+  box-shadow:inset 0 5px 20px #182f4b66,0 0 0 6px var(--joint),0 0 0 10px var(--livree),0 12px 26px #07162888;
+}
+body[data-bord=conducteur] #carriage::before {
+  height:50vh;inset-inline:-100vw;
+}
+/* Poste de pilotage et balais de pare-brise. */
+[data-bord=conducteur] #windscreen {container-type:size;display:block;position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+#windscreen::before,#windscreen::after {
+  content:'';position:absolute;inset:-1px auto -1px 0;width:min(9vw,13vh);
+  background:linear-gradient(96deg,var(--paroi),var(--joint));clip-path:polygon(0 0,58% 0,24% 100%,0 100%);
+}
+#windscreen::after {left:auto;right:0;scale:-1 1}
+/* Le contre-mouvement du balai compense l’inclinaison du bras. */
+.wiper {
+  --bras:clamp(3px,.75cqmin,9px);
+  position:absolute;bottom:0;left:30%;height:50%;width:var(--bras);translate:-50% 0;
+  background:linear-gradient(90deg,#637e94 35%,#192e42 40%);
+  transform-origin:50% 100%;transform:skewX(var(--angle));
+}
+.wiper + .wiper {left:70%;scale:-1 1}
+.wiper::before {
+  content:'';position:absolute;bottom:0;left:50%;translate:-50% 0;width:250%;aspect-ratio:1;
+  border-radius:50%;background:radial-gradient(#9fb4c5 27%,#192e42 32%);
+}
+.wiper::after {
+  content:'';position:absolute;top:0;left:50%;translate:-50% -50%;width:160%;height:166%;
+  border-radius:5px;background:linear-gradient(90deg,#7890a3 18%,#263d51 24% 65%,#101e2b 70%);
+  transform:skewX(calc(-1 * var(--angle)));
+}
+[data-bord=conducteur] #dial {
+  display:block;position:absolute;left:50%;translate:-50%;bottom:calc(-1 * var(--retrait-pupitre) - 8px);
+  width:min(87vw,71vh,720px);filter:drop-shadow(0 -3px 4px #11263844);
+}
+#sky.nuit + #carriage #dial {filter:brightness(1.3)}
+#dial svg {display:block;width:100%;height:auto;overflow:hidden}
+#dial .aiguille {rotate:var(--aiguille)}
+#dial .manette {rotate:calc(var(--aiguille) * .55)}
+#dial.repos .aiguille {rotate:-106deg}
+#dial .marche {fill:#6bffb5}
+#dial .arret,#dial.repos .marche {fill:#455664}
+#dial.repos .arret {fill:#ff8752}
+#dial .pause,#dial.repos .sens {display:none}
+#dial.repos .pause {display:block}
+#dial .phare {color:#657685}
+body:has(#reverse[aria-pressed=true]) #dial .sens {scale:-1 1;color:#ffbe47}
+body:has(#headlights[data-mode="Allumés"]) #dial .phare,
+body:has(#sky.nuit):not(:has(#headlights[data-mode="Éteints"])) #dial .phare {color:#ffeb74}
+@media (prefers-reduced-motion:no-preference) {
+  #dial .aiguille,#dial .manette {transition:rotate .26s ease-out}
+  #sky[data-meteo=pluie] + #carriage .wiper,
+  #sky[data-meteo=pluie] + #carriage .wiper::after {animation:essuyer 2.8s ease-in-out infinite}
+  #sky[data-meteo=pluie] + #carriage .wiper::after {--sens:-1}
+}
+@keyframes essuyer {
+  0%,75%,100% {transform:skewX(calc(var(--sens,1) * var(--angle)))}
+  38% {transform:skewX(calc(-1 * var(--sens,1) * var(--angle)))}
+}
+
+/* TGV M : masque panoramique sombre et montants fuselés. */
+body[data-train=tgv-m][data-bord=conducteur] {--arrondi:15% 15% 6% 6% / 24% 24% 9% 9%}
+[data-train=tgv-m] #windscreen {background:url(./interieurs/nez.svg) center / contain no-repeat}
+[data-train=tgv-m] #windscreen::before,[data-train=tgv-m] #windscreen::after {
+  width:15%;clip-path:polygon(0 0,100% 0,32% 80%,16% 100%,0 100%);
+  background:linear-gradient(102deg,#14293d 25%,#2b4965 26%,#577184 46%,#a7c3d4 46.5%,#e0edf5 50%,#12273b 50.5%);
+}
+/* Le fret, le tramway et le régional suspendent les bras au-dessus de la vitre. */
+:is([data-train=fret],[data-train=tramway],[data-train=voyageurs]) .wiper {bottom:auto;top:0;transform-origin:50% 0}
+:is([data-train=fret],[data-train=tramway],[data-train=voyageurs]) .wiper::after {top:100%}
+[data-train=voyageurs] .wiper::before {bottom:auto;top:0}
+[data-train=voyageurs] .wiper {--angle:atan2(-18cqw,50cqh)}
+[data-train=voyageurs] .vitrage {
+  position:absolute;inset:0 49%;background:linear-gradient(90deg,#124d56,#ffefc3 30% 65%,#0b4a54);
+}
+/* Un balai à double bras, au repos à droite vu du poste. */
+:is([data-train=tgv-m],[data-train=fret],[data-train=tramway]) .wiper + .wiper {display:none}
+:is([data-train=tgv-m],[data-train=fret],[data-train=tramway]) .wiper {
+  --angle:atan2(-35cqw,50cqh);
+  left:50%;width:calc(4 * var(--bras));
+  background:linear-gradient(90deg,#637e94 8%,#192e42 9% 25%,transparent 25% 75%,#637e94 75% 83%,#192e42 84%);
+}
+:is([data-train=tgv-m],[data-train=fret],[data-train=tramway]) .wiper::before {
+  top:0;bottom:auto;width:110%;height:var(--bras);border-radius:3px;background:#192e42;
+}
+:is([data-train=tgv-m],[data-train=fret],[data-train=tramway]) .wiper::after {width:40%}
+:is([data-train=fret],[data-train=tramway]) .wiper {--angle:atan2(39cqw,50cqh)}
+:is([data-train=fret],[data-train=tramway]) .wiper::before {top:auto;bottom:0}
+[data-train=tgv-m] #dial .allure {fill:#e2ffff;font-size:20px}
+[data-train=tgv-m] #dial .manette {rotate:calc(var(--aiguille) * .45)}
+
+/* Vapeur : bois teinté, clous de laiton, tirette reliée au sifflet. */
+body[data-train=vapeur][data-bord=conducteur] {--arrondi:20% 20% 3% 3% / 26% 26% 4% 4%}
+[data-train=vapeur] .wiper {display:none}
+[data-train=vapeur] #windscreen {background:url(./interieurs/chaudiere.svg) center / contain no-repeat}
+[data-train=vapeur] .vitrage {
+  position:absolute;inset:0 48.5%;bottom:36%;border-radius:0 0 5px 5px;
+  background:linear-gradient(90deg,#48231c,#ab5334 35% 64%,#522414);
+}
+[data-train=vapeur] #sky[data-meteo=pluie] + #carriage .vitrage::after {
+  content:'';position:absolute;inset:-100cqh -45cqw -36cqh;
+  background:radial-gradient(ellipse 2px 6px at 15% 40%,#fffb,transparent) 0 0 / 17cqw 25cqh,
+    radial-gradient(ellipse 3px 8px at 60% 22%,#fff9,transparent) 0 0 / 23cqw 50cqh;
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-train=vapeur] .vitrage::after {animation:ruisseler 6s ease-in infinite}
+}
+@keyframes ruisseler {to {transform:translateY(100cqh)}}
+[data-train=vapeur] #carriage::before {
+  background:repeating-linear-gradient(2deg,#ffdf9520 0 2px,transparent 3px 11px),linear-gradient(#b5683e,#6d2b24);
+  border-top:4px solid #ffc96a;
+}
+[data-train=vapeur] #windscreen::before,[data-train=vapeur] #windscreen::after {
+  width:6%;clip-path:none;border-right:4px solid #542017;
+  background:radial-gradient(circle,#fff6b8 1px,#e6a246 2px 4px,#613323 5px,transparent 6px) center / 100% 9vmin,
+    linear-gradient(90deg,#7a3526,#a74e2f 12%,#7b2c20 79%,#5f2219 80%,#ffc664 87%,#c07436 93%);
+}
+.sifflet {display:none}
+[data-train=vapeur] .sifflet {
+  display:block;position:absolute;top:-2vmin;right:max(15%,124px);width:clamp(5px,.9vmin,9px);height:15vmin;
+  background:repeating-linear-gradient(-40deg,#f8d497 0 4px,#ad6733 4px 7px);box-shadow:1px 0 1px #60241b;
+}
+[data-train=vapeur] .sifflet::before {
+  content:'';position:absolute;bottom:-3px;left:50%;translate:-50%;width:240%;height:2.4vmin;
+  border-radius:4px;background:linear-gradient(90deg,#9a4222,#ffdf70,#c1781f);box-shadow:0 2px #733421;
+}
+[data-train=vapeur] .sifflet::after {
+  content:'';position:absolute;top:100%;left:50%;translate:-50%;width:4vmin;height:4.7vmin;border-radius:48%;
+  border:clamp(4px,.9vmin,9px) solid #f7af3e;box-shadow:inset 0 2px #733421,0 3px #733421,inset 0 -2px #fff3a6;
+}
+[data-train=vapeur] #dial .manette {rotate:var(--aiguille)}
+#dial.repos .flammes {opacity:.45}
+
+/* Autorail : encadrement arrondi en émail crème, joint turquoise et liseré jaune. */
+[data-train=voyageurs] #windscreen::before,[data-train=voyageurs] #windscreen::after {
+  clip-path:none;width:5%;border-radius:0 0 5vmin;
+  background:linear-gradient(90deg,#138588 0 14%,#ffbc28 15% 34%,#fff3ce 35% 83%,#c9a571 85%,#204c59 89%);
+}
+[data-train=voyageurs][data-bord=conducteur] #carriage::before {background:linear-gradient(#ffca48 6%,#fff1c8 6% 88%,#0c7379 88%)}
+
+/* BB 27000 : montants en acier boulonné et marquage de sécurité. */
+body[data-train=fret][data-bord=conducteur] {--arrondi:3% / 6%}
+[data-train=fret] #windscreen::before,[data-train=fret] #windscreen::after {
+  width:7%;clip-path:polygon(0 0,100% 0,65% 100%,0 100%);
+  background:radial-gradient(circle at 35% 50%,#b5c8c9 0 3px,#173135 4px 6px,transparent 7px) 0 0 / 100% 14vmin,
+    linear-gradient(91deg,#1d353e 8%,#448070 10%,#245e51 46%,#0e4237 47% 60%,#476365 61%,#243c40 65%);
+}
+[data-train=fret] #carriage::before {
+  background:repeating-linear-gradient(-53deg,#f6bd32 0 12px,#1c3038 12px 24px) top / 100% 9px no-repeat,linear-gradient(#49626b,#23373d);
+}
+[data-train=fret] #dial .allure {fill:#ffcc6d;font-size:20px}
+[data-train=fret] #dial .manette {rotate:calc(var(--aiguille) * .38)}
+[data-train=fret] #dial .aiguille {rotate:calc(var(--aiguille) * .75)}
+[data-train=fret] #dial.repos .aiguille {rotate:-94deg}
+@media (prefers-reduced-motion:no-preference) {
+  [data-train=vapeur] .sifflet {transition:translate .13s ease-out}
+  body:has(#horn.enfonce) .sifflet {translate:0 1.8vmin}
+}
+@media (max-height:545px), (max-width:350px) {
+  [data-train=vapeur] .sifflet {display:none}
+}
+
+/* T1 : baie panoramique, montants violets et timbre du tramway. */
+body[data-bord=conducteur][data-train=tramway] {--paroi:#423775;--joint:#1a203f;--livree:#9968ff;--plaque:#fff4bc}
+[data-train=tramway] #windscreen::before,[data-train=tramway] #windscreen::after {
+  width:5%;clip-path:polygon(0 0,95% 0,25% 80%,25% 100%,0 100%);
+  background:linear-gradient(94deg,#1a203f 20%,#9077cb 21% 28%,#483780 29% 56%,#1a203f 57%);
+}
+[data-train=tramway] #dial .allure {fill:#e2ffff}
+[data-train=tramway] #dial .manette {rotate:calc(var(--aiguille) * .35)}
+body:has(#horn.enfonce) #dial .timbre {filter:brightness(1.35)}
+
+/* Coin fenêtre : deux dossiers rembourrés, store et tablette. */
+body[data-bord=passager] #carriage {
+  border-radius:14vmin;
+  box-shadow:inset 0 6px 24px #172f484a,0 0 0 6px #3a5261,0 0 0 14px #fff4d8,0 0 0 19px var(--livree),0 0 0 480px var(--paroi);
+}
+[data-bord=passager] #carriage::before {top:calc(100% + 20px);border-top:5px solid #fff4d8;background:#0001}
+[data-bord=passager] #compartment {display:block;position:absolute;inset:0}
+#compartment::before {
+  content:'';position:absolute;top:-7px;left:33%;right:33%;height:clamp(11px,2vmin,23px);
+  background:linear-gradient(#ffedc8,#f2c591);border-bottom:4px solid #b58052;border-radius:0 0 16px 16px;
+}
+.seat {
+  position:absolute;bottom:-14px;left:calc(-1 * var(--bord) - 25px);width:clamp(85px,12vw,205px);height:76%;
+  rotate:-6deg;transform-origin:bottom;border:6px solid #253e57;border-radius:55px 42% 16px 42px/52px 72px 18px 22px;
+  background:radial-gradient(#ffffff29 1.4px,transparent 1.7px) 0 0 / 12px 12px,linear-gradient(90deg,#294363,#416e94 68%,#2e526e);
+  box-shadow:inset -9px -5px 0 #152c472e,inset -13px 0 #b0ecff2b,0 4px 10px #1c34442e;
+}
+.seat::before,.seat::after {content:'';position:absolute;top:5%;right:7%;width:95%;height:29%;border-radius:30px;background:var(--livree);box-shadow:0 6px #19324445,inset -9px 5px #ffffff18}
+.seat::after {top:3%;height:21%;right:18%;background:linear-gradient(170deg,#fffcf2,#f4e3bf);border-bottom:4px solid #ceac85}
+.seat + .seat {left:auto;right:calc(-1 * var(--bord) - 25px);rotate:6deg;scale:-1 1}
+.table {
+  position:absolute;right:calc(-1 * var(--bord) - 30px);bottom:-11px;width:min(57vw,600px);height:clamp(32px,7vh,65px);
+  transform:skewX(-38deg);border-radius:16px 0 0 25px;box-shadow:inset 0 4px #fff2ca88,0 8px #ae6c40,0 13px #753e262a;
+  background:repeating-linear-gradient(3deg,#dda06055 0 3px,transparent 4px 10px),linear-gradient(#df9b59,#f6cf89);
+}
+.souvenirs {position:absolute;bottom:-2px;right:6%;width:clamp(148px,min(35vh,36vw),300px);aspect-ratio:340/177;background:url(./interieurs/souvenirs.svg) center/contain no-repeat}
+
+/* Duplex du TGV : grande baie, tablette claire et sièges à têtières framboise. */
+[data-train=tgv-m] #compartment::before {background:linear-gradient(#fff,#bfd3de);border-color:#7994a5}
+[data-train=tgv-m] .table {
+  background:linear-gradient(#c0d0dc,#fafbf8 83%);box-shadow:inset 0 4px #fff,0 8px #859cb1,0 13px #192e4e40;
+}
+/* Régional : rideaux rayés, banquettes turquoise, tablette en bois à gauche. */
+body[data-train=voyageurs][data-bord=passager] #carriage {border-radius:4vmin}
+[data-train=voyageurs] #compartment::before {
+  left:0;right:0;height:clamp(17px,3.8vmin,40px);border-bottom:4px solid #a8652f;border-radius:4vmin 4vmin 0 0;
+  background:repeating-linear-gradient(90deg,#ffbb45 0 14px,#ffdb8d 14px 28px,#ef9e30 28px 32px);
+  box-shadow:inset 0 -4px #af592b29,0 5px 8px #61381c33;
+}
+[data-train=voyageurs] .seat {
+  height:59%;rotate:-2deg;border-color:#114754;border-radius:32px 32px 0 0;
+  background:repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 25px,#08434d66 25px 28px),linear-gradient(90deg,#146874,#1eb5ab 68%,#087e83);
+}
+[data-train=voyageurs] .seat + .seat {rotate:2deg}
+[data-train=voyageurs] .seat::before {top:8%;height:25%;border-radius:16px;background:linear-gradient(165deg,#ffcb4b,#f09420)}
+[data-train=voyageurs] .seat::after {top:11%;height:14%;border-radius:10px;background:#ffe4a0;border-bottom:3px solid #db8631}
+[data-train=voyageurs] .table {left:calc(-1 * var(--bord) - 30px);right:auto;scale:-1 1}
+[data-train=voyageurs] .souvenirs {right:auto;left:6%;background-image:url(./interieurs/balade.svg)}
+
+/* Tramway : banquettes basses, barre de maintien et poignées suspendues. */
+body[data-train=tramway][data-bord=passager] {--paroi:#d9d4f0;--livree:#7858cd}
+body[data-train=tramway][data-bord=passager] #carriage {border-radius:6vmin}
+[data-train=tramway] #compartment::before {
+  top:0;left:0;right:0;height:clamp(7px,1.8vmin,16px);border:0;border-radius:20px;
+  background:linear-gradient(#ffbd53,#ffe797 27%,#fc9e29 58%,#b45622);box-shadow:0 3px 4px #28234944;
+}
+[data-train=tramway] .table {inset:0 32% auto;width:auto;height:7vmin;transform:none;background:none;box-shadow:none}
+[data-train=tramway] .table::before,[data-train=tramway] .table::after {
+  content:'';position:absolute;top:2.5vmin;width:4.7vmin;height:5vmin;border-radius:40% 40% 50% 50%;
+  border:1vmin solid #ffae32;box-shadow:0 -3.2vmin 0 -2vmin #36265d,0 3px #ad4b21,inset 0 3px #ad4b21;
+}
+[data-train=tramway] .table::after {right:0}
+[data-train=tramway] .seat {
+  height:46%;rotate:0deg;border-color:#31245a;border-radius:32px 32px 12px 12px;
+  background:radial-gradient(#d3c4ff55 2px,transparent 2.5px) 0 0 / 17px 17px,linear-gradient(95deg,#47328b,#8969e6);
+}
+[data-train=tramway] .seat::before {top:2%;height:12%;border-radius:24px;background:#ffb038}
+[data-train=tramway] .seat::after {display:none}
+[data-train=tramway] .souvenirs {right:2%;width:clamp(90px,min(29vh,29vw),226px);aspect-ratio:240/210;background-image:url(./interieurs/ville.svg)}
+[data-train=tramway] .souvenirs::after {
+  content:'';position:absolute;inset:calc(100% - 4px) -6% auto 13%;height:13%;border:3px solid #31245a;
+  border-radius:20px 4px 5px 16px;background:linear-gradient(#a988ff,#5a42b1 60%);
+}
+@media (max-height:545px) and (orientation:landscape) {
+  body[data-bord=conducteur] {--retrait-pupitre:7vh}
+  [data-bord=conducteur] #dial {width:min(43vw,55vh)}
+  .seat {height:62%}
+  .souvenirs {width:30vh}
+  [data-train=voyageurs] #compartment::before {height:12px}
+}

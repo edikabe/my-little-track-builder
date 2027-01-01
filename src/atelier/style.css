@@ -1,0 +1,79 @@
+@import '@fontsource-variable/nunito';
+body {
+  margin: 0;
+  color: #234058;
+  background: #f7edd5;
+  font:
+    800 16px 'Nunito Variable',
+    sans-serif;
+}
+canvas {
+  display: block;
+  touch-action: none;
+}
+header,
+footer,
+nav,
+label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+header,
+footer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96vw;
+  padding: 6px;
+  border-radius: 22px;
+  background: #fff9eb;
+  box-shadow: 0 3px 12px #63462222;
+}
+header {
+  top: 12px;
+}
+footer {
+  bottom: 12px;
+}
+strong,
+label {
+  padding: 0 10px;
+}
+button {
+  border: none;
+  border-radius: 16px;
+  padding: 8px 13px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: #efe6d2;
+}
+button:hover {
+  background: #ffdb95;
+}
+button[aria-pressed='true'] {
+  color: white;
+  background: #236960;
+}
+input {
+  accent-color: #236960;
+  width: 96px;
+}
+label:has(:disabled) {
+  display: none;
+}
+@media (max-width: 600px) {
+  body {
+    font-size: 13px;
+  }
+  button {
+    padding: 7px;
+  }
+  input {
+    width: 65px;
+  }
+}

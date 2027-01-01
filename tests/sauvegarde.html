@@ -24,6 +24,15 @@
     try {
       await charger(10)
       el('#trains').click()
+      el('#nombre-tramway').nextElementSibling.click()
+      el('#nombre-vapeur').previousElementSibling.click()
+      el('[data-rame=tramway]').click()
+      await charger(10)
+      exiger(el('#trains strong').textContent === 'Le tramway', 'Tramway non restauré')
+      exiger(!localStorage.getItem(cle), 'Changer de train a modifié le circuit')
+      el('#trains').click()
+      exiger(el('#nombre-tramway').value === '4 caisses', 'Caisses du tramway non restaurées')
+      exiger(el('#nombre-vapeur').value === '0 wagon', 'Locomotive seule non restaurée')
       el('[data-rame=vapeur]').click()
       await charger(10)
       exiger(el('#trains strong').textContent === 'La vapeur', 'Rame non restaurée')
@@ -74,6 +83,8 @@
     } finally {
       localStorage.removeItem(cle)
       localStorage.removeItem(cleRame)
+      localStorage.removeItem(`${cleRame}.tramway`)
+      localStorage.removeItem(`${cleRame}.vapeur`)
     }
   </script>
 </html>

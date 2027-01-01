@@ -22,16 +22,19 @@
       try {
         await page.fonts.ready
         const formats = [[1440,900],[1161,760],[1024,720],[841,610],[768,1024],[667,375],[390,844],[320,568]]
-        for (const [largeur, hauteur] of formats) {
-          cadre.width = largeur
-          cadre.height = hauteur
-          await new Promise(requestAnimationFrame)
-          const poste = el('#cab').getBoundingClientRect()
-          for (const voisin of ['#hint', '.camera']) {
-            const rect = el(voisin).getBoundingClientRect()
-            exiger(poste.right <= rect.left || poste.bottom <= rect.top, `${largeur} : collision avec ${voisin}`)
+        async function verifierPoste() {
+          for (const [largeur, hauteur] of formats) {
+            cadre.width = largeur
+            cadre.height = hauteur
+            await new Promise(requestAnimationFrame)
+            const poste = el('#cab').getBoundingClientRect()
+            for (const voisin of ['#hint', '.camera']) {
+              const rect = el(voisin).getBoundingClientRect()
+              exiger(poste.right <= rect.left || poste.bottom <= rect.top, `${largeur} : collision avec ${voisin}`)
+            }
           }
         }
+        await verifierPoste()
         exiger(action() === 'Démarrer', 'Départ inattendu')
         exiger(espace(el('#speed')) && espace(page.body, { ctrlKey: true }), 'Espace intercepté')
         exiger(!espace() && action() === 'Pause', 'Démarrage impossible')
@@ -54,6 +57,35 @@
           exiger(el('#headlights span').textContent === mode, `Phares : ${mode}`)
         }
         exiger(el('#horn').title === 'Klaxon', 'Klaxon manquant')
+        el('#trains').click()
+        const cartes = page.querySelectorAll('#rames [data-rame]')
+        const commandes = page.querySelectorAll('#rames button')
+        exiger(cartes.length === 5 && commandes.length === 15, 'Galerie incomplète')
+        const imageTgv = el('[data-rame=tgv-m] img').src
+        el('#nombre-tgv-m').nextElementSibling.click()
+        exiger(el('#depot').open && el('#nombre-tgv-m').value === '2 voitures', 'Longueur du TGV non réglable')
+        exiger(el('[data-rame=tgv-m] img').src !== imageTgv, 'Aperçu du TGV inchangé')
+        exiger(el('#nombre-voyageurs').value === '2 voitures', 'Longueurs non indépendantes')
+        el('#nombre-tgv-m').previousElementSibling.click()
+        exiger(el('#nombre-tgv-m').previousElementSibling.disabled, 'Dernière voiture du TGV amovible')
+        for (const [largeur, hauteur] of [...formats, [568, 320]]) {
+          cadre.width = largeur
+          cadre.height = hauteur
+          await image()
+          for (const bouton of commandes) {
+            const rect = bouton.getBoundingClientRect()
+            const cible = page.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+            exiger(bouton.contains(cible), `${largeur} : ${bouton.dataset.rame || bouton.ariaLabel} inaccessible dans la galerie`)
+          }
+        }
+        el('[data-rame=tramway]').click()
+        await image()
+        await image()
+        exiger(el('#horn').title === 'Cloche' && el('#horn').getAttribute('aria-label') === 'Cloche', 'Cloche manquante')
+        exiger(el('#speed').textContent === '×0,5' && action() === 'Pause', 'Allure perdue en changeant de train')
+        espace()
+        await verifierPoste() // Le nom du tramway est plus large que celui du TGV.
+        espace()
         el('#trains').click()
         el('[data-rame=vapeur]').click()
         await image()

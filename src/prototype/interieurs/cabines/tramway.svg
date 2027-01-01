@@ -1,0 +1,49 @@
+<g xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="coqueT1" x2="0" y2="1"><stop stop-color="#ba9bff"/><stop offset=".24" stop-color="#8661e9"/><stop offset="1" stop-color="#4b338f"/></linearGradient>
+    <linearGradient id="poigneeT1" x2="0" y2="1"><stop stop-color="#ffe173"/><stop offset=".35" stop-color="#ffab37"/><stop offset="1" stop-color="#eb6223"/></linearGradient>
+    <radialGradient id="laiton" cx=".3" cy=".24" r=".77"><stop stop-color="#ffffbf"/><stop offset=".6" stop-color="#ffc436"/><stop offset="1" stop-color="#d67221"/></radialGradient>
+  </defs>
+  <path d="M4 152V119Q4 76 48 76H115L140 37Q153 17 179 17H385Q413 17 425 34L452 67H626Q676 67 676 117V152" fill="url(#coqueT1)" stroke="#292249" stroke-width="6"/>
+  <path d="M9 143H671M13 136H667" stroke="#ffa937" stroke-width="5"/>
+  <path d="M110 148V103Q110 79 128 55L139 40Q149 26 181 26H390Q406 26 417 41L433 62Q445 77 445 106V148" fill="url(#face)" stroke="#251d4c" stroke-width="4"/>
+  <!-- Écran de la ligne T1 et anneau lumineux du compteur. -->
+  <rect x="267" y="35" width="145" height="88" rx="13" fill="#101f38" stroke="#607397" stroke-width="3"/>
+  <rect x="317" y="40" width="46" height="23" rx="8" fill="#9764ff"/>
+  <path d="M329 46H341M335 46V57M346 49L350 46V57" stroke="#fffbea" stroke-width="3.5"/>
+  <path d="M282 52H306M374 52H398" stroke="#ffb43d" stroke-width="4" stroke-dasharray="1 6"/>
+  <g transform="translate(200 87)">
+    <circle r="55" fill="#101f38" stroke="#182543" stroke-width="4"/>
+    <path d="M-42 22A47 47 0 1 1 42 22" stroke="#476083" stroke-width="8"/>
+    <path d="M-42 22A47 47 0 0 1 21-42" stroke="#64ffe2" stroke-width="7"/>
+    <path d="M28-38A47 47 0 0 1 46-9" stroke="#ffbe4a" stroke-width="7"/>
+    <path d="M47 0A47 47 0 0 1 42 22" stroke="#ff6f58" stroke-width="7"/>
+    <path d="M-33 17A37 37 0 1 1 33 17" stroke="#bacfff" stroke-dasharray="1 8" stroke-width="4"/>
+    <path class="aiguille" d="M-4 0 0-40 4 0Z" fill="#fffadc" stroke="#fffadc" stroke-width="2"/>
+    <circle r="8" fill="#ab8cff"/><circle r="4" fill="#e2d5ff"/>
+  </g>
+  <!-- Timbre en laiton et son petit marteau. -->
+  <ellipse cx="61" cy="121" rx="40" ry="8" fill="#342158"/>
+  <path d="M22 117H100L92 108H30Z" fill="url(#metal)" stroke="#232141" stroke-width="3"/>
+  <g class="timbre">
+    <circle cx="61" cy="72" r="6" fill="#ffc431" stroke="#854924" stroke-width="3"/>
+    <path d="M27 107Q27 74 61 74T95 107Z" fill="url(#laiton)" stroke="#784323" stroke-width="4"/>
+    <path d="M39 94Q44 83 56 83" stroke="#fffad1" stroke-width="5"/>
+    <path d="M31 100H91" stroke="#ffe878" stroke-width="3"/>
+  </g>
+  <path d="M107 110L96 71" stroke="#232141" stroke-width="7"/>
+  <circle cx="94" cy="68" r="10" fill="url(#metal)" stroke="#232141" stroke-width="4"/>
+  <!-- Manipulateur à poignée orange et silhouette du centre-ville. -->
+  <g transform="translate(496 121)">
+    <path d="M-35-9A36 36 0 0 1 35-9" stroke="#322959" stroke-width="15"/>
+    <g class="manette">
+      <rect x="-9" y="-55" width="18" height="57" rx="5" fill="url(#metal)" stroke="#252447" stroke-width="5"/>
+      <rect x="-34" y="-76" width="68" height="33" rx="15" fill="url(#poigneeT1)" stroke="#472446" stroke-width="5"/>
+      <path d="M-20-67H20" stroke="#fff2af" stroke-width="5"/>
+    </g>
+    <circle r="16" fill="url(#coqueT1)" stroke="#322959" stroke-width="4"/><use href="#vis"/>
+  </g>
+  <rect x="550" y="78" width="106" height="50" rx="13" fill="#252649"/>
+  <path d="M561 118V100H577V88H594V105H609V95L620 86L631 95V102H645V118Z" fill="#8762ed"/>
+  <path d="M567 108H570M567 114H570M583 95H587M583 102H587M583 109H587M617 99H622M617 106H622M637 110H640" stroke="#ffe17b" stroke-width="3"/>
+</g>

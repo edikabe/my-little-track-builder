@@ -1,0 +1,52 @@
+<g xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="email" x2="0" y2="1"><stop stop-color="#9df9dc"/><stop offset=".25" stop-color="#1cb9af"/><stop offset=".8" stop-color="#0c858a"/><stop offset="1" stop-color="#0e626e"/></linearGradient>
+    <linearGradient id="ivoire" x2="0" y2="1"><stop stop-color="#fff9e2"/><stop offset="1" stop-color="#f3d09c"/></linearGradient>
+    <radialGradient id="pommeau" cx=".36" cy=".24" r=".75"><stop stop-color="#fff797"/><stop offset=".65" stop-color="#ffba20"/><stop offset="1" stop-color="#e48019"/></radialGradient>
+    <g id="petale"><ellipse cy="-15" rx="8" ry="14" fill="#fffdf2" stroke="#eacd9f" stroke-width="2"/></g>
+    <g id="gare"><circle r="6" fill="#fff6d8" stroke="#184e5d" stroke-width="3"/></g>
+  </defs>
+  <!-- Le plan de ligne trône sur le comptoir crème de l'autorail. -->
+  <path d="M4 152V119Q4 94 32 94H120Q126 21 200 21Q245 21 264 51V40Q264 23 282 23H398Q416 23 416 40V67H630Q676 67 676 112V152" fill="url(#email)" stroke="#17485a" stroke-width="6"/>
+  <path d="M13 152V124Q13 105 33 105H130Q134 32 200 32Q240 32 263 70H633Q666 70 666 115V152" fill="url(#ivoire)" stroke="#14666b" stroke-width="3"/>
+  <path d="M13 142h654" stroke="#ef9828" stroke-width="9"/><path d="M13 138h654" stroke="#ffd952" stroke-width="6"/>
+  <rect x="272" y="32" width="136" height="112" rx="18" fill="#135e69" stroke="#0b4753" stroke-width="4"/>
+  <path d="M289 48h102" stroke="#71e5cb" stroke-width="5" stroke-linecap="round"/>
+  <use href="#gare" x="293" y="48"/><use href="#gare" x="323" y="48"/><use href="#gare" x="353" y="48"/><use href="#gare" x="385" y="48"/>
+  <circle cx="323" cy="48" r="4" fill="#ffb91e"/>
+  <rect x="282" y="61" width="116" height="57" rx="10" fill="#103c4a"/>
+  <g transform="translate(200 87) scale(1.13)">
+    <use href="#couronne"/>
+    <path class="aiguille" d="M-4 5 0-33 4 5Z" fill="#db3829"/>
+    <circle r="7" fill="#224357"/><circle r="3" fill="#afcfdb"/>
+    <path d="M-38-2A38 38 0 0 1 30-23L-33 15Z" fill="#ffffff44"/>
+  </g>
+  <!-- Marguerite dans son petit pot en terre. -->
+  <ellipse cx="71" cy="125" rx="40" ry="6" fill="#794727" opacity=".26"/>
+  <path d="M69 94q4-28-8-51" stroke="#3f8349" stroke-width="6"/>
+  <path d="M69 88Q38 88 30 63Q60 60 69 88" fill="#64ab3d" stroke="#347637" stroke-width="3"/>
+  <path d="M70 87Q75 54 106 54Q103 81 70 87" fill="#9ad64f" stroke="#397d40" stroke-width="3"/>
+  <g transform="translate(59 39) rotate(-12)">
+    <use href="#petale"/><use href="#petale" transform="rotate(45)"/><use href="#petale" transform="rotate(90)"/><use href="#petale" transform="rotate(135)"/>
+    <use href="#petale" transform="rotate(180)"/><use href="#petale" transform="rotate(225)"/><use href="#petale" transform="rotate(270)"/><use href="#petale" transform="rotate(315)"/>
+    <circle r="13" fill="url(#pommeau)" stroke="#e99824" stroke-width="2"/>
+  </g>
+  <path d="M44 94H96L90 119Q89 126 80 126H60Q51 126 50 119Z" fill="#cf6033" stroke="#8e402c" stroke-width="3"/>
+  <path d="M51 111h38" stroke="#ffc070" stroke-width="4"/>
+  <rect x="39" y="86" width="62" height="14" rx="6" fill="#fa8848" stroke="#a04829" stroke-width="3"/>
+  <!-- Levier à boule et petite grille de haut-parleur. -->
+  <g transform="translate(479 124)">
+    <path d="M-40-8A41 41 0 0 1 40-8" stroke="#186873" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-32-37l-6-8M0-49v-9M32-37l6-8" stroke="#264556" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-36 24V9A36 29 0 0 1 36 9V24" fill="url(#email)" stroke="#124457" stroke-width="4"/>
+    <g class="manette">
+      <path d="M0 0V-66" stroke="#233e52" stroke-width="18"/><path d="M-3 0V-66" stroke="#94bfc6" stroke-width="6"/>
+      <circle cy="-70" r="24" fill="url(#pommeau)" stroke="#7a4625" stroke-width="4"/>
+      <path d="M-15-76q4-10 15-10" stroke="#fffada" stroke-linecap="round" stroke-width="5"/>
+    </g>
+    <circle r="13" fill="url(#metal)" stroke="#164756" stroke-width="4"/><use href="#vis"/>
+  </g>
+  <rect x="547" y="79" width="101" height="51" rx="22" fill="#247b80"/>
+  <use href="#ouies" x="575" y="88"/>
+  <circle cx="559" cy="105" r="4" fill="#ffd75f"/><circle cx="636" cy="105" r="4" fill="#ffd75f"/>
+</g>

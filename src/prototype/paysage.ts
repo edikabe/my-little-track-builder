@@ -1,9 +1,26 @@
+import type { Barrieres } from './passage.ts'
 import * as THREE from 'three'
-import { gare, maison } from './jouets'
+import { gare, halte } from './jouets'
+import { amenager } from './amenagement'
+import { allees } from './chemins-3d'
+import { coursEau3D } from './cours-eau-3d'
+import { vegetation } from './vegetation.ts'
+import { vieEtang } from './vie-etang.ts'
+import { canetons } from './canetons'
+import { tailleTapis } from './tranchees-3d'
 import type { Meteo } from './eclairage'
+import { climat } from './climat'
 import { troupeau } from './troupeau'
-import { monde, surTrajet, type Rail } from './reseau'
-import { repartir, type Emplacement } from './implantation'
+import { spectateurs } from './spectateurs'
+import type { Approche } from './rencontres'
+import type { Convoi } from './reactions'
+import type { Rail } from './reseau'
+import { quartiers } from './quartiers-3d'
+import { bullesActives } from './bulle-habitants'
+import { foyers, type Foyer } from './foyers'
+import { mobilites } from './mobilites'
+import { instances } from './instances'
+import type { Univers } from './univers'
 
 function prairie() {
   // Un tapis dessiné à la volée, sans image distante ni maillage de grille.
@@ -59,7 +76,7 @@ function prairie() {
   motif.wrapS = motif.wrapT = THREE.RepeatWrapping
   motif.repeat.set(40, 40)
   const sol = new THREE.Mesh(
-    new THREE.PlaneGeometry(40960, 40960),
+    new THREE.PlaneGeometry(tailleTapis, tailleTapis),
     new THREE.MeshLambertMaterial({ map: motif }),
   )
   sol.rotation.x = -Math.PI / 2
@@ -86,217 +103,108 @@ function prairie() {
   return { sol, motif, neige }
 }
 
-const boule = new THREE.IcosahedronGeometry(1, 1)
-const tronc = new THREE.CylinderGeometry(3, 4, 22, 10)
-const sapin = new THREE.CylinderGeometry(0.13, 1, 1, 12)
-const materiaux = new Map<number, THREE.MeshLambertMaterial>()
-function element(
-  g: THREE.Group,
-  geo: THREE.BufferGeometry,
-  color: number,
-  x: number,
-  y: number,
-  z: number,
-  w = 1,
-  h = w,
-  d = w,
-) {
-  if (!materiaux.has(color)) materiaux.set(color, new THREE.MeshLambertMaterial({ color }))
-  const m = new THREE.Mesh(geo, materiaux.get(color))
-  m.position.set(x, y, z)
-  m.scale.set(w, h, d)
-  m.castShadow = m.receiveShadow = true
-  g.add(m)
-  return m
-}
-function arbre(type: number) {
-  const g = new THREE.Group()
-  element(g, tronc, 0x985938, 0, 11, 0)
-  if (type === 0) {
-    element(g, sapin, 0x1c8863, 0, 27, 0, 20, 33)
-    element(g, sapin, 0x2cab6a, 0, 40, 0, 17, 30)
-    element(g, sapin, 0x55c971, 0, 52, 0, 13, 26)
-  } else {
-    const c = type === 1 ? [0x73bc4d, 0x99ce4e, 0x6bb248] : [0xf09a32, 0xffc53a, 0xf5a622]
-    element(g, boule, c[0], 0, 34, 0, 19, 23, 19)
-    element(g, boule, c[1], -5, 43, 1, 15, 19, 14)
-    element(g, boule, c[2], 11, 31, 3, 11, 13, 13)
-  }
-  element(g, boule, 0x58ab55, -7, 4, 2, 9, 6, 9)
-  element(g, boule, 0x94cb4b, 5, 3, 6, 7, 5, 7)
-  return g
-}
-function lac() {
-  const g = new THREE.Group()
-  const s = new THREE.Shape()
-  s.moveTo(-58, -5)
-    .bezierCurveTo(-55, 39, -15, 22, 4, 36)
-    .bezierCurveTo(41, 58, 76, 15, 52, -17)
-    .bezierCurveTo(24, -46, -6, -22, -18, -29)
-    .bezierCurveTo(-39, -38, -61, -19, -58, -5)
-  const geo = new THREE.ShapeGeometry(s, 32).rotateX(-Math.PI / 2)
-  for (const [j, couleur] of [0xe6df92, 0x8cdfd0, 0x52cbe0].entries()) {
-    const m = element(g, geo, couleur, 0, 0.12 + j * 0.22, 0, 1.08 - j * 0.07)
-    m.castShadow = false
-  }
-  for (const [x, z, r] of [
-    [-32, -9, 6],
-    [-20, -13, 4],
-    [32, 5, 5],
-    [38, 12, 3],
-  ]) {
-    element(g, boule, 0x42ae67, x, 1, z, r, 0.9, r)
-    if (r > 4) element(g, boule, 0xffecdf, x, 2.7, z, 2.8, 1.9, 2.8)
-  }
-  for (const [x, z] of [
-    [10, -15],
-    [0, -9],
-    [-22, 16],
-  ])
-    element(g, boule, 0xb5f7ea, x, 0.9, z, 8, 0.35, 1.3)
-  for (const [x, z, r] of [
-    [-46, 16, 6],
-    [-39, 21, 4],
-    [44, -27, 5],
-    [51, -23, 3],
-  ])
-    element(g, boule, 0xa0ae92, x, 1, z, r, r * 0.7, r)
-  return g
-}
-function fleurs() {
-  const g = new THREE.Group()
-  for (const [x, z] of [
-    [0, 0],
-    [7, 4],
-    [11, -4],
-  ]) {
-    element(g, boule, 0x5ca44c, x, 2, z, 2, 3, 2)
-    element(g, boule, 0xfffdf0, x, 5, z, 3.8, 1.7, 3.8)
-    element(g, boule, 0xffb016, x, 6.6, z, 1.9, 1, 1.9)
-  }
-  return g
-}
-
 // Les décors s'écartent des voies ; ils ne font pas partie de l'inventaire.
 export function paysage(scene: THREE.Scene) {
   const { sol, motif, neige } = prairie()
-  scene.add(sol)
-  const objets: { objet: THREE.Group; origine: Emplacement }[] = []
-  const arbres = [arbre(0), arbre(1), arbre(2)],
-    bouquet = fleurs()
-  function poser(objet: THREE.Group, x: number, z: number, taille: number, rayon: number) {
-    objet.position.set(x, 0, z)
+  // Le tapis, les voies et le train restent en mm. Tous les objets du décor,
+  // même les véhicules animés, partagent un seul repère et une seule échelle.
+  const decor = new THREE.Group()
+  scene.add(sol, decor)
+  function poser(objet: THREE.Group, taille: number) {
     objet.scale.setScalar(taille)
     objet.traverse((o) => {
       if (o instanceof THREE.Mesh && !o.geometry.isShapeGeometry) o.receiveShadow = o.castShadow = true
     })
-    scene.add(objet)
-    objets.push({ objet, origine: { x, z, rayon: rayon * taille } })
+    decor.add(objet)
   }
-  const gareCentrale = gare(),
-    maisonBleue = maison(0x398caa),
-    maisonOrange = maison(0xf58344)
-  const station = gareCentrale.objet,
-    etang = lac()
-  const vaches = troupeau()
-  poser(station, -62, 5, 1.04, 53)
-  poser(etang, 84, 6, 0.97, 64)
-  for (const { pre, x, z, taille, rayon } of vaches) poser(pre, x, z, taille, rayon)
-  poser(maisonBleue.objet, -310, 95, 0.96, 36)
-  poser(maisonOrange.objet, 295, -74, 0.9, 36)
-  maisonBleue.objet.rotation.y = 0.4
-  maisonOrange.objet.rotation.y = -0.3
-  for (const [x, z, s, t] of [
-    [-145, -25, 0.89, 0],
-    [-124, -11, 0.6, 1],
-    [-151, 13, 0.6, 0],
-    [-14, -21, 0.6, 2],
-    [137, -36, 0.74, 0],
-    [159, -13, 0.53, 0],
-    [25, 32, 0.56, 1],
-    [-241, -122, 1.05, 0],
-    [-210, -149, 0.77, 0],
-    [-258, -88, 0.73, 1],
-    [202, -146, 1.05, 0],
-    [230, -112, 0.71, 0],
-    [176, -134, 0.83, 1],
-    [-196, 139, 0.88, 1],
-    [-238, 123, 1.05, 0],
-    [-215, 153, 0.64, 0],
-    [227, 103, 0.89, 0],
-    [259, 121, 0.65, 1],
-    [211, 140, 0.62, 0],
-    [-340, 0, 1, 1],
-    [-336, 35, 0.76, 0],
-    [340, -10, 1.1, 0],
-    [380, -31, 0.84, 2],
-    [339, 24, 0.7, 0],
-    [-93, -240, 0.85, 0],
-    [-60, -232, 0.8, 1],
-    [12, 225, 0.97, 0],
-    [-25, 240, 0.64, 1],
-  ])
-    poser(arbres[t].clone(), x, z, s, t === 0 ? 20 : 25)
-  for (const [x, z] of [
-    [-26, 32],
-    [130, 42],
-    [-168, -5],
-    [-93, 40],
-    [-245, 60],
-    [239, -78],
-    [-160, 157],
-    [118, -187],
-    [164, 146],
-    [-173, -124],
-    [267, 34],
-    [-50, -164],
-    [54, 158],
-  ])
-    poser(bouquet.clone(), x, z, 0.8, 16)
+  const gareCentrale = gare(), petiteGare = halte()
+  const tracer = allees(decor, sol)
+  const riviere = coursEau3D(decor)
+  const quartier = quartiers()
+  const trafic = mobilites(decor)
+  let logements: Foyer[] = []
+  const plantes = vegetation()
+  const peupler = instances(decor, {
+    ...plantes.modeles,
+    halte: petiteGare.objet, ...quartier.modeles,
+  }, quartier.construire)
+  const station = gareCentrale.objet
+  const { etang, geo } = plantes
+  const vie = vieEtang(geo)
+  const canards = canetons()
+  etang.add(canards.famille)
+  const saison = climat()
+  const animaux = troupeau()
+  const foule = spectateurs()
+  poser(foule.groupe, 1)
+  poser(station, 1.04)
+  poser(etang, 0.97)
+  etang.add(vie.groupe)
+  poser(animaux.groupe, 1)
 
-  function placer(rails: Rail[]) {
-    // Dans les deux formes de huit, préférer le milieu des boucles aux abords du pont ou du croisement.
-    const centre = rails.find((r) => {
-      if (r.piece.famille !== 'pont' && r.piece.famille !== 'croisement') return false
-      const p = monde(r, surTrajet(r.piece.trajets[0], 0.5))
-      return Math.hypot(p.x, p.y) < 80
-    })
-    const origines = objets.map(({ objet, origine }) => {
-      if (!centre || (objet !== station && objet !== etang)) return origine
-      const cote = objet === station ? -1 : 1
-      return centre.piece.famille === 'pont'
-        ? { ...origine, x: 175 * cote, z: 150 * cote }
-        : { ...origine, x: 200 * cote }
-    })
-    repartir(origines, rails).forEach(({ x, z }, i) => objets[i].objet.position.set(x, 0, z))
+  function placer(rails: Rail[], apercu: Rail[], densite: number, univers: Univers, echelle: number, barrieres: Barrieres) {
+    const plan = amenager(rails, apercu, densite, univers, echelle)
+    decor.visible = densite > 0
+    decor.scale.setScalar(echelle)
+    decor.updateWorldMatrix(false, false)
+    station.position.set(plan.gare.x, 0, plan.gare.z)
+    etang.visible = canards.famille.visible = !!plan.lac
+    if (plan.lac) etang.position.set(plan.lac.x, 0, plan.lac.z)
+    vie.placer(densite, etang.visible)
+    animaux.placer(plan.pres, plan.decors)
+    peupler(plan.decors)
+    const { voirie } = plan
+    tracer(plan.rues, voirie, riviere.placer(plan.eau))
+    trafic.placer(plan.rues, voirie, plan, barrieres)
+    if (bullesActives) logements = foyers(plan.decors, trafic.cibles())
+    foule.placer(plan)
+    return plan.pres
   }
 
-  // Inutile de redessiner le plateau si les prés sont hors champ.
+  // Les loisirs des promeneurs, comme la circulation et les prés,
+  // ne doivent pas empêcher la mise en veille hors champ.
   const champ = new THREE.Frustum()
   const projection = new THREE.Matrix4()
   const zone = new THREE.Sphere()
-  function animer(secondes: number, camera: THREE.Camera) {
+  function animer(secondes: number, camera: THREE.Camera, convoi?: Convoi, voie?: Approche) {
+    if (!decor.visible) return false
     camera.updateMatrixWorld()
     champ.setFromProjectionMatrix(
-      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(decor.matrixWorld),
     )
-    let actif = false
-    for (const vache of vaches) {
-      zone.center.copy(vache.pre.position).y = 16 * vache.taille
-      zone.radius = vache.rayon * vache.taille
-      if (!champ.intersectsSphere(zone)) continue
-      vache.animer(secondes)
+    let actif = trafic.animer(secondes, camera)
+    if (riviere.animer(secondes, champ)) actif = true
+    zone.center.copy(etang.position)
+    zone.radius = vie.groupe.visible ? 52 : 26
+    if (canards.famille.visible && champ.intersectsSphere(zone)) {
+      canards.animer(secondes)
+      if (vie.groupe.visible) vie.animer(secondes)
       actif = true
     }
+    const conditions = saison.avancer(secondes)
+    if (foule.animer(secondes, champ, convoi, voie, conditions)) actif = true
+    if (animaux.animer(secondes, champ, convoi, conditions)) actif = true
     return actif
   }
+  function reposer() {
+    trafic.reposer()
+    foule.reposer()
+    riviere.reposer()
+    canards.animer(0)
+    vie.animer(0)
+    animaux.reposer()
+  }
   function ambiance(meteo: Meteo, nuit: boolean) {
+    saison.choisir(meteo, nuit)
     const hiver = meteo === 'neige'
+    riviere.eclairer(nuit, hiver)
+    vie.eclairer(nuit)
     sol.material.map = hiver ? neige : motif
     sol.material.color.setHex(nuit ? (hiver ? 0xaaaed9 : 0x7199c9) : meteo === 'pluie' ? 0xb3d1db : 0xffffff)
-    for (const teinte of [0x55c971, 0x99ce4e, 0xffc53a])
-      materiaux.get(teinte)!.color.setHex(hiver ? 0xf3fbff : teinte)
-    for (const batiment of [gareCentrale, maisonBleue, maisonOrange]) batiment.eclairer(nuit)
+    plantes.enneiger(hiver)
+    quartier.eclairer(nuit, hiver)
+    for (const batiment of [gareCentrale, petiteGare, trafic])
+      batiment.eclairer(nuit)
   }
-  return { placer, animer, ambiance }
+  return { placer, animer, reposer, ambiance, habitants: trafic.cibles, logements: () => logements, decor }
 }

@@ -1,4 +1,4 @@
-import { pieces, type Rail, type Piece } from './reseau.ts'
+import { pieces, piecesDeBase, type Rail, type Piece } from './reseau.ts'
 import { famillesLiaison, type Stock } from './relier.ts'
 
 // Les quantités possédées ne sont ni les exemplaires placés ni une commande.
@@ -19,6 +19,7 @@ export function boiteDeSession(miniature: (piece: Piece) => string) {
       img.src = miniature(groupe[0])
       titre.append(img, groupe[0].nom)
       liste.append(titre)
+      const supplements = new Map<boolean, HTMLDetailsElement>()
       for (const p of groupe) {
         const utilises = rails.filter((r) => r.piece.id === p.id).length
         const ligne = document.createElement('label')
@@ -31,8 +32,22 @@ export function boiteDeSession(miniature: (piece: Piece) => string) {
         champ.value = String(totaux.get(p.id) || '')
         champ.oninput = actualiser
         actualiser()
-        liste.append(ligne)
+        // Garder les références en place ou déjà renseignées visibles. Les autres
+        // variantes n'allongent pas la liste tant qu'on ne déplie pas leur groupe.
+        if (utilises || totaux.get(p.id) || piecesDeBase.includes(p)) liste.append(ligne)
+        else {
+          let section = supplements.get(p.diagonale)
+          if (!section) {
+            section = document.createElement('details')
+            const resume = document.createElement('summary')
+            resume.textContent = `Ponts ajustables · ${p.diagonale ? 'Diagonale' : 'Axe'}`
+            section.append(resume)
+            supplements.set(p.diagonale, section)
+          }
+          section.append(ligne)
+        }
       }
+      liste.append(...supplements.values())
     }
     form.onsubmit = (e) => {
       e.preventDefault()

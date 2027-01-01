@@ -60,33 +60,16 @@ function construire() {
   const lisse = groupe()
   const feu = new THREE.Mesh(new THREE.SphereGeometry(3.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2415 }))
   feu.add(halo(34, 0xff2510))
-  return { route, lisse, feu, autos: [voiture(0xffbf20), voiture(0x20aed2)] }
-}
-
-function voiture(couleur: number) {
-  const { bloc, cyl, groupe } = atelier()
-  bloc(0, 5, 0, 23, 6.5, 14, couleur, 1.8)
-  bloc(-1, 9, 0, 14, 6, 12, 0x285574, 1.8)
-  bloc(-1, 12, 0, 12, 2, 11.6, couleur, 0.9)
-  for (const s of [-1, 1]) {
-    bloc(0, 9.5, s * 6, 1.5, 5, 0.6, couleur)
-    bloc(11.4, 5.5, s * 4, 1, 2, 3, creme)
-    bloc(-11.4, 5.5, s * 4, 1, 2, 3, rouge)
-    for (const x of [-7, 7]) {
-      cyl(x, 3, s * 7, 3, 2, nuit, 'z')
-      cyl(x, 3, s * 8, 1.4, 0.5, creme, 'z')
-    }
-  }
-  return groupe()
+  return { route, lisse, feu }
 }
 
 let modeles: ReturnType<typeof construire> | undefined
 export function installerPassage(rail: Rail, support: THREE.Group) {
-  const { route, lisse, feu, autos } = modeles ??= construire()
+  const { route, lisse, feu } = modeles ??= construire()
   const centre = new THREE.Group()
   centre.position.z = -rail.piece.trajets[0].longueur / 2
   support.add(centre)
-  const voies = autos.map((modele, i) => {
+  const voies = [0, 1].map((i) => {
     const voie = route.clone()
     voie.rotation.y = Math.PI * i
     const pivot = new THREE.Group()
@@ -94,35 +77,31 @@ export function installerPassage(rail: Rail, support: THREE.Group) {
     pivot.rotation.y = Math.PI / 2
     const bras = lisse.clone()
     pivot.add(bras)
-    const auto = modele.clone()
     const feux = [23, 31].map((z) => {
       const lampe = feu.clone()
       lampe.position.set(-48.7, 33.5, z)
       voie.add(lampe)
       return lampe
     })
-    voie.add(pivot, auto)
+    voie.add(pivot)
     centre.add(voie)
-    return { bras, auto, feux }
+    return { bras, feux }
   })
   centre.traverse((objet) => {
     if (objet instanceof THREE.Mesh) objet.castShadow = objet.receiveShadow = true
   })
   const avancer = passageAutomatique()
-  let temps = 0
-  return (dt: number, trajet: ReturnType<typeof parcours> | undefined, reduit: boolean) => {
+  let temps = 0, ouvert = false
+  function actualiser(dt: number, trajet: ReturnType<typeof parcours> | undefined, reduit: boolean) {
     const approche = trajet?.distancePassage(rail) ?? Infinity
     const derriere = trajet?.distancePassage(rail, trajet.recule() ? 1 : -1) ?? Infinity
-    const { fermeture, rouge, voitures } = avancer(dt, approche, derriere)
+    const { fermeture, rouge, libre } = avancer(dt, approche, derriere)
+    ouvert = libre
     temps += dt
-    voies.forEach(({ bras, auto, feux }, i) => {
+    voies.forEach(({ bras, feux }) => {
       bras.rotation.z = (1 - fermeture) * 1.22
       feux.forEach((lampe, j) => { lampe.visible = rouge && (reduit || Math.floor(temps * 3) % 2 === j) })
-      const x = reduit ? -60 : voitures[i]
-      const distance = Math.abs(x)
-      auto.position.set(x, hauteur - Math.min(10, Math.max(0, distance - bord) / 4), 11)
-      auto.rotation.z = distance > bord && distance < bord + 40 ? -Math.sign(x) * pente : 0
-      auto.scale.setScalar(Math.min(1, (demiRoute - distance) / 15))
     })
   }
+  return Object.assign(actualiser, { libre: () => ouvert })
 }

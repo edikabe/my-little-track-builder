@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : orienter un rail déjà posé</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="390" height="732"></iframe>
+  <script type="module">
+    import { bouts, options } from '../src/prototype/reseau.ts'
+    import { serialiser } from '../src/prototype/sauvegarde.ts'
+
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    const essai = `orienter-${Date.now()}`
+    const cle = `edikabe.my-little-track-builder.circuit.test.${essai}`
+    const el = (s) => cadre.contentDocument.querySelector(s)
+    const lire = () => JSON.parse(localStorage.getItem(cle))
+    const image = () => new Promise(requestAnimationFrame)
+    function exiger(condition, message) {
+      if (!condition) throw new Error(message)
+    }
+    async function charger(rails) {
+      if (rails) localStorage.setItem(cle, serialiser({ rails, passe: [], futur: [] }))
+      await new Promise((resolve) => {
+        cadre.onload = resolve
+        cadre.src = `../?essai=${essai}`
+      })
+      await cadre.contentDocument.fonts.ready
+      el('#top').click()
+    }
+    async function selectionner() {
+      // Attendre que le rendu ait actualisé les positions 3D après une annulation.
+      await image()
+      await image()
+      // Les trois plateaux de test ont tous une voie au centre du cadrage.
+      const rect = el('#frame').getBoundingClientRect()
+      const clic = {
+        pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, bubbles: true,
+        clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2,
+      }
+      for (const nom of ['pointerdown', 'pointerup', 'click'])
+        el('#scene').dispatchEvent(new PointerEvent(nom, clic))
+      await image()
+      exiger(el('#bar .orient'), 'Rail non sélectionné')
+      exiger(el('#bar').scrollWidth <= el('#bar').clientWidth, 'Barre trop large sur téléphone')
+    }
+    function touche(key) {
+      cadre.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    }
+    function ligne(famille) {
+      const [milieu] = options(famille)
+      const [a, b] = bouts(milieu).map((bout) => options('droite', bout)[0])
+      return [a, milieu, b]
+    }
+    try {
+      await charger(ligne('droite'))
+      const avant = localStorage.getItem(cle)
+      await selectionner()
+      touche('r')
+      exiger(el('#bar .warning')?.textContent.includes('2 raccords à défaire'), 'Avertissement absent')
+      exiger(cadre.contentDocument.querySelectorAll('#points .detache').length === 2, 'Repères manquants')
+      exiger(el('#ends').textContent === '2 bouts libres', 'Réseau modifié dès l’aperçu')
+      el('#bar .cancel').click()
+      exiger(localStorage.getItem(cle) === avant && el('#undo').disabled, 'Annulation enregistrée')
+      await selectionner()
+      touche('r')
+      el('#play').click()
+      el('#play').click()
+      exiger(el('#bar').hidden && localStorage.getItem(cle) === avant, 'Le départ du train a validé l’aperçu')
+      await selectionner()
+      el('#bar .orient').click()
+      touche('R')
+      exiger(el('#bar .warning').textContent.includes('2/2'), 'Le raccourci ne parcourt pas les orientations')
+      el('#help').click()
+      el('#tour-start').click()
+      el('#tour-exit').click()
+      exiger(el('#bar .warning')?.textContent.includes('2/2'), 'Orientation perdue à la sortie de la visite')
+      exiger(localStorage.getItem(cle) === avant, 'Aperçu sauvegardé')
+      el('#bar .accept').click()
+      const apres = lire()
+      const origine = JSON.parse(avant).rails
+      exiger(apres.passe.length === 1 && apres.rails.length === 3, 'Historique ou quantité incorrecte')
+      for (const i of [0, 2])
+        exiger(JSON.stringify(apres.rails[i]) === JSON.stringify(origine[i]), 'Voisin déplacé')
+      exiger(apres.rails[1].cap === 0 && el('#ends').textContent === '6 bouts libres', 'Rotation non validée')
+      el('#undo').click()
+      exiger(JSON.stringify(lire().rails) === JSON.stringify(origine), 'Annulation incomplète')
+      el('#redo').click()
+      await charger()
+      exiger(el('#ends').textContent === '6 bouts libres' && lire().rails[1].cap === 0, 'Rotation perdue à la reprise')
+
+      await charger([{ ...options('droite')[0], passage: true }])
+      await selectionner()
+      el('#bar .orient').click()
+      touche('Escape')
+      exiger(el('#bar').hidden && el('#undo').disabled, 'Échap n’a pas abandonné l’aperçu')
+      await selectionner()
+      el('#bar .orient').click()
+      el('#bar .accept').click()
+      exiger(lire().rails[0].passage && lire().rails[0].cap === 180, 'La route ne suit pas la droite isolée')
+
+      await charger(ligne('courte'))
+      await selectionner()
+      exiger(el('#bar .orient').disabled && el('#bar .warning')?.textContent.includes('Aucune autre orientation'), 'Blocage non signalé')
+      touche('r')
+      exiger(el('#bar .remove') && lire().passe.length === 0, 'Rotation forcée entre deux voisins')
+      resultat.textContent = 'OK : aperçu, raccords, visite, historique, passage et blocage.'
+    } catch (e) {
+      resultat.textContent = `Échec : ${e.message}`
+      throw e
+    } finally {
+      localStorage.removeItem(cle)
+    }
+  </script>
+</html>

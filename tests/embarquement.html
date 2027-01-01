@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : caméras du train</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="1024" height="720"></iframe>
+  <script type="module">
+    const resultat = document.querySelector('#resultat')
+    const cadre = document.querySelector('iframe')
+    const essai = `embarquement-${Date.now()}`
+    const cle = (nom) => `edikabe.my-little-track-builder.${nom}.test.${essai}`
+    const image = () => new Promise(requestAnimationFrame)
+    function exiger(condition, message) {
+      if (!condition) throw new Error(message)
+    }
+    cadre.onload = async () => {
+      const page = cadre.contentDocument
+      const el = (s) => page.querySelector(s)
+      const visible = (s) => el(s).offsetWidth > 0
+      async function clic(s) {
+        exiger(visible(s) && !el(s).disabled, `Inaccessible : ${s}`)
+        el(s).click()
+        await image()
+        await image()
+      }
+      const style = (s) => cadre.contentWindow.getComputedStyle(el(s))
+      const selection = (id) => el(id).getAttribute('aria-pressed') === 'true'
+      const marche = () => el('#play').getAttribute('aria-label') === 'Pause'
+      const echap = () => page.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      const points = () => Array.from(page.querySelectorAll('.plus'), (b) => [b.style.left, b.style.top])
+      try {
+        await page.fonts.ready
+        await clic('#top')
+        await clic('#zoom-in')
+        const avant = points()
+        await clic('#play')
+        await clic('#driver')
+        exiger(selection('#driver') && marche(), 'Le train ne roule pas sous le pare-brise')
+        exiger(!visible('header') && !visible('.camera') && !visible('#build'), 'Éditeur actif dans la cabine')
+        exiger(visible('#dial') && !visible('#compartment'), 'Le pupitre manque')
+        await clic('#speed')
+        exiger(el('#dial .allure').textContent === '×1,5', 'Cadran désynchronisé')
+        await clic('#play')
+        exiger(el('#dial').classList.contains('repos'), 'Aiguille en marche pendant la pause')
+        await clic('#passenger')
+        exiger(!visible('#dial') && visible('#compartment'), 'Le siège manque')
+        const ourson = style('.souvenirs').backgroundImage
+        const siegeTgv = style('.seat').backgroundImage
+        exiger(ourson !== 'none', 'La tablette du TGV est vide')
+        exiger(!marche() && selection('#passenger'), 'Changement de siège pendant la pause')
+        const cote = el('#scene').getAttribute('aria-label')
+        await clic('#window-side')
+        exiger(el('#scene').getAttribute('aria-label') !== cote, 'Même fenêtre')
+        exiger(style('.souvenirs').backgroundImage === ourson, 'L’ourson a disparu en changeant de fenêtre')
+        await clic('#chase')
+        exiger(selection('#chase') && !visible('#carriage') && !visible('#window-side'), 'Poursuite en cabine')
+        await clic('#cinema')
+        await clic('#next-shot')
+        exiger(!marche() && selection('#cinema') && !visible('#carriage'), 'Plan suivant a réactivé le train')
+        await clic('#weather')
+        echap()
+        exiger(!visible('#weather-options') && visible('#leave'), 'Échap quitte aussi le train')
+        echap()
+        await image()
+        await image()
+        exiger(!visible('#ride') && selection('#top') && !marche(), 'Retour au plateau en pause')
+        exiger(avant.length === 2 && JSON.stringify(points()) === JSON.stringify(avant), 'Cadrage du plateau perdu')
+        exiger(!localStorage.getItem(cle('circuit')), 'Tracé modifié depuis le train')
+
+        await clic('#play')
+        await clic('#passenger')
+        const planches = new Set(), compagnons = new Set([ourson]), sieges = new Set([siegeTgv])
+        for (const id of ['voyageurs', 'tramway', 'fret', 'vapeur', 'tgv-m']) {
+          await clic('#trains')
+          await clic(`[data-rame=${id}]`)
+          const resteAssis = id === 'voyageurs' || id === 'tramway'
+          exiger(visible('#passenger') === (resteAssis || id === 'tgv-m') && marche(), `Places de la rame ${id}`)
+          exiger(selection(resteAssis ? '#passenger' : '#driver'), `Siège incorrect : ${id}`)
+          if (resteAssis) {
+            compagnons.add(style('.souvenirs').backgroundImage)
+            sieges.add(style('.seat').backgroundImage)
+            await clic('#driver')
+          }
+          exiger(el('#dial .rame').textContent === el('#trains strong').textContent, `Plaque incorrecte : ${id}`)
+          exiger(el('#dial .allure').textContent === '×1,5' && !el('#dial').classList.contains('repos'), `Allure perdue : ${id}`)
+          exiger(el('#dial .manette')?.getBBox().width > 0 && el('#dial .aiguille')?.getBBox().height > 0, `Pupitre vide : ${id}`)
+          exiger(visible('.sifflet') === (id === 'vapeur'), `Tirette incorrecte : ${id}`)
+          planches.add(el('#dial .planche').innerHTML)
+          if (resteAssis) await clic('#passenger')
+        }
+        exiger(planches.size === 5, 'Deux rames partagent le même pupitre')
+        exiger(compagnons.size === 3 && !compagnons.has('none') && sieges.size === 3, 'Même compartiment')
+        await clic('#play')
+        await clic('#trains')
+        await clic('[data-rame=vapeur]')
+        exiger(!marche() && visible('.sifflet') && el('#dial').classList.contains('repos'), 'Changement de cabine en pause')
+        await clic('#play')
+        await clic('#chase')
+        await clic('#trains')
+        await clic('[data-rame=fret]')
+        exiger(selection('#chase') && marche() && !visible('#passenger'), 'Perte de la poursuite avec le fret')
+        await clic('#driver')
+        const meteo = el('#sky').dataset.meteo
+        const balais = () => [...page.querySelectorAll('.wiper')].filter(b => b.offsetWidth)
+        try {
+          await clic('#weather')
+          await clic('#weather-options [data-meteo=pluie]')
+          exiger(balais().length === 1, 'Le fret doit avoir un seul balai')
+          await clic('#trains')
+          await clic('[data-rame=voyageurs]')
+          exiger(balais().length === 2, 'Il faut un balai par vitre du régional')
+          const bras = balais().flatMap(b => b.getAnimations())
+          if (cadre.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            exiger(!bras.length, 'Balais animés malgré la réduction des mouvements')
+          } else {
+            await Promise.all(bras.map(a => a.ready))
+            exiger(bras.length === 2 && bras[0].startTime === bras[1].startTime,
+              'Balais du régional désynchronisés après le fret')
+            const montant = el('.vitrage').getBoundingClientRect()
+            for (const a of bras) a.currentTime = a.effect.getTiming().duration * .38
+            const [gauche, droite] = balais().map(b => b.getBoundingClientRect())
+            exiger(gauche.right < montant.left && droite.left > montant.right, 'Un balai traverse le montant')
+          }
+          await clic('#trains')
+          await clic('[data-rame=tramway]')
+          const baie = el('#windscreen').getBoundingClientRect()
+          exiger(Math.abs(baie.width / baie.height - 1.6) < 0.001 && !el('.vitrage').offsetHeight, 'Baie panoramique du T1')
+          exiger(balais().length === 1 && style('.wiper').top === '0px', 'Balai suspendu du T1')
+          exiger(style('.wiper').transform !== 'none', 'Angle du balai du T1 absent')
+        } finally {
+          await clic('#weather')
+          await clic(`#weather-options [data-meteo=${meteo}]`)
+        }
+        await clic('#chase')
+        await clic('#trains')
+        await clic('[data-rame=tgv-m]')
+        for (const [w, h] of [[1440,900],[1161,760],[1024,720],[841,610],[768,1024],[667,375],[568,320],[390,844],[320,568]]) {
+          cadre.width = w
+          cadre.height = h
+          await image()
+          for (const [vue, outil] of [['driver','speed'],['passenger','window-side'],['cinema','next-shot']]) {
+            await clic(`#${vue}`)
+            for (const id of ['leave','driver','passenger','chase','cinema',outil,'play','trains','reverse','lever','horn','night']) {
+              const b = el(`#${id}`), rect = b.getBoundingClientRect()
+              const cible = page.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+              exiger(b.contains(cible), `${w} × ${h} : ${id} masqué dans ${vue}`)
+            }
+          }
+        }
+        await clic('#leave')
+        exiger(page.activeElement === el('#cinema'), 'Focus perdu au retour au plateau')
+        exiger(marche() && visible('#build'), 'Quitter le train a arrêté le trajet')
+        await clic('#build')
+        await clic('#clear')
+        await clic('#clear-confirm')
+        await clic('.plus')
+        await clic('[data-famille=droite]')
+        await clic('#bar .accept')
+        await clic('#play')
+        exiger(!visible('#passenger'), 'Le TGV n’a que sa motrice sur 100 mm')
+        await clic('#cinema')
+        await clic('#next-shot')
+        exiger(selection('#cinema'), 'Cinéma indisponible sur voie courte')
+        await clic('#driver')
+        await clic('#trains')
+        await clic('[data-rame=voyageurs]')
+        await clic('#passenger')
+        exiger(selection('#passenger'), 'La motrice du régional accueille des voyageurs')
+        await clic('#trains')
+        await clic('[data-rame=tramway]')
+        exiger(selection('#passenger') && visible('#window-side'), 'Pas de fenêtre du tramway sur voie courte')
+        await clic('#play')
+        await clic('#leave')
+        resultat.textContent = 'OK : cinq cabines, trois compartiments, fenêtres, poursuite, cinéma, voie courte, galerie, pause, cadrage et commandes.'
+      } catch (e) {
+        resultat.textContent = `Échec : ${e.message}`
+        throw e
+      } finally {
+        for (const nom of ['rame', 'circuit']) localStorage.removeItem(cle(nom))
+      }
+    }
+    cadre.src = `../?essai=${essai}`
+  </script>
+</html>

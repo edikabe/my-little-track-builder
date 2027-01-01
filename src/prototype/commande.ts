@@ -1,5 +1,6 @@
 import { ArrowRight, Check, CircleCheck, Download, Minus, Plus, ShoppingCart, createElement } from 'lucide'
 import { pieces, type Piece, type Rail } from './reseau'
+import { estimationLisible, estimerCommande, prixUnitaire } from './estimation'
 import './commande.css'
 
 type Ligne = { piece: Piece; quantite: number }
@@ -59,9 +60,9 @@ export function commandesLocales(miniature: (piece: Piece) => string) {
     titre.focus({ preventScroll: true })
   }
   function total(lignes: Ligne[]) {
-    const n = lignes.reduce((s, l) => s + l.quantite, 0)
+    const { nombre: n, credits } = estimerCommande(lignes)
     dialogue.querySelector('#order-total')!.textContent =
-      `${n} pièce${n === 1 ? '' : 's'} · ${lignes.length} référence${lignes.length === 1 ? '' : 's'}`
+      `${n} pièce${n === 1 ? '' : 's'} · ${lignes.length} référence${lignes.length === 1 ? '' : 's'} · Estimation : ${estimationLisible(credits)}`
     suite.disabled = !n
   }
   function ajouterLigne({ piece, quantite }: Ligne, editable = false) {
@@ -74,11 +75,17 @@ export function commandesLocales(miniature: (piece: Piece) => string) {
     nom.textContent = `${piece.nom} · ${piece.detail}`
     const detail = document.createElement('small')
     detail.textContent = piece.id + (editable ? ` · ${quantite} sur le circuit` : '')
-    nom.append(detail)
+    const tarif = document.createElement('small')
+    const prix = prixUnitaire(piece)
+    function afficherPrix(n: number) {
+      tarif.textContent = `${n} × ${prix.toLocaleString('fr-FR')} crédits = ${(n * prix).toLocaleString('fr-FR')} crédits`
+    }
+    if (!editable) afficherPrix(quantite)
+    nom.append(detail, tarif)
     libelle.append(image, nom)
     li.append(libelle)
     liste.append(li)
-    return { li, libelle }
+    return { li, libelle, afficherPrix }
   }
   function recap(lignes: Ligne[]) {
     for (const ligne of lignes) {
@@ -114,11 +121,11 @@ export function commandesLocales(miniature: (piece: Piece) => string) {
       page(
         'Étape 1 sur 2',
         'Pièces du circuit',
-        'Décoche les références que tu as déjà ou réduis les quantités à commander.',
+        `Circuit complet : ${estimationLisible(estimerCommande(besoins).credits)}. Décoche ou retire les pièces que tu as déjà.`,
       )
       besoins.forEach((besoin, i) => {
         const ligne = choix[i]
-        const { li, libelle } = ajouterLigne(besoin, true)
+        const { li, libelle, afficherPrix } = ajouterLigne(besoin, true)
         const caseChoix = document.createElement('input')
         caseChoix.type = 'checkbox'
         libelle.prepend(caseChoix)
@@ -136,6 +143,7 @@ export function commandesLocales(miniature: (piece: Piece) => string) {
         function changer(n: number) {
           ligne.quantite = Math.max(0, Math.min(n, besoin.quantite))
           q.value = String(ligne.quantite)
+          afficherPrix(ligne.quantite)
           caseChoix.checked = ligne.quantite > 0
           moins.disabled = !ligne.quantite
           plus.disabled = ligne.quantite === besoin.quantite

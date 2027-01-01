@@ -121,7 +121,7 @@ Tester ensuite la jonction BRIO–prototype, le virage du huit et les deux axes 
 
 ## Gamme modulaire
 
-Les [paramètres de conception](gamme.json) et le [générateur](../../src/prototype/gamme.ts) remplacent les premières esquisses de 65 et 108 mm. Neuf familles donnent **42 références distinctes**. On choisit une famille ; la direction et les raccords déterminent les variantes qui peuvent effectivement se monter. Les poses miroir du deux-voies et des virages ne doublent pas les quantités à commander.
+Les [paramètres de conception](gamme.json) et le [générateur](../../src/prototype/gamme.ts) remplacent les premières esquisses de 65 et 108 mm. Les 18 familles donnent **165 références** : 42 classiques de base, 78 variantes de pont supplémentaires et 45 références Aventure. On choisit une famille ; la direction et les raccords déterminent les variantes qui peuvent effectivement se monter. Les poses miroir du deux-voies et des virages ne doublent pas les quantités à commander.
 
 | Famille | Axe horizontal ou vertical | Diagonale |
 | --- | --- | --- |
@@ -130,18 +130,40 @@ Les [paramètres de conception](gamme.json) et le [générateur](../../src/proto
 | Aiguillages à 2 ou 3 voies | Tronc de 100 mm, déviation(s) à 45° | Tronc de 100√2 mm, déviation(s) à 45° |
 | Aiguillage en Y | Deux déviations à ±45° sans voie directe | Même principe depuis une diagonale |
 | Croisement passif | Deux traversées de 100 mm | Deux traversées de 100√2 mm |
-| Pont monobloc | 400 mm au sol (8 pas) | 300√2 mm au sol (6 pas diagonaux) |
+| Pont monobloc | 400 à 700 mm au sol (8 à 14 pas) | 300√2 à 600√2 mm au sol (6 à 12 pas diagonaux) |
 
 **Virage et déviations.** Les tangentes se rencontrent à un nœud de la grille, à un pas de chaque raccord. Un arc de rayon 110 mm remplace le coin. Sur chaque tangente, retirer `110 × tan(22,5°)` (45,56 mm) : il reste environ 4,44 mm côté axe et 25,15 mm côté diagonale. Le décalage d’un virage partant vers le nord est exactement de 50 mm à droite ou à gauche et de 100 mm vers le nord. La voie ne change pas de largeur dans la courbe. Pour les deux rainures, les rayons sont de 97,5 et 122,5 mm.
 
 **Aiguillages.** Le bouton **Dévier** change le trajet depuis le tronc A, sans changer la référence. Chaque exemplaire a son propre réglage, figuré par une flèche. Dans l’autre sens, chaque branche rejoint A. Il s’agit du choix d’un parcours dans la simulation, pas du dessin d’un mécanisme imprimable.
 
-**Pont monobloc.** Une seule pièce en bois clair, sans barrières ni piliers rapportés. La [forme 3D](../../src/prototype/pont-3d.ts) comporte deux flancs pleins et une arche de 80 mm de large. Seule une droite perpendiculaire peut passer dessous. La hauteur libre au-dessus de cette droite est de 60 mm au centre et de 57,3 mm à ses bords, pour un gabarit virtuel de 55 mm.
+**Pont monobloc.** Une seule pièce en bois clair, sans barrières ni piliers rapportés. La [forme 3D](../../src/prototype/pont-3d.ts) comporte deux flancs pleins et une arche de 80 mm de large. Sous cette arche standard, la hauteur libre au-dessus d’une droite perpendiculaire centrée est de 60 mm au centre et de 57,3 mm à ses bords, pour un gabarit virtuel de 55 mm.
+
+**Ajustement.** Le pont peut aussi recevoir deux pas de tablier en plus : l’ouverture atteint 180 mm sur axe ou environ 221,42 mm sur diagonale. Le plafond plat entre les deux quarts d’ellipse permet de croiser une voie droite à 45° ou 90° si la hauteur libre atteint 55 mm sur toute la traversée. Les plats au sol s’allongent indépendamment de 0, 1 ou 2 pas. Dans `PONT-A-O2-A0-B1`, le premier A indique l’axe, O2 la grande arche, A0 et B1 les prolongements de chaque côté. Avec des embouts identiques, les deux sens d’un pont asymétrique ne comptent que pour une seule référence.
 
 Les deux raccords restent au sol. Le [profil vertical](../../src/prototype/pont.ts) réserve un plat de 20 mm à chaque extrémité et arrondit les changements de pente sur un rayon de 90 mm. Sur l’axe, le train parcourt 432,4 mm pour 400 mm au sol et une élévation de 72 mm. **La pente atteint 53,3 % (28,1°)** : le pont court est une maquette, pas une garantie de montée au moteur. Tester les essieux, les attelages et la traction d’un convoi réel dans les deux sens avant fabrication en série.
 
 **Embouts fixes.** `F` désigne une encoche, `M` un tenon. Les droites, les courbes et les ponts existent aussi en `-FF` et `-MM` pour fermer un intervalle entre deux bouts identiques. Une courbe standard `CRB-45` a le tenon côté diagonale, la variante `-MF` côté axe. Sur les aiguillages, `-MF` inverse tous les embouts. `-A` et `-D` indiquent l’orientation du tronc ou du croisement. Ces variantes sont des pièces entières, sans petit raccord amovible. Les nouvelles dimensions d’emboîtement sont des hypothèses à essayer, pas une promesse de compatibilité avec les raccords de rails BRIO.
 
-**Vérifications.** `mise run check` coupe le dessin des rainures près de chaque face pour mesurer les deux ouvertures et leur entraxe. Il contrôle aussi les trajectoires, les raccords sur la grille et les quatre exemples. Le rendu conserve une ouverture de 8 mm sur 3 mm de profondeur, mais simplifie le fond et les chanfreins du profil cible. Ce n’est pas un modèle prêt à imprimer.
+**Vérifications.** `mise run check` coupe le dessin des rainures près de chaque face pour mesurer les deux ouvertures et leur entraxe. Il contrôle aussi les trajectoires, les raccords sur la grille et les sept exemples. Le rendu conserve une ouverture de 8 mm sur 3 mm de profondeur, mais simplifie le fond et les chanfreins du profil cible. Ce n’est pas un modèle prêt à imprimer.
+
+### Coffret Aventure
+
+La trame est la même pour les deux coffrets. Un pas local vaut **50 mm** sur un axe ou **50√2 mm** sur une diagonale. Le tableau compare les raccords d’un trajet, pas son encombrement ni sa longueur développée. Les ponts se comparent en projection sur le tapis, avec le pont classique **sans prolongement**.
+
+| Famille | Raccords équivalents | Particularité |
+| --- | --- | --- |
+| Grand virage | Courte + virage à 45° + courte | Rayon 220 mm ; une courte sur axe et une en diagonale |
+| Quart de tour | Deux virages à 45° du même côté | Rayon 110 mm ; bras de 3 pas sur axe ou 2 pas diagonaux |
+| Épingle | Quatre virages à 45° du même côté | Demi-tour sur 6 pas sur axe ou 4 pas diagonaux |
+| Chicane | Sur axe : deux virages opposés. En diagonale : intercaler une droite axiale de 100 mm | 4 pas en avant et 2 de côté, cap inchangé |
+| Bretelle | Deux droites sur la voie directe ou une chicane sur la branche | **Dévier** sélectionne une des deux sorties parallèles |
+| Croisement à 45° | Deux droites sur chaque trajet, l’un axial, l’autre diagonal | Traversées indépendantes, sans bifurcation |
+| Tunnel | Deux droites | 200 ou 200√2 mm ; la galerie réserve 88 mm en largeur, hors raccords |
+| Viaduc | Droite + pont + droite | Trois ouvertures de 80 mm espacées de deux pas d’axe en axe |
+| Pont suspendu | Droite + pont + droite | Même emprise longitudinale que le viaduc, avec une seule ouverture de 80 mm + 4 pas |
+
+Le viaduc et le pont suspendu mesurent donc **600 mm** sur axe et **500√2 mm** en diagonale. Les [tests de substitution](../../tests/aventures.test.mjs) assemblent les rails classiques et comparent les deux bouts de chaque trajet : position, cap, tenon ou encoche. Ils essaient également la repose depuis chaque extrémité et le passage des rames sous les trois arches. Les équivalences s’appliquent en simulation ; la traction, les portées et la compatibilité des pièces physiques restent à tester.
+
+### Essais physiques
 
 **Premier essai conseillé :** sur une droite BRIO, mesurer au même niveau la distance entre les bords intérieurs des deux rainures et celle entre leurs bords extérieurs. La moyenne de ces deux distances donne l’entraxe. Comparer le résultat à la cible de 25 mm et relever le profil du fond, puis imprimer un petit échantillon de voie avec ses deux raccords. Tester les deux sens d’emboîtement et faire rouler le train sur la jonction avant de produire les quatre droites et les douze courbes.

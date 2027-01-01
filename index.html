@@ -74,7 +74,10 @@
         </button>
       </div>
       <div class="actions">
-        <button id="presets" class="soft" title="Choisir un circuit">
+        <button id="generator" title="Générateur" aria-haspopup="dialog" aria-controls="generation">
+          <i data-lucide="dices"></i><span>Générateur</span>
+        </button>
+        <button id="presets" class="soft" title="Circuits · Enregistrer ou ouvrir" aria-haspopup="dialog" aria-controls="circuits">
           <i data-lucide="map"></i><span>Circuits</span><i data-lucide="chevron-down"></i>
         </button>
         <button
@@ -91,10 +94,29 @@
     <main>
       <canvas id="scene" aria-label="Plateau de construction en 3D"></canvas>
       <div id="sky" aria-hidden="true"></div>
+      <div id="carriage" aria-hidden="true">
+        <div id="windscreen">
+          <div class="wiper"></div><div class="wiper"></div>
+          <div class="vitrage"></div>
+          <div class="sifflet"></div>
+        </div>
+        <div id="dial"></div>
+        <div id="compartment">
+          <div class="seat"></div><div class="seat"></div>
+          <div class="table"></div><div class="souvenirs"></div>
+        </div>
+      </div>
+      <button id="leave" class="panel" title="Retour au plateau (Échap)" aria-keyshortcuts="Escape" hidden>
+        <i data-lucide="arrow-left"></i>Plateau
+      </button>
       <div id="frame"></div>
       <div id="points"></div>
       <div id="stats" class="panel">
-        <i data-lucide="blocks"></i><strong id="count"></strong><span>·</span><span id="ends"></span>
+        <i data-lucide="blocks"></i>
+        <div class="summary">
+          <strong id="count"></strong> · <span id="ends"></span>
+          <div id="footprint" title="Place au sol : largeur × profondeur du rectangle englobant le circuit, sans marge de circulation"></div>
+        </div>
         <div class="tools">
           <button
             id="help"
@@ -114,6 +136,10 @@
           <h2 id="choix-titre">Choisis une pièce</h2>
           <button id="link" title="Relier" hidden><i data-lucide="link-2"></i>Relier</button>
           <button id="cancel-choice" title="Annuler"><i data-lucide="x"></i></button>
+        </div>
+        <div id="coffrets" role="group" aria-label="Boîtes de pièces">
+          <button id="classiques" aria-controls="pieces" aria-pressed="true"><i data-lucide="blocks"></i>Classiques</button>
+          <button id="aventures" aria-controls="pieces" aria-pressed="false"><i data-lucide="sparkles"></i>Aventure</button>
         </div>
         <div id="pieces"></div>
       </aside>
@@ -157,6 +183,15 @@
           <button id="horn" title="Klaxon"><i data-lucide="megaphone"></i></button>
         </div>
       </div>
+      <div id="ride" class="panel" role="group" aria-label="Caméras du train" hidden>
+        <button id="next-shot" class="soft" title="Plan suivant" hidden><i data-lucide="skip-forward"></i><span>Plan suivant</span></button>
+        <button id="window-side" class="soft" hidden><i data-lucide="arrow-left-right"></i><span>Autre côté</span></button>
+        <button id="driver" aria-pressed="false"><i data-lucide="train-front"></i>Conducteur</button>
+        <button id="passenger" aria-pressed="false" hidden><i data-lucide="armchair"></i>Passager</button>
+        <button id="chase" aria-pressed="false"><i data-lucide="navigation"></i>Poursuite</button>
+        <button id="cinema" aria-pressed="false"><i data-lucide="clapperboard"></i>Cinéma</button>
+        <button id="build" class="soft" title="Construire"><i data-lucide="blocks"></i><span>Construire</span></button>
+      </div>
       <div id="hint" class="panel" aria-live="polite"></div>
     </main>
     <section id="tour" aria-label="Visite guidée" hidden>
@@ -176,7 +211,7 @@
         <button id="tour-return" class="accept" hidden><i data-lucide="check"></i>Mon circuit</button>
       </div>
     </section>
-    <dialog id="clear-dialog" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-note">
+    <dialog id="clear-dialog" class="confirmation" role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-note">
       <h2 id="clear-title">Vider le plateau ?</h2>
       <p id="clear-note"></p>
       <div>
@@ -213,13 +248,29 @@
         <button title="Fermer la galerie"><i data-lucide="x"></i></button>
       </div>
       <div id="rames"></div>
-      <p>Sur une voie courte, seuls les véhicules qui tiennent sur les rails apparaissent.</p>
+      <p>
+        <span>Règle la longueur avec − et +, puis touche le train de ton choix.</span>
+        <span class="short-note">* Rame raccourcie sur cette voie.</span>
+      </p>
     </dialog>
-    <dialog id="dialog">
-      <button id="close" title="Fermer"><i data-lucide="x"></i></button>
-      <section id="examples">
-        <h2 id="examples-title">Choisis un circuit</h2>
-        <p>Tu peux revenir au précédent avec « Annuler ».</p>
+    <dialog id="circuits" aria-labelledby="circuits-title">
+      <button id="circuits-close" title="Fermer les circuits"><i data-lucide="x"></i></button>
+      <section>
+        <h2 id="circuits-title">Mes circuits <span id="saved-count"></span></h2>
+        <form id="save-circuit">
+          <label for="circuit-name">Plateau actuel · <span id="circuit-count"></span></label>
+          <div>
+            <input id="circuit-name" aria-label="Nom du circuit" placeholder="Nom du circuit" maxlength="48" required autocomplete="off" />
+            <button type="submit" class="accept"><i data-lucide="save"></i>Enregistrer</button>
+          </div>
+        </form>
+        <p id="circuit-status" role="status"></p>
+        <p id="circuit-warning" class="warning" role="alert" hidden></p>
+        <ul id="saved-circuits" aria-label="Circuits enregistrés"></ul>
+        <p id="circuits-empty">Donne un nom à ton premier circuit pour le retrouver ici.</p>
+      </section>
+      <section id="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Exemples</h2>
         <button data-example="lac">
           <i data-lucide="trees"></i><span>Le tour du lac<small>10 pièces · À compléter</small></span>
         </button>
@@ -238,11 +289,59 @@
           <i data-lucide="construction"></i>
           <span>La route du village<small>12 pièces · Passage à niveau automatique</small></span>
         </button>
+        <button data-example="arches">
+          <i data-lucide="git-fork"></i>
+          <span>Les trois arches<small>24 pièces · Choisis ton passage sous le viaduc</small></span>
+        </button>
+        <button data-example="ruban">
+          <i data-lucide="sparkles"></i>
+          <span>Le ruban rouge<small>17 pièces · Pont suspendu et tunnels</small></span>
+        </button>
         <button data-example="vide">
           <i data-lucide="plus"></i><span>Plateau vide<small>Construis ton propre réseau</small></span>
         </button>
       </section>
-      <section id="guide" hidden>
+      <p class="circuits-tip">Tu peux revenir au tracé précédent avec <b>Annuler</b>.</p>
+    </dialog>
+    <dialog id="generation" aria-labelledby="generator-title">
+      <h2 id="generator-title"><i data-lucide="dices"></i>Générateur</h2>
+      <div class="idea-header">
+        <button id="idea-board" class="soft" hidden><i data-lucide="arrow-left"></i>Mon plateau</button>
+        <button id="idea-undo" class="soft" hidden><i data-lucide="undo-2"></i>Annuler</button>
+        <button id="idea-close" title="Fermer le générateur (Échap)"><i data-lucide="x"></i></button>
+      </div>
+      <div class="idea-summary">
+        <div aria-live="polite" aria-atomic="true">
+          <small id="idea-number"></small>
+          <strong id="idea-name"></strong>
+        </div>
+        <div id="idea-message" role="status"></div>
+      </div>
+      <div id="idea-browser" hidden>
+        <button id="idea-before" title="Idée précédente"><i data-lucide="chevron-left"></i></button>
+        <div id="idea-history" aria-label="Revoir une proposition" role="group"></div>
+        <button id="idea-after" title="Idée suivante"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <div class="idea-actions">
+        <button id="generate-surprise" autofocus><i data-lucide="dices"></i>Surprends-moi !</button>
+        <button id="generate-completer" hidden><i data-lucide="wand-sparkles"></i>Complète</button>
+        <button id="idea-again" hidden><i data-lucide="rotate-cw"></i>Encore !</button>
+        <button id="generate-agrandir" hidden><i data-lucide="git-fork"></i>Agrandis</button>
+        <button id="idea-keep" class="accept" hidden><i data-lucide="check"></i>Je le garde !</button>
+        <button id="idea-play" class="accept" hidden><i data-lucide="play"></i>Démarrer le train</button>
+      </div>
+    </dialog>
+    <dialog id="circuit-confirm" class="confirmation" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-note">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-note"></p>
+      <div>
+        <button id="confirm-cancel" class="soft" autofocus>Annuler</button>
+        <button id="confirm-action"></button>
+      </div>
+    </dialog>
+    <dialog id="dialog">
+      <button id="close" title="Fermer"><i data-lucide="x"></i></button>
+      <section id="guide">
         <div class="guide-tabs" role="group" aria-label="Aide et réglages">
           <button id="show-help"><i data-lucide="circle-help"></i>Aide</button>
           <button id="show-settings"><i data-lucide="settings"></i>Réglages</button>
@@ -252,6 +351,112 @@
           <span>Visite guidée<small>4 petits défis sur un circuit d’essai</small></span>
           <i data-lucide="chevron-right"></i>
         </button>
+        <div class="setting" id="decor-setting">
+          <div id="decor-scale" role="group" aria-labelledby="scale-title" aria-describedby="decor-scale-hint">
+            <span id="scale-title"><i data-lucide="scaling" aria-hidden="true"></i>Échelle du décor</span>
+            <small id="decor-scale-hint">Taille par rapport au train</small>
+            <div class="scale-steps">
+              <button id="scale-down" type="button" title="Réduire le décor de 5 points">
+                <i data-lucide="minus" aria-hidden="true"></i>
+              </button>
+              <output id="decor-scale-value" for="scale-down scale-up" aria-live="polite"></output>
+              <button id="scale-up" type="button" title="Agrandir le décor de 5 points">
+                <i data-lucide="plus" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div class="decor-slider" id="density-setting">
+            <label for="density"><i data-lucide="trees" aria-hidden="true"></i>Densité du décor</label>
+            <span id="density-value" aria-hidden="true"></span>
+            <small id="density-hint">Nombre de maisons, de plantes et d’animaux</small>
+            <input id="density" type="range" min="0" max="100" step="5" aria-describedby="density-hint" />
+          </div>
+          <fieldset id="wildlife">
+            <legend>Voir de près</legend>
+            <div id="animals"></div>
+          </fieldset>
+          <div id="graphics-setting">
+            <label for="graphics">Détails graphiques</label>
+            <select id="graphics" aria-describedby="graphics-hint">
+              <option value="eco">Éco</option>
+              <option value="equilibre">Équilibré</option>
+              <option value="eleve">Élevé</option>
+            </select>
+            <small id="graphics-hint" aria-live="polite"></small>
+          </div>
+          <fieldset>
+            <legend><i data-lucide="map" aria-hidden="true"></i>Univers</legend>
+            <div id="universes">
+              <label>
+                <input type="radio" name="univers" value="village" />
+                <svg viewBox="0 0 84 44" aria-hidden="true">
+                  <path fill="#86c783" d="M0 26Q25 12 50 24Q67 15 84 20V44H0Z" />
+                  <path fill="#b9db77" d="M0 30Q46 23 84 36V44H0Z" />
+                  <path fill="#ffce79" d="M46 21H69V35H46Z" />
+                  <path fill="#437690" d="M43 23L52 13H63L72 23Z" />
+                  <path fill="#fff8db" d="M19 36V21L33 9L47 21V36ZM53 26H58V31H53ZM62 26H67V31H62Z" />
+                  <path fill="none" stroke="#e55b3d" stroke-width="5" stroke-linecap="round" d="M17 22L33 8L49 22M43 16V10" />
+                  <path fill="#437690" d="M30 36V29A3 3 0 0 1 36 29V36ZM22 24H27V29H22ZM39 24H44V29H39Z" />
+                  <path fill="#269574" d="M0 40V33A7 7 0 0 1 14 33A6 6 0 0 1 25 37ZM60 38A7 7 0 0 1 71 32A8 8 0 0 1 84 25V41Z" />
+                </svg>
+                Village
+              </label>
+              <label>
+                <input type="radio" name="univers" value="campagne" />
+                <svg viewBox="0 0 84 44" aria-hidden="true">
+                  <path fill="#7bc184" d="M0 24Q21 14 44 24Q67 14 84 21V44H0Z" />
+                  <path fill="#ffce64" d="M0 22Q39 23 73 44H0Z" />
+                  <path fill="none" stroke="#fff0a1" stroke-width="3" d="M0 27Q17 28 45 44M0 33Q11 35 23 44" />
+                  <path fill="#b7da70" d="M24 44Q51 24 84 26V44Z" />
+                  <path fill="#fffbe9" d="M39 32L42 15H54L57 32Z" />
+                  <path fill="#d6533d" d="M38 17L48 7L58 17ZM45 32V28A3 3 0 0 1 51 28V32Z" />
+                  <path fill="none" stroke="#8c583d" stroke-width="4" stroke-linecap="round" d="M36 5L60 25M36 25L60 5" />
+                  <circle cx="48" cy="15" r="3" fill="#ffcf5f" />
+                </svg>
+                Campagne
+              </label>
+              <label>
+                <input type="radio" name="univers" value="ville" />
+                <svg viewBox="0 0 84 44" aria-hidden="true">
+                  <path fill="#78abc7" d="M0 39V20H21V13H66V23H84V39Z" />
+                  <rect x="26" y="4" width="19" height="36" rx="3" fill="#396487" />
+                  <rect x="8" y="21" width="22" height="19" rx="3" fill="#f07858" />
+                  <rect x="50" y="10" width="21" height="30" rx="3" fill="#29978f" />
+                  <path stroke="#fff3bc" stroke-width="4" stroke-dasharray="4 3" d="M30 10H41M30 17H41M37 24H41M37 31H41M13 27H24M13 34H24M55 16H66M55 23H66M55 30H66" />
+                  <path fill="#9ad17d" d="M0 44V35Q3 25 10 34L14 38H65Q68 30 74 34Q77 24 84 28V44Z" />
+                </svg>
+                Ville
+              </label>
+              <label>
+                <input type="radio" name="univers" value="peripherie" />
+                <svg viewBox="0 0 84 44" aria-hidden="true">
+                  <path fill="#82b5c8" d="M23 23V13H32V8H43V18H48V12H59V4H69V17H84V23Z" />
+                  <path fill="#a4d678" d="M0 20H84V44H0Z" />
+                  <path fill="#fff1ce" d="M7 31V21H28V31ZM50 30V20H76V30Z" />
+                  <path fill="#ea7051" d="M3 23L11 15H24L32 23ZM46 22L54 14H72L80 22Z" />
+                  <path fill="#437690" d="M11 26H16V31H11ZM19 25H25V29H19ZM54 25H59V30H54ZM63 25H73V30H63Z" />
+                  <path fill="#6b808d" d="M36 20H41L47 34H84V42H0V34H33Z" />
+                  <path stroke="#fffbe9" stroke-dasharray="7 5" d="M0 38H84" />
+                  <path fill="#ffc449" d="M42 37V32L46 31L49 27H57L61 31L65 32V37Z" />
+                  <path stroke="#233e51" stroke-width="5" stroke-linecap="round" d="M48 37H48.1M59 37H59.1" />
+                </svg>
+                Périphérie
+              </label>
+              <label>
+                <input type="radio" name="univers" value="montagne" />
+                <svg viewBox="0 0 84 44" aria-hidden="true">
+                  <path fill="#7699bb" d="M5 39L32 8L56 39Z" />
+                  <path fill="#4d7296" d="M25 39L55 3L84 39Z" />
+                  <path fill="#fff" d="M22 20L32 8L41 20L34 17L31 21L28 17ZM42 19L55 3L68 19L59 16L55 22L50 16Z" />
+                  <path fill="#81cabe" d="M0 32Q26 26 47 35Q69 30 84 31V44H0Z" />
+                  <path fill="#278976" d="M2 36L12 16L22 36ZM19 38L26 24L33 38ZM61 38L70 20L79 38Z" />
+                  <path fill="#b5dd8c" d="M0 37Q37 43 84 36V44H0Z" />
+                </svg>
+                Montagne
+              </label>
+            </div>
+          </fieldset>
+        </div>
         <h2>À la souris</h2>
         <label class="setting" id="mouse-setting">
           Inverser les boutons gauche et droit
@@ -293,7 +498,10 @@
               <i data-lucide="book-open"></i>Construire un circuit<i data-lucide="chevron-down"></i>
             </summary>
 
-            <p>Pour finir le tour du lac, ajoute deux droites de 100 mm entre les deux bouts libres.</p>
+            <p>
+              Pour finir le tour du lac, ajoute deux droites de 100 mm ou un seul <b>Tunnel</b>
+              dans <b>+ → Aventure</b>. Les raccords tombent au même endroit.
+            </p>
             <ol>
               <li>
                 Touche un <b>+</b> à l’endroit où tu veux ajouter un rail, puis choisis une pièce. La dernière
@@ -313,9 +521,21 @@
                 <b>Relie ici</b> rejoint une autre extrémité, avec deux encoches ou deux tenons si nécessaire.
               </li>
               <li>
-                Choisis ta rame dans <b>Mon train</b>. Touche <b>Démarrer</b> ou <b>Pause</b>, ou appuie sur
+                Dans <b>Mon train</b>, ajoute ou retire des voitures ou des wagons avec <b>−</b> et <b>+</b>, puis touche ta rame.
+                Touche <b>Démarrer</b> ou <b>Pause</b>, ou appuie sur
                 <b>Espace</b> sur le plateau. Touche <b>×1</b> pour changer de vitesse. En route, essaie la manette,
-                la marche arrière, les phares et le klaxon.
+                la marche arrière et les phares. Le bouton rouge fait sonner la cloche du tramway, le sifflet de la vapeur ou le klaxon.
+              </li>
+              <li>
+                Pour tourner un rail déjà posé, touche-le puis essaie les positions avec <b>Orienter</b> (touche <b>R</b>).
+                Les repères rouges montrent les raccords qui seront défaits. Touche <b>Valider</b> ou <b>Annuler</b>.
+              </li>
+              <li>
+                Après le départ, touche <b>Conducteur</b> pour voir la voie depuis la cabine.
+                Essaie <b>Mon train</b> pour découvrir les cinq pupitres.
+                Dans le TGV M, le régional ou le tramway, touche <b>Passager</b> puis <b>Autre côté</b> pour changer de fenêtre.
+                Pour voir ta rame de l’extérieur, choisis <b>Poursuite</b> ou <b>Cinéma</b> et essaie <b>Plan suivant</b>.
+                <b>Plateau</b> ou <b>Échap</b> te ramène à ton circuit sans arrêter le train.
               </li>
               <li>
                 Sur une droite ou une longue, touche <b>Passage</b> pour installer les barrières et <b>Ôter route</b> pour les enlever.
@@ -332,7 +552,14 @@
               </li>
               <li>
                 Le <b>Pont</b> est d’un seul bloc. Ajoute une droite perpendiculaire sous son arche pour
-                passer dessous. Essaie <b>Circuits → Le petit pont</b>.
+                passer dessous. Essaie <b>Circuits → Le petit pont</b>. Dans <b>Les trois arches</b>,
+                touche une des deux bretelles sous le viaduc à l’écran, puis <b>Dévier</b> pour changer d’arche.
+              </li>
+              <li>
+                Ouvre le <b>Générateur</b> pour inventer un circuit ou compléter le tien.
+                <b>Agrandis</b> ajoute un détour au circuit affiché, <b>Encore !</b> propose une variante.
+                Compare les aperçus, puis touche <b>Je le garde !</b>. Tu peux encore agrandir le circuit,
+                annuler ou démarrer le train sans quitter le panneau.
               </li>
               <li>
                 Pour préparer une commande locale, ouvre <b>Commander</b>. Vérifie les quantités, puis valide
@@ -341,7 +568,10 @@
             </ol>
             <p>
               Le train repart en marche arrière en bout de voie. En arrivant par une branche d’un aiguillage,
-              il rejoint le tronc. Le circuit est sauvegardé automatiquement dans ce navigateur après chaque modification.
+              il rejoint le tronc. Le plateau est sauvegardé automatiquement après chaque modification.
+              Pour garder plusieurs tracés dans ce navigateur, ouvre <b>Circuits</b>, donne un nom et touche
+              <b>Enregistrer</b>. Touche un circuit pour le modifier, puis enregistre-le sous le même nom
+              pour le mettre à jour ou sous un autre nom pour garder les deux.
             </p>
           </details>
           <button id="link-help-again" class="soft">

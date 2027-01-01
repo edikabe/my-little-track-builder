@@ -3,6 +3,7 @@ import { difference, union, setPrecision } from 'polyclip-ts'
 import { demiPassage, demiRoute } from './passage.ts'
 import { sousArche } from './pont.ts'
 import { blocPont } from './pont-3d.ts'
+import { habillage } from './ouvrages-3d.ts'
 import {
   accoles,
   bouts,
@@ -33,12 +34,19 @@ function point(p: Pose, cote: number, avance = 0): XY {
 }
 function bande(t: Trajet, centre: number, demi: number, marge = 0): XY[][] {
   // Inclure les deux points de tangence : les parties droites restent exactes.
-  const stations = [0, 1]
-  if (t.angle) {
-    const debut = t.avant / t.longueur,
-      fin = 1 - t.apres / t.longueur
-    stations.splice(1, 0, ...Array.from({ length: 25 }, (_, i) => debut + ((fin - debut) * i) / 24))
+  const stations = [0]
+  const arc = t.demiS ?? t
+  if (arc.angle) {
+    // Limiter la flèche des cordes à moins de 0,01 mm, même à l’extérieur
+    // du grand virage. Les deux rainures utilisent les mêmes sections.
+    const delta = 2 * Math.acos(1 - 0.009 / (arc.rayon! + largeur / 2))
+    const n = Math.ceil(Math.abs(arc.angle) * rad / delta)
+    const debut = arc.avant / t.longueur, fin = (arc.longueur - arc.apres) / t.longueur
+    const points = Array.from({ length: n + 1 }, (_, i) => debut + ((fin - debut) * i) / n)
+    stations.push(...points)
+    if (t.demiS) stations.push(...points.reverse().map((f) => 1 - f))
   }
+  stations.push(1)
   const bord = (x: number) =>
     stations.map((f) => point(surTrajet(t, f), x, f === 0 ? -marge : f === 1 ? marge : 0))
   return [[...bord(centre - demi), ...bord(centre + demi).reverse()]]
@@ -75,7 +83,18 @@ type Triangle = Point[]
 function decouper(rail: Rail) {
   const triangles: Triangle[] = []
   const points: Point[] = []
-  const contours = plan(rail.piece).empreinte.map(([contour]) => contour)
+  // Les variantes d'un pont n'ont besoin que du rectangle au sol pour l'aperçu.
+  // Garder le calcul des rainures et embouts pour la référence effectivement affichée.
+  const pont = rail.piece.trajets[0].pont
+  const r = largeur / 2
+  const contours: XY[][] = pont
+    ? [[[-r, 0], [r, 0], [r, pont.emprise], [-r, pont.emprise], [-r, 0]]]
+    : plan(rail.piece).empreinte.map(([contour]) => contour)
+  if (rail.piece.abords) {
+    const { demiLargeur: l, retrait: a } = rail.piece.abords
+    const b = rail.piece.trajets[0].vers.y - a
+    contours.push([[-l, a], [l, a], [l, b], [-l, b], [-l, a]])
+  }
   if (rail.passage) {
     const milieu = rail.piece.trajets[0].longueur / 2
     const a = milieu - demiPassage, b = milieu + demiPassage
@@ -111,6 +130,30 @@ export function sommets(r: Rail) {
   return surface(r).points
 }
 
+// Rectangle au sol, dans les axes du plateau. Les tenons emboîtés sont
+// déjà contenus dans la pièce voisine ; seuls les tenons libres dépassent.
+export function dimensions(rails: Rail[], libres: Reseau['libres']) {
+  if (!rails.length) return null
+  let gauche = Infinity, droite = -Infinity, bas = Infinity, haut = -Infinity
+  function inclure(x0: number, x1: number, y0: number, y1: number) {
+    gauche = Math.min(gauche, x0)
+    droite = Math.max(droite, x1)
+    bas = Math.min(bas, y0)
+    haut = Math.max(haut, y1)
+  }
+  for (const rail of rails) {
+    const { minX, maxX, minY, maxY } = surface(rail)
+    inclure(minX, maxX, minY, maxY)
+  }
+  const r = tenon.diametre / 2
+  for (const bout of libres) {
+    if (!bout.tenon) continue
+    const [x, y] = point(bout, 0, tenon.avanceCentre)
+    inclure(x - r, x + r, y - r, y + r)
+  }
+  return { largeur: droite - gauche, profondeur: haut - bas }
+}
+
 // Les triangles sont orientés dans le sens trigonométrique par triangulateShape.
 // Si les trois points de B sont à droite d'un bord de A, ils ne se recouvrent pas.
 // On néglige uniquement les arrondis de triangulation des contours (en mm).
@@ -123,15 +166,55 @@ function separes(a: Triangle, b: Triangle) {
     return b.every((t) => dx * (t.y - p.y) - dy * (t.x - p.x) <= epsilon)
   })
 }
-// Un passage inférieur n'est pas une jonction. Seule une droite au sol,
-// perpendiculaire et entièrement sous la voûte, peut passer sous le pont.
+// Dans le repère du pont, découper chaque arête de la voie courbe entre
+// les deux flancs. Les extrema de la projection sont aux bouts des segments.
+function courbeSousArche(haut: Rail, bas: Rail) {
+  const pont = haut.piece.trajets[0].pont!
+  const d = direction(haut.cap)
+  const bord = sommets(bas)
+  // 5 mm de réserve en courbe, plus l’arrondi des cordes de bande().
+  const marge = 5 + 0.02
+  const r = largeur / 2 + marge
+  let min = Infinity, max = -Infinity
+  let x = 0, y = 0
+  for (let i = -1; i < bord.length; i++) {
+    const p = bord[i < 0 ? bord.length - 1 : i]
+    const dx = p.x - haut.x, dy = p.y - haut.y
+    const u = dx * d.y - dy * d.x, v = dx * d.x + dy * d.y
+    if (i >= 0 && Math.min(x, u) <= r && Math.max(x, u) >= -r) {
+      const a = Math.abs(x) <= r ? y : y + (Math.sign(x) * r - x) * (v - y) / (u - x)
+      const b = Math.abs(u) <= r ? v : v + (Math.sign(u) * r - u) * (y - v) / (x - u)
+      min = Math.min(min, a, b)
+      max = Math.max(max, a, b)
+    }
+    x = u
+    y = v
+  }
+  return min <= max && pont.centres.some((centre) => {
+    const ecart = Math.max(centre - min, max - centre) + marge
+    return sousArche(ecart, pont.ouverture) - profil.hauteur >= hauteurLibreMin
+  })
+}
+// Projeter la voie du dessous sur l'axe du pont, d'un flanc à l'autre. Il faut
+// dégager toute la largeur sur toute la traversée, même en plusieurs droites.
 function sousTablier(haut: Rail, bas: Rail) {
   const pont = haut.piece.trajets[0].pont
+  if (pont && !bas.passage && bas.piece.famille === 'virage') return courbeSousArche(haut, bas)
   if (!pont || bas.passage || !['courte', 'droite', 'longue'].includes(bas.piece.famille)) return false
-  if (Math.abs((haut.cap - bas.cap) % 180) !== 90) return false
+  const angle = (bas.cap - haut.cap) % 180
+  if (![45, 90, 135].includes(Math.abs(angle))) return false
   const d = direction(haut.cap)
-  const ecart = (bas.x - haut.x) * d.x + (bas.y - haut.y) * d.y - pont.emprise / 2
-  return sousArche(Math.abs(ecart) + largeur / 2) - profil.hauteur >= hauteurLibreMin
+  const dx = bas.x - haut.x, dy = bas.y - haut.y
+  const x = dx * d.y - dy * d.x, y = dx * d.x + dy * d.y
+  const sin = Math.sin(angle * rad), cos = Math.cos(angle * rad)
+  const croisement = y - x * cos / sin
+  // À 45°, les deux empreintes de 40 mm requièrent 48,28 mm de chaque côté,
+  // et non 20 mm comme à angle droit. Le point le plus excentré est le plus bas.
+  const demi = (largeur / 2) * (1 + Math.abs(cos)) / Math.abs(sin)
+  return pont.centres.some((centre) => {
+    const ecart = Math.abs(croisement - centre) + demi
+    return sousArche(ecart, pont.ouverture) - profil.hauteur >= hauteurLibreMin
+  })
 }
 export function obstacle(r: Rail, posees: Rail[], reseau: Reseau): string {
   for (const port of bouts(r)) {
@@ -254,6 +337,11 @@ export function modele(rail: Rail) {
       groupe.add(bloc)
     } else {
       groupe.add(volume(corps, bas, 0, fonce), volume(dessus, g.profondeur, bas, bois))
+    }
+    const decor = habillage(rail.piece)
+    if (decor) {
+      for (const mesh of decor.children) mesh.castShadow = mesh.receiveShadow = true
+      groupe.add(...decor.children)
     }
     modeles.set(rail.piece, groupe)
   }

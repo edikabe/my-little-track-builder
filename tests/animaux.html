@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : trouver les animaux hors du cadre des rails</title>
+  <p id="resultat">Vérification en cours…</p>
+  <canvas style="width: 1100px; height: 760px"></canvas>
+  <script type="module">
+    import { Scene, Vector3 } from 'three'
+    import { connexions, exemple } from '../src/prototype/reseau.ts'
+    import { atelier } from '../src/prototype/vue.ts'
+    const resultat = document.querySelector('#resultat'), canvas = document.querySelector('canvas')
+    const image = () => new Promise(requestAnimationFrame)
+    let scene, camera
+    Scene.prototype.onAfterRender = function (_, __, vue) { scene = this; camera = vue }
+    try {
+      const vue = atelier(canvas, canvas, () => {})
+      vue.taille()
+      for (const [nom, univers, animal] of [
+        ['lac', 'montagne', 'loup'], ['boucle', 'campagne', 'renard'], ['arches', 'campagne', 'sanglier'],
+      ]) {
+        const rails = exemple(nom)
+        vue.circuit(rails, connexions(rails))
+        vue.reglerUnivers(univers)
+        vue.reglerDensite(100)
+        vue.cadrer()
+        await image()
+        if (!vue.observerAnimal(animal)) throw Error(`${animal} introuvable`)
+        await image()
+        const pre = scene.getObjectByName(animal)
+        const p = pre.getWorldPosition(new Vector3()).project(camera)
+        if (Math.abs(p.x) > 0.1 || Math.abs(p.y) > 0.25 || camera.zoom < 3) throw Error(`${animal} mal cadré`)
+        vue.reglerDensite(0)
+        await image()
+        if (vue.observerAnimal(animal)) throw Error('Animal absent encore proposé')
+      }
+      resultat.textContent = 'OK : les trois animaux sont cadrés à la demande et disparaissent à 0 %.'
+    } catch (e) {
+      resultat.textContent = `Échec : ${e.message}`
+      throw e
+    }
+  </script>
+</html>

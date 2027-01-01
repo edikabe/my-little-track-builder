@@ -63,7 +63,7 @@ test('la section commune donne deux rainures de 8 mm à 25 mm d’entraxe sur ch
 })
 
 test('les deux rainures restent espacées de 25 mm à l’intérieur des virages', () => {
-  for (const piece of pieces.filter((p) => p.famille === 'virage')) {
+  for (const piece of pieces.filter((p) => ['virage', 'grand', 'quart', 'epingle', 'chicane'].includes(p.famille))) {
     const [t] = piece.trajets
     const arc = t.longueur - t.avant - t.apres
     for (const f of [0.25, 0.5, 0.75]) {
@@ -127,6 +127,7 @@ test('les trajectoires parcourent les tangentes et l’arc sans saut ni changeme
       proche(p.x, t.vers.x)
       proche(p.y, t.vers.y)
       proche(Math.cos((p.cap - t.vers.cap) * rad), 1)
+      proche(Math.cos((t.de.cap + 180 + t.angle - t.vers.cap) * rad), 1)
     }
 })
 
@@ -261,7 +262,7 @@ test('le train traverse la grande boucle puis continue dans le huit sans marche 
 })
 
 test('chaque pièce retirée des circuits fermés peut être reposée depuis chaque côté', () => {
-  for (const modele of ['huit', 'boucle', 'pont']) {
+  for (const modele of ['huit', 'boucle', 'pont', 'arches', 'ruban']) {
     const rails = exemple(modele)
     for (const retire of rails) {
       const restants = rails.filter((r) => r !== retire)
@@ -280,12 +281,16 @@ test('chaque pièce retirée des circuits fermés peut être reposée depuis cha
   }
 })
 
-test('pont : raccords plats, rampes symétriques et sommet à 72 mm', () => {
-  for (const piece of pieces.filter((p) => p.famille === 'pont')) {
+test('les six ponts historiques gardent leurs raccords plats, rampes symétriques et sommet à 72 mm', () => {
+  const origine = pieces.filter((p) => /^PONT-[AD](-FF|-MM)?$/.test(p.id))
+  assert.equal(origine.length, 6)
+  for (const piece of origine) {
     const [t] = piece.trajets
     const pont = t.pont
     assert.ok(t.longueur > pont.emprise)
     proche(pont.emprise, piece.diagonale ? 300 * Math.SQRT2 : 400)
+    proche(pont.ouverture, 80)
+    proche(pont.centre, pont.emprise / 2)
     for (const distance of [0, 20]) {
       const p = surTrajet(t, distance / t.longueur)
       proche(p.z, 0)
@@ -307,9 +312,10 @@ test('pont : raccords plats, rampes symétriques et sommet à 72 mm', () => {
   }
 })
 
-test('les six ponts sont chacun un seul bloc fermé, raccords et voûte compris', () => {
-  const ponts = pieces.filter((p) => p.famille === 'pont')
-  assert.equal(ponts.length, 6)
+test('toutes les variantes de pont sont un seul bloc fermé, raccords et voûte compris', () => {
+  const ponts = pieces.filter((p) => p.trajets[0].pont)
+  assert.equal(ponts.filter((p) => p.famille === 'pont').length, 84)
+  assert.equal(ponts.length, 96)
   for (const piece of ponts) {
     const pont = piece.trajets[0].pont
     const geo = blocPont(pont, plan(piece).corps[0][0])
@@ -414,7 +420,7 @@ test('le train et son wagon passent dessus puis dessous sans changer de voie ni 
 })
 
 test('chaque aiguillage oriente le train depuis le tronc, une branche rejoint toujours le tronc', () => {
-  for (const famille of ['deux', 'trois', 'y']) {
+  for (const famille of ['deux', 'trois', 'y', 'bretelle']) {
     for (const depart of options('droite')) {
       const cible = bouts(depart)[1]
       for (const initial of options(famille, cible).filter((r) => accoles(cible, bouts(r)[0]))) {

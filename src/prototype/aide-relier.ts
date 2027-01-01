@@ -11,7 +11,7 @@ export function aideRelier(boutsLibres?: number, continuer?: () => void) {
   const destination = aide.querySelector('#link-destination')!
   if (!continuer) {
     destination.innerHTML =
-      'Touche le <b>+</b> de départ, puis <b>Relier</b>. S’il y a plusieurs arrivées, choisis une <b>coche verte ✓</b>.'
+      'Touche la <b>chaîne bleue</b> à côté du <b>+</b> de départ. S’il y a plusieurs arrivées, choisis une <b>coche verte ✓</b>.'
   } else if (boutsLibres === 2) {
     destination.innerHTML =
       '<b>Le départ est choisi.</b> Il ne reste qu’un autre bout libre : ce sera automatiquement l’arrivée.'

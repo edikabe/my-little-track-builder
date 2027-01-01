@@ -1,0 +1,46 @@
+<g xmlns="http://www.w3.org/2000/svg">
+  <!-- Parement profilé blanc et framboise. -->
+  <defs>
+    <linearGradient id="coque-tgv" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#deeff8"/><stop offset="1" stop-color="#92aebe"/></linearGradient>
+    <linearGradient id="ecran-tgv" x2="0" y2="1"><stop stop-color="#193d57"/><stop offset="1" stop-color="#071a30"/></linearGradient>
+    <g id="touche-tgv"><rect width="14" height="8" rx="4" fill="#6383a1"/><path d="M4 1h6" stroke="#b6cadd" stroke-width="2"/></g>
+  </defs>
+  <path d="M4 152 39 85Q50 63 80 59L121 53Q156 10 212 10H468Q524 10 559 53L600 59Q630 63 641 85L676 152" fill="url(#coque-tgv)" stroke="#19283e" stroke-width="6"/>
+  <path d="M16 152 47 89Q57 70 82 67L126 61Q161 18 215 18H465Q519 18 554 61L598 67Q623 70 633 89L664 152" stroke="#e62658" stroke-width="6"/>
+  <path d="M27 152 55 95Q63 78 85 75L132 69Q161 26 215 26H465Q519 26 548 69L595 75Q617 78 625 95L653 152" fill="#182a43"/>
+  <!-- Écran panoramique, secteurs de vitesse et repère lumineux. -->
+  <rect x="134" y="32" width="274" height="117" rx="26" fill="url(#ecran-tgv)" stroke="#476682" stroke-width="3"/>
+  <path d="M141 63Q141 38 163 38H376L268 142H157Q141 142 141 123Z" fill="#fff" opacity=".04"/>
+  <g transform="translate(200 87)">
+    <path d="M-36 32a48 48 0 1 1 72 0" stroke="#275576" stroke-width="12" stroke-linecap="round"/>
+    <path d="M-35 31A47 47 0 0 1-3-47M3-47A47 47 0 0 1 38-28" stroke="#6cf2ff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M42-21Q56 5 35 31" stroke="#ff6682" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-36-16l7 3M0-40v7M36-16l-7 3" stroke="#d7faff" stroke-width="3"/>
+    <g class="aiguille"><path d="M-4 0 0-40 4 0Z" fill="#fff"/><circle cy="-48" r="5" fill="white"/></g>
+    <circle r="7" fill="#6af2ff"/><circle r="4" fill="#102344"/>
+  </g>
+  <path d="M267 51v80" stroke="#35607e" stroke-width="2"/>
+  <rect x="280" y="56" width="120" height="33" rx="12" fill="#255673"/>
+  <path d="M316 46h48" stroke="#64ecff" stroke-width="4" stroke-linecap="round"/>
+  <!-- Profil du duplex et barre de traction. -->
+  <path d="M64 127h56m-48-13h48m-40-13h40m-32-13h32" stroke="#0d182e" stroke-linecap="round" stroke-width="8"/>
+  <path d="M64 127h56m-48-13h48m-40-13h40m-32-13h32" stroke="#6de7ff" stroke-linecap="round" stroke-width="4" stroke-dasharray="5 5"/>
+  <rect x="531" y="84" width="77" height="37" rx="9" fill="#0a1e35"/>
+  <path d="M539 93h30q11 0 19 8l11 9h-60Z" fill="#ecfcff"/>
+  <path d="M539 96h26v3h-26m0 5h26v3h-26m33-11q7 0 13 6h-8Z" fill="#316080"/>
+  <path d="M539 101h31l6 5h16" stroke="#ec356a" stroke-width="2"/>
+  <use href="#touche-tgv" x="539" y="130"/><use href="#touche-tgv" x="560" y="130"/><use href="#touche-tgv" x="581" y="130"/>
+  <!-- Manipulateur à large poignée, en avant du pupitre. -->
+  <g transform="translate(471 119)">
+    <path d="M-47-10A48 48 0 0 1 47-10" stroke="#09182a" stroke-width="14" stroke-linecap="round"/>
+    <path d="M-47-10A48 48 0 0 1 47-10" stroke="#69eeff" stroke-width="5" stroke-dasharray="3 7"/>
+    <circle r="27" fill="url(#metal)" stroke="#0d1b32" stroke-width="4"/>
+    <g class="manette">
+      <path d="M-11 0-16-60H16L11 0Z" fill="#bcd6e4" stroke="#0d1b32" stroke-width="5"/>
+      <rect x="-28" y="-73" width="56" height="35" rx="12" fill="#22354d" stroke="#0d1b32" stroke-width="4"/>
+      <rect x="-24" y="-70" width="48" height="18" rx="7" fill="#ef3362"/>
+      <path d="M-14-67H14" stroke="#ffa9b3" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <circle r="12" fill="#203c53"/><circle r="5" fill="#75f1ff"/>
+  </g>
+</g>

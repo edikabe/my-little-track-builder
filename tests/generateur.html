@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Générateur de circuits · Essai d’interface</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Générateur de test" width="390" height="740"></iframe>
+  <script type="module">
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    const essai = 'generateur-' + Date.now()
+    const cle = 'edikabe.my-little-track-builder.circuit.test.' + essai
+    const copie = 'edikabe.my-little-track-builder.circuits.test.' + essai + ':mon lac'
+    const el = (s) => cadre.contentDocument.querySelector(s)
+    const clic = (s) => el(s).click()
+    const lire = () => JSON.parse(localStorage.getItem(cle))
+    const pause = () => new Promise(resolve => setTimeout(resolve, 30))
+    function verifier(condition, cause) {
+      if (!condition) throw new Error(cause)
+    }
+    async function charger() {
+      await new Promise(resolve => {
+        cadre.onload = resolve
+        cadre.src = '../?essai=' + essai
+      })
+      const fin = performance.now() + 12000
+      while (!el('#splash.ready') && performance.now() < fin) await pause()
+      verifier(el('#splash.ready'), 'Premier rendu absent')
+    }
+    function panneau() {
+      const dialogue = el('#generation')
+      verifier(dialogue.open && !el('#circuits').open, 'Le générateur doit rester ouvert, sans la carte')
+      verifier(dialogue.scrollWidth <= dialogue.clientWidth, 'Panneau trop large')
+      verifier(el('#frame').getBoundingClientRect().top >= dialogue.getBoundingClientRect().bottom, 'Tracé masqué')
+    }
+    function ouvrir() {
+      verifier(!el('#generation').open, 'Générateur déjà ouvert')
+      clic('#generator')
+      panneau()
+    }
+    function proposer(mode) {
+      panneau()
+      const action = mode === 'encore' ? '#idea-again' : '#generate-' + mode
+      verifier(!el(action).hidden && !el(action).disabled, 'Mode absent : ' + mode)
+      clic(action)
+    }
+    async function attendre() {
+      const fin = performance.now() + 8000
+      while (el('#generation').ariaBusy === 'true' && performance.now() < fin) await pause()
+      verifier(!el('#idea-keep').hidden && !el('#idea-keep').disabled, el('#idea-message').textContent)
+      await pause()
+      panneau()
+    }
+    function garder() {
+      clic('#idea-keep')
+      panneau()
+      verifier(el('#idea-keep').hidden && !el('#generate-agrandir').hidden, 'Agrandis absent après adoption')
+      verifier(!el('#idea-undo').hidden && !el('#idea-play').hidden, 'Annuler ou démarrage absent')
+    }
+    try {
+      await charger()
+      verifier(!lire(), 'Stockage non isolé')
+      verifier(el('#idea-before svg') && el('#idea-after svg'), 'Flèches absentes')
+      verifier(el('header #generator')?.textContent.trim() === 'Générateur', 'Accès direct absent')
+      verifier(!el('#circuits [id^=generate-]'), 'Le générateur est encore dans Circuits')
+      clic('#presets')
+      el('#circuit-name').value = 'Mon lac'
+      clic('#save-circuit button')
+      clic('#circuits-close')
+      const original = localStorage.getItem(copie)
+      verifier(original, 'Copie du lac absente')
+      clic('.plus')
+      clic('[data-famille=droite]')
+      ouvrir()
+      proposer('completer')
+      clic('#idea-close')
+      await pause()
+      verifier(!el('#generation').open && !lire(), 'Résultat tardif après fermeture')
+      verifier(!el('#bar').hidden && el('#bar .accept'), 'Outil de pose non restauré')
+      clic('#bar .cancel')
+      ouvrir()
+      proposer('completer')
+      await attendre()
+      verifier(!lire(), 'Aperçu enregistré')
+      clic('#idea-board')
+      panneau()
+      verifier(!el('#generate-completer').hidden && el('#generate-agrandir').hidden, 'Mauvais retour au lac')
+      clic('#idea-history button')
+      garder()
+      const ferme = lire()
+      verifier(ferme.rails.length > 10 && ferme.passe.length === 1, 'Complétion non groupée')
+      verifier(!el('.plus'), 'Réseau resté ouvert')
+      proposer('agrandir')
+      await attendre()
+      garder()
+      verifier(lire().rails.length > ferme.rails.length && lire().passe.length === 2, 'Détour absent')
+      clic('#idea-undo')
+      panneau()
+      verifier(JSON.stringify(lire().rails) === JSON.stringify(ferme.rails), 'Ancien trajet perdu')
+      clic('#idea-close')
+      clic('#presets')
+      verifier(el('#circuit-name').value === 'Mon lac', 'Nom du lac perdu après modification')
+      clic('#circuits-close')
+      const avant = localStorage.getItem(cle)
+      clic('#play')
+      ouvrir()
+      proposer('surprise')
+      await attendre()
+      const nom = el('#idea-name').textContent
+      const titre = el('#idea-number').textContent
+      cadre.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
+      verifier(localStorage.getItem(cle) === avant, 'Raccourci Annuler actif pendant l’aperçu')
+      verifier(cadre.contentWindow.getComputedStyle(el('#scene')).visibility === 'visible', 'Plateau masqué')
+      verifier(cadre.contentWindow.getComputedStyle(el('#undo')).visibility === 'hidden', 'Éditeur encore actif')
+      proposer('encore')
+      await attendre()
+      verifier(el('#idea-number').textContent !== titre && el('#idea-history button svg path'), 'Seconde idée absente')
+      cadre.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+      verifier(el('#idea-name').textContent === nom && el('#idea-before').disabled, 'Aperçu précédent perdu')
+      clic('#idea-after')
+      verifier(el('#idea-after').disabled, 'Aperçu suivant perdu')
+      clic('#idea-history button')
+      verifier(el('#idea-name').textContent === nom, 'Mauvaise vignette')
+      cadre.contentDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      verifier(!el('#generation').open && el('#play').textContent === 'Pause', 'La marche ne reprend pas')
+      verifier(localStorage.getItem(cle) === avant && !el('#redo').disabled, 'Futur ou sauvegarde modifiés')
+      clic('#play')
+      cadre.width = 1200
+      await pause()
+      ouvrir()
+      proposer('surprise')
+      await attendre()
+      proposer('agrandir')
+      await attendre()
+      verifier(el('#idea-number').textContent.startsWith('Aperçu 2 / 2'), 'Agrandissement de la surprise absent')
+      verifier(localStorage.getItem(cle) === avant, 'La surprise a été adoptée implicitement')
+      garder()
+      verifier(lire().passe.length === ferme.passe.length + 1, 'Plusieurs étapes pour une adoption')
+      const adopte = localStorage.getItem(cle)
+      proposer('surprise')
+      await attendre()
+      clic('#idea-close')
+      verifier(localStorage.getItem(cle) === adopte, 'Fermer un aperçu a annulé une adoption')
+      clic('#presets')
+      verifier(!el('#circuit-name').value, 'La surprise agrandie a hérité du nom du lac')
+      verifier(localStorage.getItem(copie) === original, 'Copie du lac écrasée')
+      clic('[data-example=vide]')
+      ouvrir()
+      verifier(el('#generate-completer').hidden && el('#generate-agrandir').hidden, 'Action impossible sur plateau vide')
+      await attendre()
+      garder()
+      clic('#idea-play')
+      verifier(!el('#generation').open && el('#play').textContent === 'Pause', 'Train non démarré')
+      const garde = lire().rails
+      verifier(garde.length > 0, 'Surprise vide')
+      await charger()
+      verifier(!el('.plus') && el('#count').textContent === garde.length + ' pièces', 'Proposition non restaurée')
+      clic('#undo')
+      verifier(!lire().rails.length, 'Retour au plateau vide impossible')
+      resultat.textContent = 'OK : génération, complétion, agrandissement, historique, fermeture et sauvegarde.'
+    } catch (e) {
+      resultat.textContent = 'Échec : ' + e.message
+      throw e
+    } finally {
+      localStorage.removeItem(cle)
+      localStorage.removeItem(copie)
+    }
+  </script>
+</html>

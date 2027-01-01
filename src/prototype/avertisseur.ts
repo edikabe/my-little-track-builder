@@ -135,6 +135,34 @@ function sifflet(audio: AudioContext, train: Rame, debut: number) {
   }
 }
 
+// Deux frappes du même timbre métallique. Boucler le signal entier permet
+// de finir le « ding-ding » même au relâchement, sans minuterie en arrière-plan.
+function cloche(audio: AudioContext, train: Rame, debut: number, destination: AudioNode = audio.destination) {
+  const source = audio.createBufferSource()
+  const frequence = audio.sampleRate
+  source.buffer = audio.createBuffer(1, frequence, frequence)
+  const canal = source.buffer.getChannelData(0)
+  const ecart = Math.round(0.21 * frequence)
+  for (let i = 0; i < canal.length - ecart; i++) {
+    const t = i / frequence, phase = 2 * Math.PI * train.avertisseur[0] * t
+    const corps = Math.sin(phase) + 0.38 * Math.sin(phase * 1.006)
+    const frappe = 0.5 * Math.sin(phase * 2.71) + 0.22 * Math.sin(phase * 4.15)
+    const son = 0.08 * Math.min(1, t * 500) * (corps * Math.exp(-8 * t) + frappe * Math.exp(-23 * t))
+    canal[i] += son
+    canal[i + ecart] += 0.86 * son
+  }
+  source.loop = true
+  source.connect(destination)
+  source.start(debut)
+  return () => { source.loop = false }
+}
+
+export function signal(train: Rame) {
+  if (train.id === 'tramway') return { nom: 'Cloche', jouer: cloche }
+  if (train.id === 'vapeur') return { nom: 'Sifflet', jouer: sifflet }
+  return { nom: 'Klaxon', jouer: klaxon }
+}
+
 export function avertisseur(bouton: HTMLButtonElement, rame: () => Rame) {
   let audio: AudioContext | undefined
   let appui: { source: string | number; relacher: () => void } | undefined
@@ -157,7 +185,7 @@ export function avertisseur(bouton: HTMLButtonElement, rame: () => Rame) {
       // n’a pas fini de réveiller le contexte lors du premier appui.
       if (audio.state !== 'running') void audio.resume().catch(indisponible)
       const train = rame()
-      const jouer = train.id === 'vapeur' ? sifflet : klaxon
+      const { jouer } = signal(train)
       appui = { source, relacher: jouer(audio, train, audio.currentTime) }
       bouton.classList.add('enfonce')
     } catch {

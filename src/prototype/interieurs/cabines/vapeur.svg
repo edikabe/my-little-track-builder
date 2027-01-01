@@ -1,0 +1,64 @@
+<g xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="cuivre"><stop stop-color="#6c2919"/><stop offset=".28" stop-color="#ffa15e"/><stop offset=".45" stop-color="#ffd193"/><stop offset=".68" stop-color="#db632c"/><stop offset="1" stop-color="#8c391c"/></linearGradient>
+    <linearGradient id="laiton" x2="0" y2="1"><stop stop-color="#fff5a2"/><stop offset=".25" stop-color="#f9b743"/><stop offset=".55" stop-color="#cc752b"/><stop offset=".84" stop-color="#f5af46"/><stop offset="1" stop-color="#813d19"/></linearGradient>
+    <linearGradient id="chaudiere" x2="0" y2="1"><stop stop-color="#ff8152"/><stop offset=".22" stop-color="#d53626"/><stop offset="1" stop-color="#761e22"/></linearGradient>
+    <radialGradient id="braises" cy="1" r=".95"><stop stop-color="#ffec83"/><stop offset=".5" stop-color="#fa6725"/><stop offset="1" stop-color="#45171b"/></radialGradient>
+    <g id="rivet"><circle r="6" fill="#692118"/><circle cy="-1" r="4.5" fill="url(#laiton)"/></g>
+    <g id="tuyau">
+      <rect x="-10" y="0" width="20" height="104" fill="url(#cuivre)" stroke="#632815" stroke-width="3"/>
+      <rect x="-14" y="-6" width="28" height="12" rx="4" fill="url(#laiton)" stroke="#632815"/>
+      <rect x="-14" y="59" width="28" height="12" rx="4" fill="url(#laiton)" stroke="#632815"/>
+    </g>
+  </defs>
+  <!-- Deux conduites coudées et le dos de la chaudière, tôle rouge cerclée d'or. -->
+  <path d="M17 151V91Q17 54 54 54H626Q663 54 663 91V151" stroke="#4e231b" stroke-width="26"/>
+  <path d="M17 151V91Q17 54 54 54H626Q663 54 663 91V151" stroke="url(#laiton)" stroke-width="19"/>
+  <path d="M36 153V84Q36 67 54 67H123Q172 29 248 38Q340-26 432 38Q508 29 557 67H626Q644 67 644 84V153" fill="url(#chaudiere)" stroke="#52211c" stroke-width="6"/>
+  <path d="M255 39Q340-18 425 39M44 74H124M556 74H636" stroke="#ffcc72" stroke-width="5"/>
+  <use href="#tuyau" x="17" y="84"/><use href="#tuyau" x="663" y="84"/>
+  <use href="#rivet" x="268" y="49"/><use href="#rivet" x="412" y="49"/>
+  <use href="#rivet" x="292" y="36"/><use href="#rivet" x="388" y="36"/>
+  <!-- La petite porte du foyer laisse voir les flammes. -->
+  <path d="M49 151V119a39 39 0 0 1 78 0v32" fill="#412724" stroke="url(#laiton)" stroke-width="5"/>
+  <path d="M59 145v-26a29 29 0 0 1 58 0v26Z" fill="url(#braises)"/>
+  <g class="flammes">
+    <path d="M67 143q-10-12 2-31 1 12 7 11 13-12 7-25 16 8 15 32 8-7 9-14 10 16 1 27Z" fill="#ffb72c"/>
+    <path d="M79 143q-9-9 10-24 0 12 8 15l4-5q4 9-1 14Z" fill="#fff396"/>
+  </g>
+  <path d="M58 141h60m-60-14h60M70 115v29m36-29v29" stroke="#572720" stroke-width="5"/>
+  <!-- Manomètre émaillé et plaque de constructeur. -->
+  <g transform="translate(200 87)">
+    <circle r="62" fill="url(#laiton)" stroke="#582418" stroke-width="5"/>
+    <circle r="53" fill="#693e27"/><circle r="48" fill="url(#verre)"/>
+    <circle r="41" stroke="#533426" stroke-width="6" stroke-dasharray="2.3 6.28"/>
+    <path d="M20-32a38 38 0 0 1 16 21" stroke="#d73b24" stroke-width="6"/>
+    <path class="aiguille" d="M-5 9 0-39 5 9Z" fill="#412525"/>
+    <circle r="9" fill="url(#laiton)" stroke="#593624" stroke-width="3"/>
+    <path d="M-43-4A43 43 0 0 1 32-28L-37 18Z" fill="#fff" opacity=".35"/>
+  </g>
+  <path d="M309 38Q340 12 371 38L352 46H328Z" fill="url(#laiton)" stroke="#743720" stroke-width="3"/>
+  <rect x="271" y="52" width="138" height="96" rx="22" fill="url(#laiton)" stroke="#632819" stroke-width="4"/>
+  <rect x="280" y="60" width="120" height="81" rx="16" fill="#422734"/>
+  <path d="M291 120h98" stroke="#b2753c" stroke-width="2"/>
+  <!-- Le volant rouge tourne avec la commande d'allure. -->
+  <g transform="translate(477 91)">
+    <circle r="51" fill="#5b231f" stroke="url(#laiton)" stroke-width="5"/>
+    <circle r="36" fill="url(#cuivre)"/><circle r="25" fill="#512b25"/>
+    <g class="manette">
+      <path d="M0-41V41M-36-21 36 21M36-21-36 21" stroke="#b51e21" stroke-width="11"/>
+      <circle r="44" stroke="#5d1415" stroke-width="20"/><circle r="44" stroke="#ef3e27" stroke-width="14"/>
+      <path d="M-43-9a44 44 0 0 1 83-9" stroke="#ff9866" stroke-width="4" stroke-linecap="round"/>
+      <circle cy="-44" r="12" fill="url(#laiton)" stroke="#681f16" stroke-width="3"/>
+    </g>
+    <circle r="16" fill="url(#laiton)" stroke="#7c3018" stroke-width="4"/><circle r="6" fill="#633023"/>
+  </g>
+  <!-- Niveau d'eau et raccords de cuivre. -->
+  <use href="#tuyau" x="560" y="55"/><use href="#tuyau" x="626" y="81"/>
+  <rect x="579" y="47" width="26" height="91" rx="10" fill="#3b2530" stroke="#632615" stroke-width="4"/>
+  <rect x="583" y="76" width="18" height="56" rx="5" fill="#4bcac9"/>
+  <path d="M587 55v71" stroke="#e9ffff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <path d="M595 64h7m-7 11h7m-7 11h7m-7 11h7m-7 11h7m-7 11h7" stroke="#fff3d3" stroke-width="3"/>
+  <rect x="574" y="39" width="36" height="15" rx="6" fill="url(#laiton)" stroke="#642719"/>
+  <rect x="574" y="127" width="36" height="15" rx="6" fill="url(#laiton)" stroke="#642719"/>
+</g>

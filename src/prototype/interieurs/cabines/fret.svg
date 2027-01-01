@@ -1,0 +1,57 @@
+<g xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="tole" x2="0" y2="1"><stop stop-color="#59d695"/><stop offset=".18" stop-color="#0a9e61"/><stop offset=".82" stop-color="#056347"/><stop offset="1" stop-color="#134a3c"/></linearGradient>
+    <pattern id="hachures" width="26" height="18" patternUnits="userSpaceOnUse" patternTransform="skewX(-31)">
+      <rect width="26" height="18" fill="#182931"/><rect width="13" height="18" fill="#ffc72c"/>
+    </pattern>
+    <g id="boulon"><path d="M-7 0-4-6H4L7 0 4 6H-4Z" fill="#bdcbd0" stroke="#1c3439" stroke-width="2"/><circle r="3" fill="#6e8292"/></g>
+    <g id="interrupteur">
+      <rect x="-10" y="-23" width="20" height="47" rx="4" fill="#152b33"/>
+      <rect x="-7" y="-19" width="14" height="23" rx="3" fill="url(#metal)"/>
+      <rect x="-7" y="-2" width="14" height="10" rx="3" fill="#d5e0dc"/>
+    </g>
+  </defs>
+  <!-- Deux blocs d'acier vissés, bande de sécurité et plaque du locotracteur. -->
+  <path d="M3 152V70L19 54H113V36L130 19H389L406 36V54H657L677 74V152" fill="url(#metal)" stroke="#172d37" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M10 153V74L23 61H122V40L133 28H385L397 40V61H654L670 77V153" fill="url(#tole)"/>
+  <path d="M16 70H122v13H16ZM535 70H658v13H535Z" fill="url(#hachures)"/>
+  <path d="M11 151H669" stroke="#263b41" stroke-width="9"/>
+  <use href="#boulon" x="22" y="96"/><use href="#boulon" x="22" y="134"/>
+  <use href="#boulon" x="653" y="96"/><use href="#boulon" x="653" y="134"/>
+  <rect x="36" y="91" width="78" height="46" rx="6" fill="#112832"/>
+  <text x="75" y="111" fill="#f2f9f2" font-size="17" font-weight="950" font-style="italic" text-anchor="middle">FRET</text>
+  <text x="75" y="129" fill="#abcec5" font-size="13" font-weight="900" text-anchor="middle">BB 27000</text>
+  <!-- Grand indicateur carré à graduation orange. -->
+  <rect x="131" y="38" width="138" height="103" rx="9" fill="#13232e" stroke="#223e45" stroke-width="4"/>
+  <rect x="137" y="44" width="126" height="91" rx="6" fill="#142e35" stroke="#507580"/>
+  <g transform="translate(200 87)">
+    <path d="M-51-6Q0-61 51-6" stroke="#ffb842" stroke-width="11" stroke-dasharray="3 6"/>
+    <path d="M-48-5Q0-52 48-5" stroke="#ed8733" stroke-width="2"/>
+    <path d="M-47 8h13M34 8h13M-7-40H7" stroke="#ffeea9" stroke-width="4"/>
+    <path class="aiguille" d="M-4 0 0-31 4 0Z" fill="#fff5bd"/>
+    <circle r="6" fill="#fd9c41"/>
+  </g>
+  <path d="M142 124h116" stroke="#ed9e41" stroke-width="6" stroke-dasharray="6 3"/>
+  <rect x="279" y="39" width="116" height="18" rx="4" fill="#0a4f3d"/>
+  <path d="M292 48h90" stroke="#8edaba" stroke-width="6" stroke-dasharray="4 5"/>
+  <rect x="280" y="60" width="120" height="82" rx="5" fill="#192f37" stroke="#92b2ad" stroke-width="3"/>
+  <rect x="284" y="64" width="112" height="55" rx="4" fill="#0d212d"/>
+  <!-- Manipulateur de traction orange sur sabot cranté. -->
+  <g transform="translate(474 121)">
+    <path d="M-58 28V-38L-33-66H33L58-38V28Z" fill="url(#face)" stroke="#162933" stroke-width="5"/>
+    <path d="M-46-12A48 48 0 0 1 46-12" stroke="#10202b" stroke-width="19" stroke-linecap="square"/>
+    <path d="M-46-12A48 48 0 0 1 46-12" stroke="#e9ebd8" stroke-width="9" stroke-dasharray="3 10"/>
+    <circle r="25" fill="url(#metal)" stroke="#162933" stroke-width="5"/>
+    <g class="manette">
+      <path d="M-6 0-14-77H14L6 0Z" fill="#1c3646" stroke="#10202b" stroke-width="4"/>
+      <path d="M-3-15-6-61" stroke="#66818c" stroke-width="5"/>
+      <rect x="-33" y="-92" width="66" height="36" rx="7" fill="#ef6227" stroke="#442d28" stroke-width="5"/>
+      <path d="M-27-82H27" stroke="#ffa458" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-23-73H24" stroke="#aa4027" stroke-width="6" stroke-dasharray="4 7"/>
+    </g>
+    <circle r="12" fill="#25384a"/><use href="#boulon"/>
+  </g>
+  <use href="#interrupteur" x="556" y="115"/><use href="#interrupteur" transform="translate(582 115) scale(1 -1)"/>
+  <path d="M601 129 620 96 639 129Z" fill="#ffc72c" stroke="#202f30" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M619 105h6l-5 9h6l-11 11 3-8h-5Z" fill="#243036"/>
+</g>

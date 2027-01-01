@@ -36,7 +36,7 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   let position = somme(arriere) + origine.trajet.longueur / 2
   // Par défaut, montrer le convoi entier sur la ligne droite ou dégager le croisement du huit.
   if (!centrerSurRail && deuxDroites) position += origine.trajet.longueur / 2 + 35
-  if (!centrerSurRail && tour && depart.piece.famille === 'croisement') position += tour / 3
+  if (!centrerSurRail && tour && ['croisement', 'losange'].includes(depart.piece.famille)) position += tour / 3
   // Indexer les passages sur le trajet effectivement emprunté, pas à vol d’oiseau.
   const passages = new Map<Rail, number[]>()
   let abscisse = 0
@@ -74,10 +74,17 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
   }
   // La rame peut changer sans recréer le parcours : conserver sa position et son sens.
   // Sur une ligne trop courte, retirer les véhicules de queue plutôt que les empiler.
+  const tient = (recul: number) => recul === 0 || longueur >= recul + 94
+  const minimum = (queue: number) => queue ? queue + 29 : 24
+  avancer.distanceBout = (reculs: readonly number[]) => {
+    const min = minimum(reculs.filter(tient).at(-1) ?? 0)
+    if (sens > 0) return tour ? Infinity : Math.max(0, max - Math.max(min, position))
+    return avant.cycle === 0 ? Infinity : Math.max(0, (tour ? position : Math.min(position, max)) - min)
+  }
   function avancer(delta: number, reculs: readonly number[] = [0, 70]) {
-    const presents = reculs.filter((r) => r === 0 || longueur >= r + 94)
+    const presents = reculs.filter(tient)
     reculQueue = presents[presents.length - 1] ?? 0
-    const min = presents.length === 1 ? 24 : reculQueue + 29
+    const min = minimum(reculQueue)
     if (avant.cycle !== 0) position = Math.max(position, min)
     if (!tour) position = Math.min(max, position)
     position += delta * sens
@@ -107,6 +114,15 @@ export function parcours(depart: Rail, reseau: Reseau, centrerSurRail = true) {
       if (direction < 0 && centre <= fin) distance = Math.min(distance, debut - centre)
     }
     return Math.max(0, distance)
+  }
+  avancer.tient = tient
+  avancer.reculQueue = () => reculQueue
+  // Échantillonner le tracé de part et d’autre d’une voiture sans déplacer
+  // le convoi, ni inventer du rail au-delà des deux extrémités libres.
+  avancer.devant = (distance: number) => {
+    let cible = position + distance
+    if (!tour) cible = Math.min(cible, longueur - 1e-6)
+    return lire(avant.cycle === 0 ? cible : Math.max(0, cible))
   }
   avancer.inverser = () => { sens *= -1 }
   avancer.recule = () => sens < 0

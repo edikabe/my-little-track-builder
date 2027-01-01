@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 152" fill="none">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#acc9d3"/><stop offset=".16" stop-color="#7391a6"/><stop offset=".84" stop-color="#3a576e"/><stop offset="1" stop-color="#263c54"/>
+    </linearGradient>
+    <linearGradient id="face" x2="0" y2="1"><stop stop-color="#314b61"/><stop offset="1" stop-color="#1c3246"/></linearGradient>
+    <radialGradient id="verre" cx=".39" cy=".36" r=".65"><stop stop-color="#fff"/><stop offset=".87" stop-color="#fffae5"/><stop offset="1" stop-color="#bfaf96"/></radialGradient>
+    <g id="vis"><circle r="4" fill="#adc7d0"/><path d="m-1 2 2-4" stroke="#354d5e" stroke-width="2" stroke-linecap="round"/></g>
+    <g id="ouies" stroke-linecap="round" stroke-width="6"><path stroke="#7792a5" d="M0 0h44M0 12h44M0 24h44M0 36h44"/><path stroke="#122637" d="M0-2h44M0 10h44M0 22h44M0 34h44"/></g>
+    <g id="couronne"><circle r="51" fill="#112739"/><circle r="48" fill="url(#metal)"/><circle r="42" fill="url(#verre)" stroke="#213449" stroke-width="3"/>
+      <circle r="34" stroke="#344b58" stroke-width="4" stroke-dasharray="1.7 5.42 1.7 5.42 1.7 5.42"/>
+      <path d="M-30 24A38 38 0 0 1 11-36" stroke="#28c09b" stroke-width="4"/>
+      <path d="M14-35A38 38 0 0 1 33-18" stroke="#ffbd43" stroke-width="4"/>
+      <path d="M34-15A38 38 0 0 1 31 22" stroke="#f25b44" stroke-width="4"/>
+    </g>
+    <g id="fleche"><path d="M-19 0H19M7-11 19 0 7 11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/></g>
+  </defs>
+  <!-- Une planche par rame. Le cadran est centré en (200, 87) ; le nom,
+       le sens et les voyants sont alignés sous la verticale x = 340. -->
+  <g class="planche"></g>
+  <text class="allure" x="200" y="112" text-anchor="middle" fill="#233c4e" font-size="17" font-weight="900">×1</text>
+  <g transform="translate(20 23)">
+    <text class="rame" x="320" y="60" fill="var(--plaque, #d6ffff)" text-anchor="middle" font-size="18" font-weight="850"></text>
+    <g transform="translate(320 81)" color="#61ffd2"><g class="sens"><use href="#fleche"/></g><path class="pause" d="M-5-7V7M5-7V7" stroke="#ffd262" stroke-width="6" stroke-linecap="round"/></g>
+    <circle class="marche" cx="288" cy="110" r="6"/><circle class="arret" cx="311" cy="110" r="6"/>
+    <g class="phare" fill="currentColor"><path d="M345 103q17 0 15 7t-15 7q-6-7 0-14"/><path d="M339 105h-9m9 5h-9m9 5h-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g>
+  </g>
+</svg>

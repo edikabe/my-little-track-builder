@@ -6,8 +6,9 @@ import { sousArche } from '../src/prototype/pont.ts'
 import { connexions, exemple, options, bouts, profil } from '../src/prototype/reseau.ts'
 import { parcours } from '../src/prototype/train.ts'
 
-test('la galerie propose quatre rames dont le TGV M à trois véhicules, toutes dans le gabarit du pont', () => {
-  assert.equal(new Set(rames.map((r) => r.id)).size, 4)
+test('la galerie propose cinq rames dont le TGV M à trois véhicules, toutes dans le gabarit du pont', () => {
+  assert.equal(rames.length, 5)
+  assert.equal(new Set(rames.map((r) => r.id)).size, rames.length)
   assert.equal(rames[0].id, 'tgv-m')
   assert.equal(rames[0].reculs.length, 3)
   for (const rame of rames) {

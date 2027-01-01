@@ -4,7 +4,13 @@ import '@fontsource-variable/nunito'
 import './style.css'
 import {
   ArrowLeftRight,
+  ArrowLeft,
+  Armchair,
+  Clapperboard,
+  Navigation,
+  SkipForward,
   Construction,
+  Dices,
   Flashlight,
   Megaphone,
   Blocks,
@@ -30,15 +36,21 @@ import {
   MoonStar,
   MousePointerClick,
   Link2,
+  Link2Off,
   Package,
   Pause,
+  Pencil,
   Play,
   Plus,
   Redo2,
   RotateCw,
+  Save,
   Scan,
+  Scaling,
   Settings,
   ShoppingCart,
+  Sparkles,
+  SlidersHorizontal,
   TrainFront,
   Trash2,
   Trees,
@@ -48,26 +60,30 @@ import {
   createIcons,
 } from 'lucide'
 import {
-  accoles,
-  bouts,
   connexions,
   estAiguillage,
   voieActive,
-  familles,
+  classiques,
+  aventures,
+  repere,
   type Famille,
   exemple,
-  options,
   type Bout,
   type Point,
   type Piece,
   type Rail,
 } from './reseau'
 import { acceptePassage } from './passage'
+import { encombrement } from './dimensions'
 import { obstacle, sommets } from './rails'
+import { emplacement, remplacements, type Emplacement } from './modifier'
+import { orientations } from './orienter'
 import { chercherArrivees, relier, type Resultat } from './relier'
 import { boiteDeSession } from './boite'
 import { aideRelier } from './aide-relier'
 import { placerMenu } from './menu'
+import { candidats, orientations as sensDePose, type Proposition } from './pose'
+import { menuPont } from './menu-pont'
 import { atelier } from './vue'
 import { commandesLocales } from './commande'
 import { poste, indiquerSens } from './conduite'
@@ -75,6 +91,8 @@ import { galerie } from './galerie'
 import { guide } from './guide'
 import { commandesCiel } from './ciel'
 import { sauvegarde } from './sauvegarde'
+import { mesCircuits } from './mes-circuits'
+import { generateur } from './generateur/interface'
 import { visiteGuidee } from './visite'
 
 const el = (id: string) => document.getElementById(id)!
@@ -84,7 +102,14 @@ const icone = (node: Parameters<typeof createElement>[0]) =>
 createIcons({
   icons: {
     ArrowLeftRight,
+    ArrowLeft,
+    Armchair,
+    Clapperboard,
+    Navigation,
+    SkipForward,
+    TrainFront,
     Construction,
+    Dices,
     Flashlight,
     Megaphone,
     Blocks,
@@ -94,6 +119,7 @@ createIcons({
     Box,
     Check,
     ChevronDown,
+    ChevronLeft,
     ChevronRight,
     ChevronUp,
     Volume2,
@@ -108,9 +134,13 @@ createIcons({
     Play,
     Plus,
     Redo2,
+    RotateCw,
+    Save,
     Scan,
+    Scaling,
     Settings,
     ShoppingCart,
+    Sparkles,
     Trash2,
     Trees,
     Undo2,
@@ -154,8 +184,9 @@ let derniere: Famille | undefined
 type Liaison = { mode: 'relier'; port: Bout; cible?: Bout; resultat?: Resultat; controle: AbortController }
 type Selection = { mode: 'rail'; rail: Rail; point: Point }
 type Outil =
-  | { mode: 'choix'; port?: Bout }
-  | { mode: 'pose'; port?: Bout; propositions: ReturnType<typeof candidats>; index: number; clic: Point }
+  | { mode: 'choix'; place?: Emplacement; port?: Bout; aventure: boolean }
+  | { mode: 'pose'; place?: Emplacement; port?: Bout; propositions: Proposition[]; index: number; clic: Point; ajuster?: boolean }
+  | { mode: 'orienter'; rail: Rail; point: Point; propositions: ReturnType<typeof orientations>; index: number }
   | Selection
   | Liaison
 let outil: Outil | undefined
@@ -170,6 +201,50 @@ function miniature(piece: Piece) {
 const actualiserCommande = commandesLocales(miniature)
 const boite = boiteDeSession(miniature)
 const invitation = visiteGuidee(exercice)
+const suivreNom = mesCircuits('edikabe.my-little-track-builder.circuits' + suffixe, () => rails, (trace) => {
+  memoriser(trace)
+  vue.cadrer()
+})
+
+const generation = generateur(vue, () => {
+  const avant = { lecture, outil, rails, reseau }
+  const reprendreVue = vue.suspendre()
+  quitter()
+  vue.boutons(new Map())
+  if (avant.outil?.mode === 'orienter' || avant.outil?.mode === 'rail' || modification(avant.outil)) vue.circuit(rails, reseau)
+  return {
+    rails, ouverts: reseau.libres.length,
+    garder: (idee) => memoriser(idee.rails, undefined, idee.modification),
+    annuler: () => historique(passe, futur),
+    fermer(lancer) {
+      if (rails === avant.rails) {
+        // Même après « Garder » puis « Annuler », les outils doivent retrouver
+        // leurs propres bouts et le train sa position de départ.
+        ;({ lecture, outil, reseau } = avant)
+        reprendreOutil()
+        indiquerVue(reprendreVue())
+      } else {
+        // Conserver les préférences, jamais la marche sur l'ancien réseau.
+        reprendreVue()
+        quitter()
+        actualiser()
+        vue.cadrer()
+        if (lancer) jouer()
+      }
+      if (!outil) bouton(lancer ? 'play' : 'generator').focus({ preventScroll: true })
+    },
+  }
+})
+
+function modification(actif?: Outil) {
+  if (actif?.mode === 'choix' || actif?.mode === 'pose') return actif.place
+}
+
+function reprendreOutil() {
+  if (outil?.mode === 'choix') choisir(outil.port, outil.aventure, outil.place)
+  else if (outil?.mode === 'relier') void proposer(outil.port, outil.cible, outil.resultat)
+  else actualiser()
+}
 
 // Le lac d’essai utilise les vraies commandes, sans écrire dans l’historique ni les préférences.
 function exercice() {
@@ -186,11 +261,9 @@ function exercice() {
     quitter()
     enVisite = false
     ;({ rails, reseau, derniere, lecture, outil } = avant)
-    trains.choisir(rame)
+    trains.reprendre(rame)
     reprendreCiel()
-    if (outil?.mode === 'choix') choisir(outil.port)
-    else if (outil?.mode === 'relier') void proposer(outil.port, outil.cible, outil.resultat)
-    else actualiser()
+    reprendreOutil()
     indiquerVue(reprendreVue())
     if (!outil) (invitation.isConnected ? invitation : bouton('help')).focus({ preventScroll: true })
   }
@@ -214,24 +287,46 @@ async function proposer(port: Bout, cible?: Bout, connu?: Resultat) {
   vue.apercu(resultat.ajouts)
   commandes()
 }
+function demanderLiaison(port: Bout) {
+  if (enVisite) commencerLiaison(port)
+  else aideRelier(reseau.libres.length, () => commencerLiaison(port))
+}
 function commencerLiaison(port: Bout) {
   const autres = reseau.libres.filter((b) => b !== port)
   void proposer(port, autres.length === 1 ? autres[0] : undefined)
 }
-function choisir(port?: Bout) {
-  outil = { mode: 'choix', port }
-  bouton('link').hidden = !port || reseau.libres.length < 2
+// À la reprise, garder le coffret ouvert même si aucune pièce n’y a encore été choisie.
+function choisir(
+  port?: Bout,
+  aventure = outil?.mode === 'choix' ? outil.aventure : aventures.some((f) => f === derniere),
+  place?: Emplacement,
+) {
+  outil = { mode: 'choix', port, aventure, place }
+  el('choix-titre').textContent = place ? 'Modifier la pièce' : 'Choisis une pièce'
+  bouton('link').hidden = !!place || !port || reseau.libres.length < 2
   bouton('link').onclick = () => {
-    if (!port) return
-    if (enVisite) commencerLiaison(port)
-    else aideRelier(reseau.libres.length, () => commencerLiaison(port))
+    if (port) demanderLiaison(port)
   }
   vue.apercu()
-  const ordre = derniere ? [derniere, ...familles.filter((f) => f !== derniere)] : familles
+  const familles: readonly Famille[] = aventure ? aventures : classiques
+  // Ne calculer les collisions et les vignettes que pour le coffret ouvert.
+  // La visite guidée garde la droite classique en tête, même après un tunnel.
+  el('coffrets').hidden = enVisite
+  for (const id of ['classiques', 'aventures']) {
+    const actif = aventure === (id === 'aventures')
+    const tab = bouton(id)
+    tab.setAttribute('aria-pressed', String(actif))
+    tab.onclick = () => {
+      if (!actif) choisir(port, !aventure, place)
+      tab.focus({ preventScroll: true })
+    }
+  }
+  const ordre = derniere && familles.includes(derniere)
+    ? [derniere, ...familles.filter((f) => f !== derniere)] : familles
   const liste = el('pieces')
   liste.replaceChildren()
   for (const famille of ordre) {
-    const propositions = candidats(famille, port)
+    const propositions = place ? remplacements(famille, place) : candidats(famille, rails, reseau, port)
     const index = Math.max(
       0,
       propositions.findIndex((p) => !p.erreur),
@@ -256,7 +351,7 @@ function choisir(port?: Bout) {
         x: (event.detail ? event.clientX : rect.left + rect.width / 2) - zone.left,
         y: (event.detail ? event.clientY : rect.top + rect.height / 2) - zone.top,
       }
-      outil = { mode: 'pose', port, propositions, index, clic }
+      outil = { mode: 'pose', port, place, propositions, index, clic }
       actualiser()
     }
     btn.onpointerenter = (e) => {
@@ -292,27 +387,22 @@ function changer(liste: Rail[], selection?: Selection) {
   reseau = connexions(rails)
   actualiser()
 }
-function memoriser(liste: Rail[], selection?: Selection) {
+function memoriser(liste: Rail[], selection?: Selection, modification = true) {
   if (!enVisite) {
+    if (modification) suivreNom(rails, liste)
     passe.push(rails)
     futur.length = 0
   }
   changer(liste, selection)
+}
+function remplacer(rail: Rail, suivant: Rail) {
+  return rails.map((r) => (r === rail ? suivant : r))
 }
 function historique(depuis: Rail[][], vers: Rail[][]) {
   if (outil) return annuler()
   if (!depuis.length) return
   vers.push(rails)
   changer(depuis.pop()!)
-}
-function candidats(famille: Famille, port?: Bout) {
-  return options(famille, port, reseau.libres)
-    .map((rail) => ({
-      rail,
-      erreur: obstacle(rail, rails, reseau),
-      relie: bouts(rail).some((p) => reseau.libres.some((b) => b !== port && accoles(b, p))),
-    }))
-    .sort((a, b) => Number(b.relie) - Number(a.relie))
 }
 function action(texte: string, svg: Parameters<typeof icone>[0], faire: () => void, classe = '') {
   const b = document.createElement('button')
@@ -324,6 +414,19 @@ function action(texte: string, svg: Parameters<typeof icone>[0], faire: () => vo
   return b
 }
 
+function boutonOrienter(faire: () => void) {
+  const b = action('Orienter', RotateCw, faire, 'soft orient')
+  b.title = 'Orienter (R)'
+  b.setAttribute('aria-keyshortcuts', 'R')
+  return b
+}
+function parcourir(actif: Extract<Outil, { mode: 'orienter' }>) {
+  if (actif.propositions.length < 2) return
+  boutonOrienter(() => {
+    actif.index = (actif.index + 1) % actif.propositions.length
+    commandes()
+  })
+}
 function indication(texte: string, alerte = false) {
   const info = document.createElement('span')
   info.setAttribute('role', 'status')
@@ -409,26 +512,41 @@ function positionnerBoutons() {
     el('points').append(arrivee)
     marqueurs.set(arrivee, actif.cible)
   }
+  if (actif?.mode === 'orienter' || actif?.mode === 'pose') {
+    for (const bout of actif.propositions[actif.index].perdus ?? []) {
+      const point = document.createElement('span')
+      point.className = 'raccord repere detache'
+      point.innerHTML = icone(Link2Off)
+      point.setAttribute('role', 'img')
+      point.setAttribute('aria-label', `Raccord à défaire · ${bout.rail.piece.nom} ${bout.nom}`)
+      el('points').append(point)
+      marqueurs.set(point, bout)
+    }
+  }
   if (actif) {
     const menu = actif.mode === 'choix' ? catalogue : bar
     const cible =
-      actif.mode === 'rail'
+      actif.mode === 'rail' || actif.mode === 'orienter'
         ? actif.point
         : actif.mode === 'relier' && actif.cible
           ? { x: (actif.port.x + actif.cible.x) / 2, y: (actif.port.y + actif.cible.y) / 2 }
           : (actif.port ?? { x: 0, y: 0 })
     const contour =
-      actif.mode === 'pose'
+      actif.mode === 'orienter'
         ? actif.propositions.flatMap((p) => sommets(p.rail))
-        : actif.mode === 'rail'
-          ? sommets(actif.rail)
-          : actif.mode === 'relier'
-            ? (actif.resultat?.ajouts.flatMap(sommets) ?? [])
-            : []
+        : actif.mode === 'pose'
+          ? sensDePose(actif.propositions, actif.index).flatMap((p) => sommets(p.rail))
+          : actif.mode === 'rail'
+            ? sommets(actif.rail)
+            : actif.mode === 'relier'
+              ? (actif.resultat?.ajouts.flatMap(sommets) ?? [])
+              : []
+    // Garder aussi les anciens bouts visibles sous leurs repères de déconnexion.
+    if (actif.mode === 'orienter') contour.push(...sommets(actif.rail))
     if (actif.mode === 'choix') {
       const point = document.createElement('span')
       point.className = 'raccord'
-      point.innerHTML = icone(Plus)
+      point.innerHTML = icone(actif.place ? Pencil : Plus)
       el('points').append(point)
       marqueurs.set(point, cible)
     }
@@ -450,8 +568,20 @@ function positionnerBoutons() {
       btn.setAttribute('aria-label', btn.title)
       btn.setAttribute('aria-controls', 'catalogue')
       btn.onclick = () => choisir(port)
-      marqueurs.set(btn, port ?? { x: 0, y: 0 })
-      el('points').append(btn)
+      let marqueur: HTMLElement = btn
+      if (port && extremites.length > 1 && !enVisite) {
+        const lien = document.createElement('button')
+        lien.className = 'raccourci'
+        lien.innerHTML = icone(Link2)
+        lien.title = `Relier depuis ici · ${port.rail.piece.nom} ${port.nom} (${i + 1})`
+        lien.setAttribute('aria-label', lien.title)
+        lien.onclick = () => demanderLiaison(port)
+        marqueur = document.createElement('span')
+        marqueur.className = 'actions-bout'
+        marqueur.append(btn, lien)
+      }
+      marqueurs.set(marqueur, port ?? { x: 0, y: 0 })
+      el('points').append(marqueur)
     }
   }
   vue.boutons(marqueurs)
@@ -466,7 +596,10 @@ function commandes() {
   const destination = outil?.mode === 'relier' && !outil.cible
   bar.hidden = !outil || outil.mode === 'choix' || destination
   bar.classList.toggle('liaison', outil?.mode === 'relier')
-  hint.hidden = !!outil && !destination
+  bar.classList.toggle('selection', outil?.mode === 'rail')
+  bar.classList.toggle('orientation', outil?.mode === 'orienter')
+  bar.classList.toggle('pont', outil?.mode === 'pose' && !!outil.propositions[outil.index].reglage)
+  hint.hidden = lecture || (!!outil && !destination)
   const focus = bar.querySelector(':focus')?.classList
   bar.replaceChildren()
   const actif = outil
@@ -493,51 +626,85 @@ function commandes() {
       action('Annuler', X, annuler, 'cancel')
     }
   } else if (actif?.mode === 'pose') {
-    const p = actif.propositions[actif.index]
-    vue.apercu([p.rail], !!p.erreur)
-    if (p.erreur || p.relie) {
-      indication(
-        p.erreur || (p.rail.piece.fermeture ? `Raccord · ${p.rail.piece.fermeture}` : 'Relie les deux bouts'),
-        !!p.erreur,
-      )
+    const { propositions, index, place } = actif
+    const p = propositions[index]
+    const sens = sensDePose(propositions, index)
+    const montrer = (choix: Proposition) => {
+      actif.index = propositions.indexOf(choix)
+      commandes()
     }
-    action('Poser', Check, () => memoriser([...rails, p.rail]), 'accept').disabled = !!p.erreur
-    if (actif.propositions.length > 1)
-      action(
-        'Orienter',
-        RotateCw,
-        () => {
-          actif.index = (actif.index + 1) % actif.propositions.length
-          commandes()
-        },
-        'soft orient',
-      )
-    action('Changer', Blocks, () => choisir(actif.port), 'soft')
+    vue.apercu([p.rail], !!p.erreur)
+    if (p.reglage) menuPont(bar, propositions, p, !actif.port, !!actif.ajuster, montrer)
+    const aide = repere(p.rail.piece)
+    if (p.erreur) indication(p.erreur, true)
+    else if (p.perdus?.length) {
+      const n = p.perdus.length
+      indication(`${n} raccord${n > 1 ? 's' : ''} à défaire`, true)
+    } else if (place?.rail.passage && !p.rail.passage) indication('Passage à niveau retiré', true)
+    else if (p.relie && p.rail.piece.ports.length === 2)
+      indication(p.rail.piece.fermeture ? `Raccord · ${p.rail.piece.fermeture}` : 'Relie les deux bouts')
+    else if (aide) indication(aide)
+    action(place ? 'Valider' : 'Poser', Check, () => {
+      memoriser(place ? remplacer(place.rail, p.rail) : [...rails, p.rail])
+    }, 'accept').disabled = !!p.erreur
+    if (p.reglage) {
+      const ajuster = action('Ajuster', SlidersHorizontal, () => {
+        actif.ajuster = !actif.ajuster
+        commandes()
+      }, 'soft ajuster')
+      ajuster.setAttribute('aria-expanded', String(!!actif.ajuster))
+    }
+    if (sens.length > 1) {
+      const suivant = sens[(sens.indexOf(p) + 1) % sens.length]
+      boutonOrienter(() => montrer(suivant))
+    }
+    action('Changer', Blocks, () => choisir(actif.port, undefined, place), 'soft')
+    action('Annuler', X, annuler, 'cancel')
+  } else if (actif?.mode === 'orienter') {
+    const { rail, perdus } = actif.propositions[actif.index]
+    const apercu = remplacer(actif.rail, rail)
+    // Remplacer seulement dans la vue : montrer la route et les vrais joints,
+    // sans empiler deux rails ni modifier le réseau avant validation.
+    vue.circuit(apercu, connexions(apercu), rail)
+    const n = perdus.length
+    const avertissement = n ? ` · ${n} raccord${n > 1 ? 's' : ''} à défaire` : ''
+    indication(`Aperçu ${actif.index + 1}/${actif.propositions.length}${avertissement}`, !!n)
+    parcourir(actif)
+    action('Valider', Check, () => memoriser(apercu), 'accept')
     action('Annuler', X, annuler, 'cancel')
   } else if (actif?.mode === 'rail') {
     const rail = actif.rail
+    const autres = rails.filter((r) => r !== rail)
+    const voisins = connexions(autres)
+    const propositions = orientations(rail, autres, voisins)
+    const orienter = boutonOrienter(() => {
+      outil = { ...actif, mode: 'orienter', propositions, index: 0 }
+      commandes()
+    })
+    if (!propositions.length) {
+      orienter.disabled = true
+      indication('Aucune autre orientation possible', true)
+    }
     if (estAiguillage(rail)) {
-      const angle = voieActive(rail).angle * (rail.miroir ? -1 : 1)
-      indication(`Voie : ${angle === 0 ? 'tout droit' : angle > 0 ? 'à droite' : 'à gauche'}`)
+      const trajet = voieActive(rail)
+      const angle = (trajet.demiS ?? trajet).angle * (rail.miroir ? -1 : 1)
+      const sens = angle === 0 ? 'tout droit' : angle > 0 ? 'à droite' : 'à gauche'
+      indication(rail.piece.famille === 'bretelle' && angle ? `Voie parallèle ${sens}` : `Voie : ${sens}`)
       action(
         'Dévier',
         GitFork,
         () => {
           const suivant = { ...rail, voie: ((rail.voie ?? 0) + 1) % rail.piece.trajets.length }
-          memoriser(
-            rails.map((r) => (r === rail ? suivant : r)),
-            { ...actif, rail: suivant },
-          )
+          memoriser(remplacer(rail, suivant), { ...actif, rail: suivant })
         },
         'soft devier',
       )
     }
     if (acceptePassage(rail.piece)) {
       const suivant: Rail = { ...rail, passage: rail.passage ? undefined : true }
-      const autres = rails.filter((r) => r !== rail)
-      const erreur = suivant.passage && obstacle(suivant, autres, connexions(autres))
+      const erreur = suivant.passage && obstacle(suivant, autres, voisins)
       const passage = action(rail.passage ? 'Ôter route' : 'Passage', Construction, () => {
-        memoriser(rails.map((r) => r === rail ? suivant : r))
+        memoriser(remplacer(rail, suivant))
       }, 'soft passage')
       passage.title = rail.passage ? 'Enlever le passage à niveau' : 'Ajouter un passage à niveau'
       passage.setAttribute('aria-label', passage.title)
@@ -546,16 +713,13 @@ function commandes() {
         indication(erreur, true)
       }
     }
-    action('Retirer', Trash2, () => memoriser(rails.filter((r) => r !== actif.rail)), 'remove')
+    action('Modifier', Pencil, () => {
+      const place = emplacement(rail, autres, voisins)
+      choisir(place.port, aventures.some((f) => f === rail.piece.famille), place)
+    }, 'soft')
+    action('Retirer', Trash2, () => memoriser(autres), 'remove')
     action('Départ ici', TrainFront, () => jouer(actif.rail), 'accept')
     action('Annuler', X, annuler, 'cancel')
-  } else if (lecture) {
-    hint.innerHTML = `${icone(TrainFront)} ${reseau.libres.length ? 'En balade !' : 'En route !'}`
-    const construire = document.createElement('button')
-    construire.className = 'soft'
-    construire.innerHTML = icone(Blocks) + 'Construire'
-    construire.onclick = () => jouer()
-    hint.append(construire)
   } else if (!reseau.libres.length && rails.length) {
     hint.innerHTML = `${icone(CircleCheck)} Circuit fermé ! Lance le train.`
   } else {
@@ -564,22 +728,22 @@ function commandes() {
   }
   positionnerBoutons()
   if (!bar.hidden) {
-    const cible = focus?.contains('orient')
-      ? '.orient'
-      : focus?.contains('devier')
-        ? '.devier'
-        : 'button:not(:disabled)'
+    const classe = ['orient', 'devier', 'ajuster'].find((c) => focus?.contains(c) && bar.querySelector(`.${c}:not(:disabled)`))
+    const cible = classe ? `.${classe}` : 'button:not(:disabled,.remove)'
     bar.querySelector<HTMLButtonElement>(cible)?.focus({ preventScroll: true })
   }
 }
 function actualiser() {
-  vue.circuit(rails, reseau, outil?.mode === 'rail' ? outil.rail : undefined)
+  const place = modification(outil)
+  if (place) vue.circuit(place.autres, place.reseau)
+  else if (outil?.mode !== 'orienter') vue.circuit(rails, reseau, outil?.mode === 'rail' ? outil.rail : undefined)
   actualiserCommande(rails)
   bouton('undo').disabled = !(passe.length || outil)
   bouton('redo').disabled = !!outil || !futur.length
   bouton('clear').disabled = bouton('play').disabled = !rails.length
   const n = reseau.libres.length
   el('count').textContent = `${rails.length} pièce${rails.length === 1 ? '' : 's'}`
+  el('footprint').textContent = encombrement(rails, reseau)
   el('ends').textContent =
     !n && rails.length ? 'Circuit fermé' : `${n} bout${n === 1 ? '' : 's'} libre${n === 1 ? '' : 's'}`
   commandes()
@@ -587,11 +751,13 @@ function actualiser() {
 function jouer(depart?: Rail) {
   if (!rails.length) return
   arreterRecherche()
+  if (modification(outil)) vue.circuit(rails, reseau)
   outil = undefined
-  vue.apercu()
+  if (!vue.place) vue.apercu()
   if (depart) vue.circuit(rails, reseau, undefined, depart)
   lecture = !lecture
-  vue.jouer(lecture)
+  if (lecture) vue.jouer(true)
+  else vue.freiner()
   bouton('undo').disabled = !passe.length
   bouton('redo').disabled = !futur.length
   commandes()
@@ -608,7 +774,7 @@ canvas.addEventListener('pointercancel', () => {
   ancre = undefined
 })
 canvas.addEventListener('click', (e) => {
-  if (!clicSimple(e)) return
+  if (generation.open || !clicSimple(e)) return
   ancre = undefined
   if (outil) return annuler()
   const cible = vue.pointer(e)
@@ -619,6 +785,7 @@ canvas.addEventListener('click', (e) => {
   } else if (!rails.length) choisir()
 })
 canvas.addEventListener('pointermove', (e) => {
+  if (generation.open) return
   if (ancre && !clicSimple(e)) ancre = undefined
   if (!e.buttons && e.pointerType === 'mouse') canvas.style.cursor = vue.pointer(e) ? 'pointer' : 'grab'
 })
@@ -642,7 +809,8 @@ bouton('clear-confirm').onclick = () => {
   memoriser([])
   bouton('undo').focus({ preventScroll: true })
 }
-bouton('play').onclick = () => jouer(outil?.mode === 'rail' ? outil.rail : undefined)
+bouton('play').onclick = () => jouer(outil?.mode === 'rail' || outil?.mode === 'orienter' ? outil.rail : undefined)
+bouton('build').onclick = () => jouer()
 bouton('zoom-in').onclick = () => vue.zoom(1.2)
 bouton('zoom-out').onclick = () => vue.zoom(1 / 1.2)
 bouton('fit').onclick = () =>
@@ -663,14 +831,6 @@ function choisirVue(dessus: boolean) {
 }
 bouton('top').onclick = () => choisirVue(true)
 bouton('three').onclick = () => choisirVue(false)
-for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]'))
-  b.onclick = () => {
-    dialogue.close()
-    const ex = b.dataset.example
-    const modele = ex === 'huit' || ex === 'boucle' || ex === 'pont' || ex === 'village' ? ex : 'lac'
-    memoriser(ex === 'vide' ? [] : exemple(modele))
-    vue.cadrer()
-  }
 document.addEventListener('keydown', (e) => {
   if (enVisite || document.querySelector('dialog[open]')) return
   if (e.key === ' ') {
@@ -680,12 +840,16 @@ document.addEventListener('keydown', (e) => {
     if (!e.repeat) bouton('play').click()
     return
   }
+  if (vue.place) {
+    if (e.key === 'Escape') bouton('leave').click()
+    return
+  }
   if (e.key === 'Escape' && outil) annuler()
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     bouton(e.shiftKey ? 'redo' : 'undo').click()
   }
-  if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey)
+  if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !e.isComposing)
     bar.querySelector<HTMLButtonElement>('.orient')?.click()
 })
 

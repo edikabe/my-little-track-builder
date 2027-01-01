@@ -3,6 +3,7 @@ import {
   oblique,
   pas,
   pieces,
+  piecesDeBase,
   type Famille,
   type Piece,
   type Point,
@@ -58,27 +59,40 @@ function aligner(piece: Piece, cible: Bout, port: Port, miroir: boolean): Rail {
 
 // Si les deux bouts ont le même type, seule la pièce à poser change.
 // Aucun rail déjà posé ne change de longueur, de position ou de référence.
-function fermer(rail: Rail, entree: Port, libres: Bout[]): Rail {
+function fermer(rail: Rail, cible: Bout, entree: Port, libres: Bout[]): Rail {
   const { piece } = rail
-  if (piece.ports.length !== 2) return rail
+  if (!libres.length || piece.ports.length !== 2) return rail
   const sortie = bouts(rail).find((p) => p.nom !== entree.nom)!
   if (!libres.some((b) => faceAFace(b, sortie) && b.tenon === sortie.tenon)) return rail
-  const variante = pieces.find(
-    (p) =>
-      p.famille === piece.famille &&
-      p.diagonale === piece.diagonale &&
-      p.fermeture &&
-      p.ports[0].tenon === entree.tenon,
-  )!
+  // Les doubles ont leur plat le plus court en A. Garder l'arche au même
+  // endroit en retournant la référence si le plat le plus court était en B.
+  const reglage = piece.trajets[0].pont?.reglage
+  const variante = pieces.find((p) => {
+    if (p.famille !== piece.famille || p.diagonale !== piece.diagonale) return false
+    if (!p.fermeture || p.ports[0].tenon !== entree.tenon) return false
+    if (!reglage) return true
+    const autre = p.trajets[0].pont!.reglage
+    return (
+      autre.arche === reglage.arche &&
+      autre.a === Math.min(reglage.a, reglage.b) &&
+      autre.b === Math.max(reglage.a, reglage.b)
+    )
+  })!
+  if (reglage && reglage.a > reglage.b)
+    return aligner(variante, cible, variante.ports[entree.nom === 'A' ? 1 : 0], false)
   return { ...rail, piece: variante }
 }
 
 // Le catalogue montre une carte par famille. Chaque possibilité correspond à
 // une référence physique de la gamme, y compris les diagonales et fermetures.
 export function options(famille: Famille, cible?: Bout, libres: Bout[] = [], inclureDoubles = false): Rail[] {
+  return poses(piecesDeBase.filter((p) => p.famille === famille), cible, libres, inclureDoubles)
+}
+
+export function poses(references: Piece[], cible?: Bout, libres: Bout[] = [], inclureDoubles = false): Rail[] {
   const liste: Rail[] = []
-  for (const piece of pieces) {
-    if (piece.famille !== famille || (piece.fermeture && !inclureDoubles)) continue
+  for (const piece of references) {
+    if (piece.fermeture && !inclureDoubles) continue
     const faces = piece.reversible ? [false, true] : [false]
     if (!cible) {
       if (piece.ports[0].tenon) continue
@@ -89,12 +103,13 @@ export function options(famille: Famille, cible?: Bout, libres: Bout[] = [], inc
         }
       continue
     }
+    const pont = piece.trajets[0].pont
+    const symetrique = !oblique(piece.ports[1].cap) && (!pont || pont.platA === pont.platB)
     for (const port of piece.ports) {
       // Avec un stock limité, un double peut aussi servir au milieu d'un raccord.
-      // Une droite à deux embouts identiques n'a qu'une pose distincte.
-      if (piece.fermeture && famille !== 'virage' && port.nom === 'B') continue
+      if (piece.fermeture && symetrique && port.nom === 'B') continue
       if (port.tenon === cible.tenon || oblique(cible.cap - port.cap) !== piece.diagonale) continue
-      for (const miroir of faces) liste.push(fermer(aligner(piece, cible, port, miroir), port, libres))
+      for (const miroir of faces) liste.push(fermer(aligner(piece, cible, port, miroir), cible, port, libres))
     }
   }
   return liste
@@ -109,17 +124,18 @@ export function voieActive(r: Rail, entree = 'A'): Trajet {
   return r.piece.trajets.find((t) => t.de.nom === entree || t.vers.nom === entree)!
 }
 
-export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont' | 'village'): Rail[] {
+export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont' | 'village' | 'arches' | 'ruban'): Rail[] {
   const rails: Rail[] = []
   // Utiliser les mêmes variantes que le menu +, en imposant le cap de sortie.
-  function ajouter(cible: Bout, famille: Famille, angle = 0) {
+  function ajouter(cible: Bout, famille: Famille, angle = 0, miroir?: boolean) {
     for (const rail of options(famille, cible, connexions(rails).libres)) {
+      if (miroir !== undefined && rail.miroir !== miroir) continue
       const ports = bouts(rail)
-      if (famille === 'deux' && !accoles(cible, ports[0])) continue
-      const sortie = ports.find((b) => (b.cap - cible.cap - angle) % 360 === 0)
+      if (estAiguillage(rail) && !accoles(cible, ports[0])) continue
+      const sortie = ports.find((b) => !accoles(cible, b) && (b.cap - cible.cap - angle) % 360 === 0)
       if (!sortie) continue
       rails.push(rail)
-      return { sortie, branche: ports[1] }
+      return { sortie, branche: ports[1], deviation: ports[2] }
     }
     throw new Error(`Impossible de poser ${famille} vers ${cible.cap + angle}°`)
   }
@@ -127,7 +143,47 @@ export function exemple(modele: 'lac' | 'huit' | 'boucle' | 'pont' | 'village'):
     for (let i = 0; i < nombre; i++) bout = ajouter(bout, 'virage', angle).sortie
     return bout
   }
-  if (modele === 'pont') {
+  if (modele === 'arches') {
+    // Deux bretelles en cascade de chaque côté du viaduc. Un pas de voie
+    // entre les branches ne suffirait pas : leur entraxe est celui des arches.
+    const viaduc = { ...options('viaduc')[0], x: -6 * pas }
+    rails.push(viaduc)
+    for (const bout of bouts(viaduc)) {
+      let p = ajouter(bout, 'quart', 90).sortie
+      p = ajouter(p, 'tunnel').sortie
+      p = ajouter(p, 'droite').sortie
+      p = ajouter(p, 'quart', 90).sortie
+      p = ajouter(p, 'longue').sortie
+      p = ajouter(p, 'quart', 90).sortie
+      const premiere = ajouter(p, 'bretelle', 0, bout.tenon)
+      const seconde = ajouter(premiere.sortie, 'bretelle', 0, !bout.tenon)
+      let gauche = ajouter(premiere.deviation, 'droite').sortie
+      gauche = ajouter(gauche, 'droite').sortie
+      // Les trois dernières droites passent sous les arches, hors aiguillages.
+      if (bout.tenon) for (const voie of [gauche, seconde.sortie, seconde.deviation]) ajouter(voie, 'droite')
+    }
+  } else if (modele === 'ruban') {
+    // Un seul parcours : le train franchit les deux axes du croisement oblique.
+    const centre = { ...options('losange')[0], x: -2 * pas }
+    rails.push(centre)
+    const [, est, , sudEst] = bouts(centre)
+    let p = ajouter(est, 'droite').sortie
+    p = ajouter(p, 'droite').sortie
+    p = ajouter(p, 'quart', -90).sortie
+    p = ajouter(p, 'tunnel').sortie
+    p = ajouter(p, 'quart', -90).sortie
+    p = ajouter(p, 'suspendu').sortie
+    p = ajouter(p, 'epingle', 180, true).sortie
+    ajouter(p, 'grand', 45)
+    p = ajouter(sudEst, 'grand', -45).sortie
+    p = ajouter(p, 'epingle', 180, false).sortie
+    p = ajouter(p, 'chicane', 0, false).sortie
+    p = ajouter(p, 'chicane', 0, false).sortie
+    p = ajouter(p, 'tunnel').sortie
+    p = ajouter(p, 'epingle', 180, false).sortie
+    p = ajouter(p, 'droite').sortie
+    ajouter(p, 'droite')
+  } else if (modele === 'pont') {
     // Un huit sans croisement à niveau. Trois droites passent sous l’arche.
     const pont = { ...options('pont')[0], x: -4 * pas }
     rails.push(pont)

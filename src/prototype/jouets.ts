@@ -203,13 +203,21 @@ export function vache(taches = charbon) {
     ovale(10, 26, s * 9.5, 2.4, 2.2, 5, taches)
     ovale(11.9, 26.2, s * 10.4, 0.85, 1.4, 3.2, rose)
     if (s > 0) ovale(16.6, 24, 5.5, 3.1, 4.2, 3.7, taches)
-    ovale(19, 23.5, s * 4.65, 1.6, 2.2, 1.6, 0x151526)
-    ovale(20, 24.4, s * 4.65 + 0.35, 0.65, 0.7, 0.65, 0xffffff)
   }
   ovale(19.6, 18.3, 0, 5.6, 4.8, 7.4, rose)
   for (const s of cotes) ovale(24, 20.2, s * 2.9, 0.95, 1.05, 0.9, 0x9f4b52)
   const tete = groupe(6, 16.5)
-  return { corps, patte, queue, tete }
+  for (const s of cotes) {
+    ovale(19, 23.5, s * 4.65, 1.6, 2.2, 1.6, 0x151526)
+    ovale(20, 24.4, s * 4.65 + 0.35, 0.65, 0.7, 0.65, 0xffffff)
+  }
+  const yeux = groupe(19, 23.5)
+  bloc(0, 3, 0, 11, 6, 10, 0xf6be43, 2)
+  for (const z of [-3, 3]) bloc(0, 3, z, 11.2, 6.2, 1, 0xb27630)
+  const foin = groupe()
+  ovale(0, 0, 0, 3, 2, 2, 0xe9f7ff)
+  const souffle = groupe()
+  return { corps, patte, queue, tete, yeux, foin, souffle }
 }
 
 // Les fenêtres et les lanternes s’allument ensemble. Toutes les sources sont
@@ -271,6 +279,43 @@ export function maison(toit: number) {
   bloc(11, 42, -10, 6, 17, 7, 0xc36643)
   bloc(11, 50, -10, 8, 3, 9, 0x8e4542)
   lampadaire(kit, -22, 17)
+  return terminer(groupe())
+}
+
+// Une petite halte de campagne : le quai et le banc donnent vers +Z,
+// l’allée du village arrive par l’autre porte.
+export function halte() {
+  const kit = atelier()
+  const { bloc, cyl, groupe } = kit
+  const { vitres, lampadaire, terminer } = facade()
+  const bleu = 0x16677a, toit = 0x258fa4, miel = 0xf6a440
+  bloc(0, 2, 0, 76, 4, 40, 0xc89268, 1.8)
+  bloc(0, 4, 0, 75.5, 2, 39.5, 0xffdfa8, 1)
+  bloc(0, 5, 16, 71, 0.5, 1.8, or)
+  bloc(-10, 18, -5, 39, 26, 25, creme, 1.5)
+  bloc(-10, 8, -5, 40, 5, 26, 0xe7a364)
+  for (const s of cotes) {
+    const z = -5 + s * 12.5
+    bloc(-10, 15, z, 10, 20, 2.5, bleu, 0.8)
+    vitres.bloc(-10, 19, z + s, 7, 9, 1, vitre)
+    for (const x of [-23, 3]) {
+      bloc(x, 19, z, 8.5, 12, 2.5, bleu)
+      vitres.bloc(x, 19, z + s, 6, 9, 1, vitre)
+      bloc(x, 19, z + s * 1.5, 1, 10, 1, creme)
+    }
+    // Une petite pendule lisible depuis les deux côtés de la voie.
+    cyl(-10, 32, -5 + s * 18, 8, 3, rouge, 'z')
+    cyl(-10, 32, -5 + s * 19.5, 6.5, 1, 0xfff9df, 'z')
+    bloc(-10, 34, -5 + s * 20, 1.4, 5, 1, nuit)
+    bloc(-8.5, 32.8, -5 + s * 20, 4, 1.4, 1, nuit, 0.5, 0.48)
+  }
+  bloc(-10, 30, -4, 47, 3, 35, bleu, 1.4)
+  bloc(-10, 33, -4, 44, 4, 32, toit, 2)
+  bloc(-10, 36, -4, 36, 3, 24, toit, 1.5)
+  for (const x of [17, 29]) bloc(x, 8, 5, 2, 7, 6, ardoise)
+  bloc(23, 12, 5, 20, 2, 7, miel)
+  bloc(23, 15, 2, 20, 6, 2, miel)
+  lampadaire(kit, 26, -10)
   return terminer(groupe())
 }
 

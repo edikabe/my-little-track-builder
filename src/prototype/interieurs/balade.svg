@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 177">
+  <defs>
+    <linearGradient id="fourrure" x2="0" y2="1"><stop stop-color="#fffbeb"/><stop offset="1" stop-color="#e4c698"/></linearGradient>
+    <linearGradient id="boitier" x2="0" y2="1"><stop stop-color="#ffbe49"/><stop offset="1" stop-color="#e87526"/></linearGradient>
+    <g id="oreille">
+      <rect x="-14" y="-35" width="28" height="70" rx="14" fill="url(#fourrure)" stroke="#b68159" stroke-width="2"/>
+      <rect x="-7" y="-24" width="14" height="51" rx="7" fill="#ffb49f"/>
+    </g>
+    <g id="oeil"><ellipse rx="4.5" ry="6" fill="#493437"/><circle cx="-1.6" cy="-2" r="1.7" fill="white"/></g>
+  </defs>
+  <ellipse cx="182" cy="153" rx="140" ry="12" fill="#834322" opacity=".24"/>
+  <!-- Carte de randonnée pliée en accordéon. -->
+  <g transform="rotate(7 215 128)">
+    <path d="M167 98 213 86 256 94 299 84 313 141 268 155 223 149 176 163Z" fill="#a96e40"/>
+    <path d="M167 94 213 82 256 90 299 80 313 137 268 151 223 145 176 159Z" fill="#fff9e3" stroke="#d5b68c" stroke-width="2"/>
+    <path d="M174 99 213 88 257 96 294 87 305 133 267 145 222 139 181 151Z" fill="#ace28b"/>
+    <path d="M211 115 232 95 241 106 250 98 274 122 236 120Z" fill="#4a9885"/>
+    <path d="M223 104 232 95 241 106 231 102Z" fill="white"/>
+    <path d="M213 82 223 145 268 151 256 90Z" fill="#33555a" opacity=".12"/>
+    <path d="M227 139Q249 113 266 125T301 115" stroke="#5accda" stroke-width="10" fill="none"/>
+    <path d="M192 135Q218 109 242 129T282 100" fill="none" stroke="#bd5c36" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/>
+    <path d="M282 116q-10-10-10-16a10 10 0 1 1 20 0q0 6-10 16" fill="#ee4939"/>
+    <circle cx="282" cy="100" r="4" fill="#fff9df"/>
+  </g>
+  <!-- Lapin photographe. -->
+  <ellipse cx="120" cy="132" rx="46" ry="29" fill="#149494"/>
+  <g transform="rotate(-8 118 85)">
+    <use href="#oreille" transform="translate(95 45) rotate(-17)"/>
+    <use href="#oreille" transform="translate(142 39) rotate(13)"/>
+    <rect x="67" y="47" width="105" height="77" rx="38" fill="url(#fourrure)" stroke="#b68159" stroke-width="2"/>
+    <use href="#oeil" x="96" y="82"/><use href="#oeil" x="142" y="82"/>
+    <path d="M113 88q6-4 12 0-5 9-6 7t-6-7" fill="#a45a51"/>
+    <path d="M108 97q4 6 11-2 6 8 11 2" fill="none" stroke="#734134" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M82 94h7m61 0h7" stroke="#f49b84" stroke-width="8" stroke-linecap="round"/>
+    <path d="m155 55 18-11-3 15 10 9-21-2-14 11 1-15-9-10Z" fill="#dc5445"/>
+    <circle cx="158" cy="61" r="5" fill="#ffad49"/>
+  </g>
+  <ellipse cx="82" cy="145" rx="21" ry="20" fill="url(#fourrure)"/><ellipse cx="78" cy="147" rx="12" ry="11" fill="#ffbea5"/>
+  <ellipse cx="161" cy="145" rx="21" ry="20" fill="url(#fourrure)"/><ellipse cx="165" cy="147" rx="12" ry="11" fill="#ffbea5"/>
+  <rect x="105" y="107" width="28" height="19" rx="4" fill="#314354"/>
+  <rect x="83" y="113" width="73" height="41" rx="8" fill="url(#boitier)" stroke="#9f4f28" stroke-width="2"/>
+  <rect x="137" y="118" width="12" height="7" rx="2" fill="white"/>
+  <circle cx="119" cy="133" r="18" fill="#253749" stroke="#fff0c4" stroke-width="4"/>
+  <circle cx="119" cy="133" r="11" fill="#167884"/><circle cx="116" cy="129" r="4.5" fill="#b5ffff"/>
+  <ellipse cx="82" cy="121" rx="15" ry="11" transform="rotate(-33 82 121)" fill="url(#fourrure)"/>
+  <ellipse cx="157" cy="130" rx="15" ry="11" transform="rotate(32 157 130)" fill="url(#fourrure)"/>
+  <!-- Crayon de couleur. -->
+  <g transform="translate(219 154) rotate(4)">
+    <path d="M-16 5 0 0H82V10H0Z" fill="#ffd090"/><path d="M-16 5-9 2V8Z" fill="#233647"/>
+    <rect width="83" height="10" rx="2" fill="#e74738"/><path d="M0 3H78" stroke="#ff9579" stroke-width="3"/>
+    <rect x="71" width="6" height="10" fill="#f2f6ea"/>
+  </g>
+</svg>

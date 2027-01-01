@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { profil } from './gamme.ts'
-import { sousArche, profilDesRampes, type Pont } from './pont.ts'
+import { profilVoute, profilDesRampes, type Pont } from './pont.ts'
 
 type XY = [number, number]
 type XYZ = [number, number, number]
@@ -8,7 +8,7 @@ type XYZ = [number, number, number]
 // Une seule peau fermée : les flancs descendent au sol de part et d'autre
 // de la voûte. Ni volume rapporté ni cloison entre les rampes et les appuis.
 export function blocPont(pont: Pont, contour: XY[]) {
-  const { emprise, plat, ouverture } = pont
+  const { emprise, platA, platB } = pont
   const { hauteur: h, rainures: g } = profil
   const bord = profil.largeur / 2
   const interieur = (g.entraxe - g.largeurOuverture) / 2
@@ -43,11 +43,12 @@ export function blocPont(pont: Pont, contour: XY[]) {
     [bord - 0.6, h],
     [bord, h - 0.6],
   ]
-  const voute: XY[] = Array.from({ length: 41 }, (_, i) => {
-    const offset = (-Math.cos((i * Math.PI) / 40) * ouverture) / 2
-    return [emprise / 2 + offset, sousArche(offset)]
-  })
-  const dessous: XY[] = [[plat, 0], [voute[0][0], 0], ...voute, [voute.at(-1)![0], 0], [emprise - plat, 0]]
+  const dessous: XY[] = [[platA, 0]]
+  for (const centre of pont.centres) {
+    const voute: XY[] = profilVoute(pont, centre).map(({ y, z }) => [y, z])
+    dessous.push([voute[0][0], 0], ...voute, [voute.at(-1)![0], 0])
+  }
+  dessous.push([emprise - platB, 0])
   const base = (x: number): XYZ[] => dessous.map(([y, z]) => [x, y, z])
   bande(base(bord), base(-bord))
   const flanc: XY[] = dessus.map(({ y, z }) => [y, z + h - 0.6])
@@ -64,7 +65,7 @@ export function blocPont(pont: Pont, contour: XY[]) {
 
   // Reprendre les contours exacts des tenons et encoches du catalogue.
   for (const y of [0, emprise]) {
-    const raccord = contour.filter(([x, t]) => Math.abs(x) < interieur && Math.abs(t - y) < plat)
+    const raccord = contour.filter(([x, t]) => Math.abs(x) < interieur && Math.abs(t - y) < pont.plat)
     const col = Math.abs(raccord[0][0])
     bande(
       raccord.map(([x, t]) => [x, t, h]),
@@ -75,7 +76,7 @@ export function blocPont(pont: Pont, contour: XY[]) {
       face(bout, (x, z) => [s * x, y, z], s < 0 !== y > 0)
     }
     if (y > 0) raccord.reverse()
-    const fin = y === 0 ? plat : emprise - plat
+    const fin = y === 0 ? platA : emprise - platB
     function platDuBout(r: number, z: number) {
       const forme: XY[] = [[-r, y], ...raccord, [r, y], [r, fin], [-r, fin]]
       face(forme, (x, t) => [x, t, z], z === 0, z === 0 ? ombre : bois)

@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { atelier, chassis, locomotive, wagon } from './jouets.ts'
+import { tramway } from './tramway.ts'
+import { composition, suite } from './composition.ts'
 
 const nuit = 0x1b2741,
   acier = 0x52647c,
@@ -170,18 +172,26 @@ function duplex() {
   return groupe().add(vitres.groupe())
 }
 
-function autorail(arriere = false) {
+function autorail(place: 'tete' | 'milieu' | 'queue' | 'seul' = 'tete') {
   const vitres = atelier(vitreJour)
   const { bloc, cyl, groupe } = chassis([-18, 18], 6.5, 57, 0x138589)
   bloc(0, 25.5, 0, 60, 27, 31, 0x09adac, 4)
   bloc(0, 30, 0, 61, 17, 31.4, 0xfff1cf, 4)
   bloc(0, 39, 0, 61, 5, 33, jaune, 2.5)
   bloc(0, 42, 0, 22, 3, 20, 0xffdf8f, 1.5)
-  bloc(29, 30, 0, 4, 11, 24, nuit, 2)
-  bloc(-33, 23, 0, 8, 18, 16, nuit, 2)
+  // Un autorail seul a deux cabines. Entre deux voitures, un soufflet remplace le pare-brise.
+  for (const bout of cotes) {
+    if (place === 'milieu' || (bout < 0 && place !== 'seul')) {
+      bloc(bout * 33, 23, 0, 8, 18, 16, nuit, 2)
+      continue
+    }
+    bloc(bout * 29, 30, 0, 4, 11, 24, nuit, 2)
+    for (const s of cotes) {
+      bloc(bout * 31, 30, s * 5.7, 1.3, 9, 9, bleu)
+      cyl(bout * 30, 18, s * 9, 2.6, 2, place === 'queue' || bout < 0 ? 0xff5f46 : 0xffec94, 'x')
+    }
+  }
   for (const s of cotes) {
-    bloc(31, 30, s * 5.7, 1.3, 9, 9, bleu)
-    cyl(30, 18, s * 9, 2.6, 2, arriere ? 0xff5f46 : 0xffec94, 'x')
     for (let i = 0; i < 4; i++) {
       bloc(-10 + i * 10, 30, s * 15.6, 8.4, 11, 1.4, nuit)
       vitres.bloc(-10 + i * 10, 30, s * 16.3, 6.8, 9, 0.55, 0x68b4d4)
@@ -190,7 +200,7 @@ function autorail(arriere = false) {
     bloc(-21, 30, s * 16.3, 6, 10, 1, nuit)
   }
   const modele = groupe().add(vitres.groupe())
-  if (arriere) for (const partie of modele.children) partie.rotation.y = Math.PI
+  if (place === 'queue') for (const partie of modele.children) partie.rotation.y = Math.PI
   return modele
 }
 
@@ -249,8 +259,8 @@ function bb27000() {
     bloc(33.8 * s, 17, 0, 2, 3, 28, gris, 1)
     cyl(32.4 * s, 39.4, 0, 1.45, 2, nuit, 'x')
     cyl(33.5 * s, 39.4, 0, 1, 1, s === 1 ? 0xfff4bd : gris, 'x')
+    bloc(33.25 * s, 33, 0, 0.8, 8, 23.7, bleu, 0.4, 0.19 * s)
     for (const cote of cotes) {
-      bloc(33.25 * s, 33, cote * 6.2, 0.8, 8, 11.3, bleu, 0.4, 0.19 * s)
       bloc(33 * s, 35.6, cote * 6.2, 0.65, 0.95, 9, reflet, 0.3, 0.19 * s)
       bloc(25 * s, 33, cote * 15.8, 8.5, 9, 0.9, nuit, 0.4)
       bloc(25 * s, 33, cote * 16.25, 6.4, 7, 0.55, bleu, 0.24)
@@ -282,17 +292,27 @@ function porteConteneurs() {
   return groupe()
 }
 
-// Les reculs sur la voie sont en millimètres depuis le véhicule de tête.
+const motriceArriere = () => motrice(true)
+const regionalSeul = () => autorail('seul')
+const voitureRegionale = () => autorail('milieu')
+const regionalArriere = () => autorail('queue')
+
+// Reculs en mm depuis la tête. Les yeux sont repérés sur chaque châssis
+// (+X vers l'avant du convoi, Y depuis le bas des roues).
 export const rames = [
   {
     id: 'tgv-m',
     avertisseur: [430, 290],
     nom: 'TGV M',
-    detail: 'Grande vitesse · Deux niveaux',
+    detail: 'Deux motrices · Duplex',
     vitesse: 165,
+    demarrage: 1.45,
+    freinage: 0.8,
+    cabine: { x: 14, y: 35 },
+    fenetres: [{ voiture: 1, x: -3, y: 33.5 }], // Étage du duplex, pas dans les motrices.
     phares: { x: 44, y: 20, ecart: 8, arriere: true },
-    reculs: [0, 73, 146],
-    modeles: () => [motrice(), duplex(), motrice(true)],
+    ...composition({ unite: 'voiture', minimum: 1, defaut: 1, pas: 73 },
+      (n) => [motrice, ...suite(n, duplex), motriceArriere]),
   },
   {
     id: 'vapeur',
@@ -300,9 +320,13 @@ export const rames = [
     nom: 'La vapeur',
     detail: 'Locomotive et rondins',
     vitesse: 90,
+    demarrage: 1.9,
+    freinage: 1.05,
+    cabine: { x: -18, y: 36 },
+    fenetres: [],
     phares: { x: 38, y: 28, ecart: 0 },
-    reculs: [0, 70],
-    modeles: () => [locomotive(), wagon()],
+    ...composition({ unite: 'wagon', minimum: 0, defaut: 1, pas: 70 },
+      (n) => [locomotive, ...suite(n, wagon)]),
   },
   {
     id: 'voyageurs',
@@ -310,9 +334,14 @@ export const rames = [
     nom: 'Le régional',
     detail: 'Train de voyageurs',
     vitesse: 110,
+    demarrage: 0.85,
+    freinage: 0.55,
+    cabine: { x: 25, y: 30 },
+    // Si la deuxième voiture manque, on voyage en tête.
+    fenetres: [{ voiture: 1, x: 0, y: 30 }, { voiture: 0, x: 0, y: 30 }],
     phares: { x: 32, y: 18, ecart: 9, arriere: true },
-    reculs: [0, 74],
-    modeles: () => [autorail(), autorail(true)],
+    ...composition({ unite: 'voiture', minimum: 1, defaut: 2, pas: 74 },
+      (n) => n === 1 ? [regionalSeul] : [autorail, ...suite(n - 2, voitureRegionale), regionalArriere]),
   },
   {
     id: 'fret',
@@ -320,9 +349,26 @@ export const rames = [
     nom: 'Le fret',
     detail: 'BB 27000 · Conteneurs',
     vitesse: 75,
+    demarrage: 2.4,
+    freinage: 1.45,
+    cabine: { x: 26, y: 33 },
+    fenetres: [],
     phares: { x: 37, y: 24, ecart: 10 },
-    reculs: [0, 70],
-    modeles: () => [bb27000(), porteConteneurs()],
+    ...composition({ unite: 'wagon', minimum: 0, defaut: 1, pas: 70 },
+      (n) => [bb27000, ...suite(n, porteConteneurs)]),
+  },
+  {
+    id: 'tramway' as const,
+    avertisseur: [845],
+    nom: 'Le tramway',
+    detail: 'Ligne T1 · Centre-ville',
+    vitesse: 82,
+    demarrage: 0.65,
+    freinage: 0.45,
+    cabine: { x: 23, y: 24 },
+    fenetres: [{ voiture: 1, x: 0, y: 25.5 }, { voiture: 0, x: 1, y: 25.5 }],
+    phares: { x: 33, y: 14, ecart: 9, arriere: true },
+    ...tramway(vitreJour),
   },
 ]
 export type Rame = (typeof rames)[number]

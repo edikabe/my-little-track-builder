@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 177">
+  <defs>
+    <linearGradient id="miel" x2="0" y2="1"><stop stop-color="#ffcf80"/><stop offset="1" stop-color="#cc7436"/></linearGradient>
+    <linearGradient id="jus" x2="0" y2="1"><stop stop-color="#ffdb75"/><stop offset="1" stop-color="#f58e23"/></linearGradient>
+    <g id="oreille"><circle r="18" fill="#de8640"/><circle r="11" fill="#ac582e"/></g>
+    <g id="oeil"><ellipse rx="4.7" ry="6" fill="#56362e"/><circle cx="-1.6" cy="-2" r="1.6" fill="white"/></g>
+  </defs>
+  <ellipse cx="122" cy="149" rx="105" ry="13" fill="#713925" opacity=".26"/>
+  <ellipse cx="265" cy="143" rx="44" ry="9" fill="#713925" opacity=".26"/>
+  <!-- L'ours en peluche assis contre la vitre -->
+  <ellipse cx="103" cy="110" rx="45" ry="46" fill="url(#miel)"/>
+  <ellipse cx="103" cy="117" rx="32" ry="30" fill="#fff0c8"/>
+  <g transform="rotate(-8 104 61)">
+    <use href="#oreille" x="64" y="28"/><use href="#oreille" x="144" y="28"/>
+    <rect x="51" y="15" width="106" height="80" rx="40" fill="url(#miel)"/>
+    <path d="M101 18V34M97 23h8m-8 6h8" stroke="#d18346" fill="none" stroke-width="2"/>
+    <use href="#oeil" x="81" y="52"/><use href="#oeil" x="127" y="52"/>
+    <ellipse cx="104" cy="70" rx="24" ry="16" fill="#ffe5ae"/>
+    <path d="M95 61q8-5 18 0c2 4-5 10-9 10s-11-6-9-10" fill="#65402c"/>
+    <path d="M104 70v4q-5 6-10 0m10 0q5 6 10 0" fill="none" stroke="#65402c" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M74 66h-6m72 0h-6" stroke="#f39372" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <path d="M70 87q36 12 67-2l3 11q-33 14-74 2Z" fill="#188e89"/>
+  <path d="m77 99-7 29 16 3 3-29Z" fill="#19ae9b"/>
+  <ellipse cx="59" cy="110" rx="17" ry="22" fill="#e19450" transform="rotate(24 59 110)"/>
+  <ellipse cx="61" cy="139" rx="23" ry="22" fill="url(#miel)"/><circle cx="60" cy="142" r="14" fill="#ffe2a5"/>
+  <ellipse cx="146" cy="139" rx="23" ry="22" fill="#dc813e"/>
+  <!-- Billet illustré avec tracé et souche détachable -->
+  <g transform="rotate(8 170 130)">
+    <rect x="113" y="100" width="108" height="53" rx="6" fill="#cb9265"/>
+    <rect x="113" y="97" width="108" height="53" rx="6" fill="#fff6d8"/>
+    <path d="M113 111v-8q0-6 6-6h96q6 0 6 6v8Z" fill="#e74c5e"/>
+    <path d="M193 97v53" stroke="#976c4e" stroke-dasharray="4 3" fill="none"/>
+    <path d="M132 137q24-2 23-10t26-7" fill="none" stroke="#1c9b8c" stroke-width="3" stroke-dasharray="4 2"/>
+    <circle cx="132" cy="137" r="4" fill="#203c56"/><circle cx="181" cy="120" r="4" fill="#e74c5e"/>
+    <path d="M201 118v23m5-23v23m6-23v23" stroke="#354d60" stroke-width="3"/>
+  </g>
+  <ellipse cx="125" cy="106" rx="17" ry="13" fill="url(#miel)" transform="rotate(-35 125 106)"/>
+  <!-- Petit jus d'orange -->
+  <path d="m250 68 4-27 21-7" stroke="#fffdf3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M237 71h56l-6 70q-21 7-44 0Z" fill="url(#jus)"/>
+  <path d="M236 69q29 8 58 0" stroke="#fff7de" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="265" cy="109" r="17" fill="#fff9e6"/><circle cx="265" cy="111" r="10" fill="#ef792a"/>
+  <path d="M265 101q0-10 12-7-2 9-12 7" fill="#0e956e"/>
+</svg>

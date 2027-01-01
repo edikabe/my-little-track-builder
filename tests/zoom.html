@@ -69,9 +69,81 @@
         await clic('#settings')
         const inversion = page.querySelector('#swap-mouse')
         const initiale = inversion.checked
+        const densite = page.querySelector('#density')
+        const qualite = page.querySelector('#graphics')
+        const niveauInitial = qualite.value
+        const scene = page.querySelector('#scene')
+        function details(niveau) {
+          qualite.value = niveau
+          qualite.dispatchEvent(new Event('change'))
+        }
+        const avant = densite.value
+        const echelle = page.querySelector('#decor-scale-value')
+        const moins = page.querySelector('#scale-down')
+        const plus = page.querySelector('#scale-up')
+        const lireTaille = () => parseInt(echelle.value, 10)
+        const taille = lireTaille()
+        function reglerTaille(cible) {
+          const debut = lireTaille()
+          const bouton = cible > debut ? plus : moins
+          for (let reste = Math.abs(cible - debut); reste > 0; reste -= 5) bouton.click()
+          if (echelle.value !== cible + ' %' || moins.disabled !== (cible === 40) || plus.disabled !== (cible === 120))
+            throw new Error(`Échelle ou état des boutons incorrect à ${cible} %`)
+        }
+        const cleEchelle = 'edikabe.my-little-track-builder.echelle-decor'
+        const memorisee = localStorage.getItem(cleEchelle)
+        const cleUnivers = 'edikabe.my-little-track-builder.univers'
+        const memorise = localStorage.getItem(cleUnivers)
+        const univers = [...page.querySelectorAll('input[name=univers]')]
+        if (univers.map((option) => option.value).join() !== 'village,campagne,ville,peripherie,montagne')
+          throw new Error('Choix des univers incomplet ou dans le désordre')
+        const retrouver = (nom) => univers.find((option) => option.value === nom) ?? univers[0]
+        const depart = retrouver(memorise)
+        if (!depart.checked) throw new Error('Univers initial incorrect')
+        function regler(champ, valeur) {
+          champ.value = valeur
+          champ.dispatchEvent(new Event('input'))
+        }
         try {
+          for (const [niveau, plafond] of [['eco', 1], ['equilibre', 1.5], ['eleve', 2]]) {
+            details(niveau)
+            await image()
+            if (scene.width !== Math.floor(scene.clientWidth * Math.min(devicePixelRatio, plafond)))
+              throw new Error(`Résolution incorrecte : ${niveau}`)
+            if ((localStorage.getItem('edikabe.my-little-track-builder.graphismes') ?? 'eleve') !== niveau)
+              throw new Error(`Niveau non mémorisé : ${niveau}`)
+            if (densite.value !== avant) throw new Error('Densité modifiée par les détails graphiques')
+            controler(`détails ${niveau}`, false)
+          }
+          for (const valeur of ['0', '100']) {
+            regler(densite, valeur)
+            await image()
+            if (page.querySelector('#density-value').textContent !== valeur + ' %')
+              throw new Error('Densité non mise à jour')
+            controler('densité du décor', false)
+          }
+          if (lireTaille() !== taille) throw new Error('La densité a changé l’échelle')
+          for (const valeur of [40, 95, 100, 105, 120]) {
+            reglerTaille(valeur)
+            await image()
+            if (Number(localStorage.getItem(cleEchelle) ?? '200') !== 2 * valeur)
+              throw new Error('Échelle non mémorisée')
+            if (densite.value !== '100' || !depart.checked) throw new Error('L’échelle a changé un autre réglage')
+            controler('échelle du décor', false)
+          }
+          for (const option of univers) {
+            await clic(`#universes label:has([value="${option.value}"])`)
+            if (!option.checked || retrouver(localStorage.getItem(cleUnivers)) !== option)
+              throw new Error(`Univers non sélectionné ou non mémorisé : ${option.value}`)
+            if (densite.value !== '100') throw new Error('Densité modifiée par le choix de l’univers')
+            if (lireTaille() !== 120) throw new Error('Échelle modifiée par le choix de l’univers')
+            controler(`univers ${option.value}`, false)
+          }
           await clic('#swap-mouse')
           await clic('#show-help')
+          if (echelle.getClientRects().length) throw new Error('Échelle visible dans l’aide')
+          if (densite.getClientRects().length) throw new Error('Densité visible dans l’aide')
+          if (depart.getClientRects().length) throw new Error('Univers visibles dans l’aide')
           const gauche = page.querySelector('#drag-left').textContent
           const droite = page.querySelector('#drag-right').textContent
           const [deplacer, tourner] = initiale ? [gauche, droite] : [droite, gauche]
@@ -79,6 +151,14 @@
             throw new Error('L’aide ne suit pas l’inversion des boutons')
           controler('réglages de la souris', false)
         } finally {
+          details(niveauInitial)
+          if (!depart.checked) depart.click()
+          if (memorise === null) localStorage.removeItem(cleUnivers)
+          else localStorage.setItem(cleUnivers, memorise)
+          regler(densite, avant)
+          reglerTaille(taille)
+          if (memorisee === null) localStorage.removeItem(cleEchelle)
+          else localStorage.setItem(cleEchelle, memorisee)
           if (inversion.checked !== initiale) inversion.click()
           await clic('#close')
         }

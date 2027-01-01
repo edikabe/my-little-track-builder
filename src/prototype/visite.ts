@@ -122,7 +122,7 @@ export function visiteGuidee(exercice: () => () => void) {
     const cible = etapes[index]?.cible
     if (!cible) return
     // La galerie est un dialogue natif. La fermer sans choisir permet de réessayer.
-    const action = cible === '#trains' ? '#rames button' : '.tour-target'
+    const action = cible === '#trains' ? '#rames [data-rame]' : '.tour-target'
     if (!e.composedPath().some((n) => n instanceof HTMLButtonElement && n.matches(action))) return
     index++
     montrer()

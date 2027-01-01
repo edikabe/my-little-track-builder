@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600">
+  <defs>
+    <linearGradient id="coque" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".42" stop-color="#dce7f1"/><stop offset="1" stop-color="#7794ac"/>
+    </linearGradient>
+    <linearGradient id="masque" x2="0" y2="1">
+      <stop stop-color="#668398"/><stop offset=".3" stop-color="#314b61"/><stop offset="1" stop-color="#0c2237"/>
+    </linearGradient>
+  </defs>
+  <!-- Le capot s'affine vers le point de fuite, au-delà du joint extérieur. -->
+  <path d="M52 600 Q265 501 408 472 Q500 454 592 472 Q735 501 948 600" fill="url(#coque)" stroke="#5d7183" stroke-width="3"/>
+  <path d="M110 600 Q287 517 400 486 Q325 522 232 600 M890 600 Q713 517 600 486 Q675 522 768 600" fill="#fff" opacity=".8"/>
+  <path d="M212 600 Q332 519 417 499 Q500 483 583 499 Q668 519 788 600" fill="url(#masque)"/>
+  <path d="M340 557 Q500 513 660 557 M500 493V600" stroke="#0d2438" fill="none" opacity=".6" stroke-width="2"/>
+  <path d="M0 538 Q500 588 1000 538 V600H0Z" fill="#112739" stroke="#adc0ce" stroke-width="5"/>
+  <path d="M0 558 Q500 610 1000 558 V600H0Z" fill="#405971"/>
+</svg>

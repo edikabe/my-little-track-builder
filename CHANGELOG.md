@@ -1,10 +1,35 @@
 # Historique de My Little Track Builder
 
-## Non publié
+## 0.3.0-beta.1 — Attention au train !
 
+**À essayer :** ouvrir **Le tour du lac**, toucher la chaîne bleue à côté du **+** et vérifier le tracé proposé. Après validation, comparer la place au sol et le budget dans **Commander**. La commande reste une simulation locale, sans paiement.
+
+- **Modifier** remplace une pièce sur place et signale les raccords à défaire. **Relier** peut franchir une boucle à 45° et chercher depuis l’autre extrémité.
+- Le plateau indique la largeur, la profondeur et la surface du rectangle englobant les rails. **Commander** distingue le coût du circuit complet de la sélection en crédits.
+- Le **Générateur** propose des circuits, complète les tracés ouverts et agrandit le plateau. Les aperçus ne modifient pas le circuit avant validation.
+- **Mon train** permet de composer cinq rames, dont le tramway T1. Chaque rame démarre et freine à son rythme.
+- Les familles se promènent, les habitants rejoignent leurs destinations et les animaux réagissent au passage du train. La neige couvre la végétation et les berges. Le tracé des rivières et de leurs affluents varie avec le circuit.
+
+- **Réglages → Univers** propose Village, Campagne, Ville, Périphérie et Montagne. Le choix reste indépendant du circuit et de la météo.
+- De petites haltes et un réseau de routes avec allées et passages souterrains desservent les quartiers. Voitures, cyclistes et trottinettes circulent sur la maquette.
+- Sur les quais et au bord des voies, les habitants lisent ou jouent avec un moulin à vent. Ils se tournent vers la rame dès son approche et ne saluent pas à chaque passage. Les animaux relèvent la tête et suivent la rame du regard, dans les deux sens.
+- Des pistes cyclables séparées par une bande d’herbe bordent certaines rues, notamment près des gares. Les vélos et les trottinettes les empruntent en priorité.
+- Les voitures descendent sous les rails par des rampes bordées de murets. Les véhicules ne disparaissent plus pour faire demi-tour, même sur la route du passage à niveau.
+- **Réglages → Échelle du décor** agrandit ou réduit le paysage avec **−** et **+**, de 40 à 120 % par pas de 5 points. Le nouveau 100 % par défaut correspond au 200 % du premier essai. Les préférences précédentes sont reprises au cran le plus proche, indépendamment de la densité.
+- Les vaches et leurs veaux, deux fois plus petits à réglage égal, ne sont plus en nombre fixe. Moutons, cochons et lapins les rejoignent selon l’univers, les voies posées et la densité du décor. À 0 %, les prés se vident.
+- Renard et sanglier en Campagne ou en Montagne, loup en Montagne : au plus deux rencontres par circuit à la lisière des bois, loin des habitations.
+- Des arbres, des fleurs et des maisons apparaissent autour du circuit à mesure qu’il s’étend. **Réglages → Densité du décor** ajuste leur nombre en direct, de 0 à 100 %. Le navigateur mémorise ce choix.
 - **La route du village** propose une boucle de 12 rails avec un passage à niveau. Les feux rouges, les barrières et les deux voitures réagissent au passage de la rame dans les deux sens.
+- **Orienter** (R) prévisualise les positions possibles d’un rail déjà posé sans le retirer. Les repères rouges annoncent les raccords perdus avant validation.
 - Sur une **Droite** ou une **Longue**, **Passage** installe une route si ses abords sont libres. **Ôter route** laisse le rail en place. Le décor et le finisseur tiennent compte de la place réservée.
+- **+ → Aventure** ajoute neuf familles et 45 références compatibles avec la trame d’origine. **Les trois arches** et **Le ruban rouge** permettent de choisir une voie sous un viaduc, de traverser des tunnels et de rouler sur un pont suspendu.
+- **Pont → Ajuster** propose une ouverture et des extrémités selon le circuit, réglables avant la pose. La grande arche permet un passage à 45° si le gabarit est dégagé. Les six ponts d’origine restent compatibles.
 - Le schéma de sauvegarde 2 conserve les passages. Les circuits et historiques du schéma 1 restent lisibles et sont convertis à la prochaine modification.
+- **Circuits → Mes circuits** conserve plusieurs tracés nommés dans ce navigateur, en plus de la reprise automatique. Des miniatures permettent de les reconnaître et de les rouvrir pour les modifier. Le remplacement et la suppression demandent confirmation.
+- Après **Démarrer**, monter en cabine avec **Conducteur** ou choisir une fenêtre avec **Passager** à bord du TGV M ou du régional. Revenir au **Plateau** ou appuyer sur **Échap** pour retrouver la vue précédente sans interrompre le trajet.
+- Chaque rame a sa propre cabine, avec ses instruments et un essuie-glace sous la pluie. Le regard suit plus progressivement les virages et les pentes.
+- Côté fenêtre, voyager avec l’ourson du TGV M ou le lapin photographe du régional. Les sièges et la tablette changent aussi avec la rame.
+- **Poursuite** suit la rame de l’extérieur. **Cinéma** alterne trois plans, avec une commande **Plan suivant** utilisable même en pause.
 
 ## 0.2.1 — 27 décembre 2026 — Démarrage et zoom tactile
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { connexions, exemple, options, pieces } from '../src/prototype/reseau.ts'
+import { accoles, bouts, connexions, exemple, options, pieces } from '../src/prototype/reseau.ts'
 import { obstacle } from '../src/prototype/rails.ts'
 import { chercherArrivees, relier } from '../src/prototype/relier.ts'
 
@@ -118,7 +118,9 @@ test('Relier distingue une arrivée raccordable d’une sortie sans tracé sur l
   const [depart, face, branche] = reseau.libres
   const avant = structuredClone(rails)
   const choix = new Map()
-  for await (const { cible, resultat } of chercherArrivees(rails, reseau, depart)) choix.set(cible, resultat)
+  // Sans limite de stock, un pont au-dessus du virage rend aussi la branche accessible.
+  const stock = new Map([['DRT-100', 3]])
+  for await (const { cible, resultat } of chercherArrivees(rails, reseau, depart, stock)) choix.set(cible, resultat)
   assert.equal(choix.size, 2)
   assert.deepEqual(
     choix.get(face).ajouts.map((r) => r.piece.id),
@@ -153,4 +155,55 @@ test('Relier essaie chaque arrivée du Y avec le même stock et interrompt les e
   assert.equal((await recherche.next()).done, false)
   controle.abort()
   assert.equal((await recherche.next()).done, true)
+})
+
+function prolonger(rails, port, angles) {
+  for (const angle of angles) {
+    const famille = angle === 'court' ? 'courte' : angle === 0 ? 'droite' : 'virage'
+    const cap = port.cap + (angle === 'court' ? 0 : angle)
+    const sortie = (b) => (b.cap - cap) % 360 === 0
+    const rail = options(famille, port, connexions(rails).libres).find((r) => bouts(r).some(sortie))
+    rails.push(rail)
+    port = bouts(rail).find(sortie)
+  }
+  return port
+}
+
+test('Relier conserve la grande droite enfermée dans la boucle du Y', async () => {
+  const haut = options('deux')[0]
+  const rails = [haut]
+  const [entree, dehors, boucle] = bouts(haut)
+  prolonger(rails, boucle, [-45, -45, 45, 45, 0, -45, -45, -45, -45, 45, 0, -45, -45, -45])
+  prolonger(rails, dehors, [-45, -45, 0, 45])
+  const tronc = prolonger(rails, entree, [0, 0, 45, 45, 45, -45])
+  const y = options('y', tronc).find((r) => accoles(tronc, bouts(r)[0]))
+  rails.push(y)
+  rails.push(options('longue', connexions(rails).libres[1])[0])
+  for (const i of [1, 0]) {
+    const ids = await verifier(rails, undefined, i, 1 - i)
+    assert.ok(ids.some((id) => id.startsWith('PONT-') && id.includes('-O2-')))
+  }
+})
+
+test('Depuis le pont enfermé, les deux sorties du trois-voies sont proposées sans toucher à la boucle', async () => {
+  const bifurcation = { ...options('deux')[0], cap: 0, x: 200, y: 150, miroir: true }
+  const rails = [bifurcation]
+  const [entree, voie, branche] = bouts(bifurcation)
+  const tronc = prolonger(rails, branche, [45, 'court'])
+  const trois = options('trois', tronc).find((r) => accoles(tronc, bouts(r)[0]))
+  rails.push(trois)
+  const rampe = prolonger(rails, bouts(trois)[3], [45, 45, 45])
+  rails.push(options('pont', rampe)[0])
+  prolonger(rails, voie, [-45, -45, -45, 'court', 45])
+  prolonger(rails, entree, [0, 0, 0, 45, 45, 'court', 45, -45, -45, 45, 45, 45, 45, 'court', -45, 45, 45, 'court'])
+  const reseau = connexions(rails)
+  assert.equal(reseau.libres.length, 3)
+  const choix = await Array.fromAsync(chercherArrivees(rails, reseau, reseau.libres[2]))
+  assert.equal(choix.length, 2)
+  for (const { cible, resultat } of choix) {
+    assert.ok(resultat.ajouts.length, resultat.erreur)
+    const i = reseau.libres.indexOf(cible)
+    await verifier(rails, undefined, 2, i)
+    await verifier(rails, undefined, i, 2)
+  }
 })

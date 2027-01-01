@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : cadence du décor à l’arrêt</title>
+  <p id="resultat">Vérification en cours…</p>
+  <canvas style="width: 640px; height: 480px"></canvas>
+  <script type="module">
+    import { Scene } from 'three'
+    import { connexions, exemple } from '../src/prototype/reseau.ts'
+    import { amenager } from '../src/prototype/amenagement.ts'
+    import { referenceDecor } from '../src/prototype/echelle.ts'
+    import { atelier } from '../src/prototype/vue.ts'
+
+    // Piloter les rafraîchissements sans dépendre de la vitesse du GPU ni de l’écran.
+    const resultat = document.querySelector('#resultat')
+    const natifs = { requestAnimationFrame, cancelAnimationFrame, matchMedia }
+    const reduction = new EventTarget()
+    const attente = new Map()
+    let id = 0, temps = 0, rendus = 0, plateau
+    function image(etape, delai = 1000 / 60) {
+      const rappels = [...attente.values()]
+      attente.clear()
+      temps += delai
+      rendus = 0
+      for (const rappel of rappels) rappel(temps)
+      if (rendus !== 1) throw new Error(`${etape} : ${rendus} rendu(s) au lieu d’un`)
+    }
+    function reduire(matches) {
+      reduction.matches = matches
+      reduction.dispatchEvent(new Event('change'))
+    }
+    try {
+      window.requestAnimationFrame = (rappel) => {
+        attente.set(++id, rappel)
+        return id
+      }
+      window.cancelAnimationFrame = (numero) => attente.delete(numero)
+      window.matchMedia = (requete) => requete.includes('prefers-reduced-motion')
+        ? reduction : natifs.matchMedia.call(window, requete)
+      Scene.prototype.onAfterRender = function () { plateau = this; rendus++ }
+      function salue() {
+        return plateau.getObjectsByProperty('name', 'coucou').some((bras) => Math.abs(bras.rotation.z) > 1)
+      }
+      reduire(false)
+      const canvas = document.querySelector('canvas')
+      const vue = atelier(canvas, canvas, () => {})
+      const rails = exemple('lac')
+      vue.circuit(rails, connexions(rails))
+      vue.taille()
+      image('Premier affichage')
+      const moulin = plateau.getObjectByName('ailes')
+      const depart = moulin.rotation.z
+      image('Décor seul', 300)
+      if (moulin.rotation.z === depart) throw new Error('Le moulin reste figé en attendant la rame')
+      vue.reglerVitesse(1.5)
+      vue.jouer(true)
+      image('Démarrage')
+      image('En marche')
+      // Les familles peuvent être loin des voies. Laisser le temps d’un
+      // aller-retour : le lecteur du quai voit la rame arriver au retour.
+      for (let i = 0; i < 180 && !salue(); i++) image('Approche du convoi', 60)
+      if (!salue()) throw new Error('Personne ne salue la rame en marche')
+      vue.jouer(false)
+      image('Pause')
+      image('Décor après la pause', 600)
+      if (salue()) throw new Error('Un bras reste levé après la pause')
+      vue.jouer(true)
+      image('Reprise')
+      image('Rame en mouvement', 60)
+      if (salue()) throw new Error('Un nouveau salut immédiat pour le même passage')
+      reduire(true)
+      image('Réduction des animations en marche')
+      if (salue()) throw new Error('Un salut est resté figé')
+      vue.jouer(false)
+      image('Arrêt avec réduction des animations')
+      if (attente.size) throw new Error('Le plateau immobile continue de se rafraîchir')
+      reduire(false)
+      image('Réactivation')
+      image('Décor réanimé')
+      reduire(true)
+      vue.jouer(true)
+      image('Démarrage avec animations réduites')
+      const immobile = moulin.rotation.z
+      image('Train seul', 600)
+      if (moulin.rotation.z !== immobile) throw new Error('Le moulin tourne malgré la réduction')
+      if (salue()) throw new Error('Un salut malgré la réduction des animations')
+      vue.jouer(false)
+      image('Retour à l’arrêt')
+      if (attente.size) throw new Error('La pause laisse une animation active malgré la réduction')
+      reduire(false)
+      for (const densite of [0, 15, 25, 50, 100, 0]) {
+        const { pres } = amenager(rails, [], densite, 'village', referenceDecor)
+        vue.reglerDensite(densite)
+        image(`Densité ${densite} %`)
+        const noms = []
+        plateau.traverseVisible(o => noms.push(o.name))
+        if (noms.includes('étang') !== (densite >= 15) || pres.some(p => noms.filter(n => n === p.espece).length !== pres.filter(q => q.espece === p.espece).length) ||
+            noms.filter(n => ['vache', 'veau', 'lapin', 'mouton', 'cochon'].includes(n)).length !== pres.length)
+          throw new Error(`Étang ou troupeau incorrect à ${densite} %`)
+        if (!densite && (plateau.getObjectByName('étang').parent.visible || attente.size))
+          throw new Error('Décor visible ou actif à 0 %')
+      }
+      resultat.textContent = 'OK : un rendu par image, y compris à l’arrêt, et veille sans animation.'
+    } catch (e) {
+      resultat.textContent = `Échec : ${e.message}`
+      throw e
+    } finally {
+      Object.assign(window, natifs)
+      delete Scene.prototype.onAfterRender
+    }
+  </script>
+</html>

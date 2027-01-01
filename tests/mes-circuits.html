@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <title>Régression : Mes circuits</title>
+  <p id="resultat">Vérification en cours…</p>
+  <iframe title="Plateau de test" width="390" height="740"></iframe>
+  <script type="module">
+    const cadre = document.querySelector('iframe')
+    const resultat = document.querySelector('#resultat')
+    const essai = `circuits-${Date.now()}`
+    const cle = `edikabe.my-little-track-builder.circuit.test.${essai}`
+    const prefixe = `edikabe.my-little-track-builder.circuits.test.${essai}:`
+    const el = (s) => cadre.contentDocument.querySelector(s)
+    const clic = (s) => el(s).click()
+    const nombre = () => el('#saved-circuits').childElementCount
+    const reprise = () => JSON.parse(localStorage.getItem(cle))
+    function exiger(condition, message) {
+      if (!condition) throw new Error(message)
+    }
+    function charger() {
+      return new Promise((resolve) => {
+        cadre.onload = resolve
+        cadre.src = `../?essai=${essai}`
+      })
+    }
+    function enregistrer(nom) {
+      el('#circuit-name').value = nom
+      clic('#save-circuit button')
+    }
+    try {
+      await charger()
+      clic('.plus')
+      clic('[data-famille=droite]')
+      clic('#presets')
+      exiger(!nombre() && !el('#circuits-empty').hidden, 'Liste initiale non vide')
+      enregistrer('  Mon   lac  ')
+      exiger(!localStorage.getItem(cle), 'Une copie a modifié la reprise automatique')
+      exiger(el('.open-circuit small').textContent.startsWith('10 pièces'), 'Aperçu enregistré')
+      exiger(el('.open-circuit svg path'), 'Miniature absente')
+      clic('[data-example=village]')
+      clic('#presets')
+      exiger(!el('#circuit-name').value, 'Nom hérité par un exemple')
+      enregistrer('<b>Village</b>')
+      exiger(nombre() === 2 && !el('.open-circuit b'), 'Nom interprété comme du HTML')
+      await charger()
+      clic('#presets')
+      exiger(nombre() === 2 && el('.open-circuit').textContent.startsWith('<b>Village</b>'), 'Ordre ou reprise')
+      exiger(el('#circuits').scrollWidth <= el('#circuits').clientWidth, 'Dialogue trop large sur téléphone')
+      clic('#saved-circuits li:last-child .open-circuit')
+      exiger(el('#count').textContent === '10 pièces' && !el('#circuits').open, 'Ouverture du lac')
+      clic('#undo')
+      exiger(reprise().rails.some((r) => r.passage), 'Ancien tracé ou passage perdu')
+      clic('#redo')
+      clic('.plus')
+      clic('[data-famille=droite]')
+      clic('#bar .accept')
+      clic('#presets')
+      exiger(el('#circuit-name').value === 'Mon lac', 'Nom absent après édition')
+      const avant = localStorage.getItem(prefixe + 'mon lac')
+      enregistrer('MON LAC')
+      exiger(el('#circuit-confirm').open, 'Remplacement sans confirmation')
+      clic('#confirm-cancel')
+      exiger(localStorage.getItem(prefixe + 'mon lac') === avant, 'Remplacement malgré Annuler')
+      enregistrer('Mon lac')
+      clic('#confirm-action')
+      exiger(nombre() === 2 && el('.open-circuit small').textContent.startsWith('11 pièces'), 'Mise à jour')
+      clic('[data-example=vide]')
+      await charger()
+      clic('#presets')
+      clic('.open-circuit')
+      exiger(reprise().rails.length === 11 && !el('#play').disabled, 'Impossible de reprendre le tracé modifié')
+      const plateau = localStorage.getItem(cle)
+      clic('#presets')
+      clic('#saved-circuits .remove')
+      clic('#confirm-cancel')
+      exiger(nombre() === 2, 'Suppression malgré Annuler')
+      clic('#saved-circuits .remove')
+      clic('#confirm-action')
+      exiger(nombre() === 1 && localStorage.getItem(cle) === plateau, 'Suppression du plateau ou du mauvais circuit')
+      clic('#circuits-close')
+      clic('#presets')
+      exiger(!el('#circuit-name').value, 'Nom supprimé reproposé')
+      clic('#saved-circuits .remove')
+      const village = prefixe + '<b>village</b>'
+      localStorage.setItem(village, 'incompatible')
+      clic('#confirm-action')
+      exiger(!el('#circuit-warning').hidden && localStorage.getItem(village) === 'incompatible', 'Conflit ignoré')
+      enregistrer('Autre')
+      exiger(nombre() === 1 && !el('#circuit-warning').hidden, 'Une copie illisible a bloqué les autres')
+      clic('#saved-circuits .remove')
+      clic('#confirm-action')
+      localStorage.removeItem(village)
+      await charger()
+      clic('#presets')
+      exiger(!nombre() && !el('#circuits-empty').hidden && reprise().rails.length === 11, 'Suppression non persistée')
+      resultat.textContent = 'OK : copies, reprise, modification, historique, confirmations et conflits.'
+    } catch (e) {
+      resultat.textContent = `Échec : ${e.message}`
+      throw e
+    } finally {
+      localStorage.removeItem(cle)
+      for (const id of Object.keys(localStorage)) if (id.startsWith(prefixe)) localStorage.removeItem(id)
+    }
+  </script>
+</html>

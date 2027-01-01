@@ -62,7 +62,7 @@ export function phares(scene: THREE.Scene) {
   const arriere = new THREE.Group().add(rouge, rouge.clone())
   groupe.visible = arriere.visible = false
   scene.add(groupe, arriere)
-  return (nuit: boolean, rame: Rame, voitures: THREE.Group[]) => {
+  return (nuit: boolean, rame: Rame, voitures: THREE.Group[], enCabine = false) => {
     const tete = voitures[0],
       queue = voitures[voitures.length - 1]
     groupe.visible = nuit && tete.visible
@@ -73,8 +73,10 @@ export function phares(scene: THREE.Scene) {
     const { x, y, ecart } = rame.phares
     faisceau.position.set(x, y, 0)
     faisceau.target.position.set(x + 75, 0, 0)
+    // Le conducteur voit le faisceau sur les rails, pas l'éclat des ampoules.
     gauche.position.set(x, y, ecart)
-    droite.visible = ecart !== 0
+    gauche.visible = !enCabine
+    droite.visible = !enCabine && ecart !== 0
     droite.position.set(x, y, -ecart)
     if (arriere.visible) {
       arriere.position.copy(queue.position)

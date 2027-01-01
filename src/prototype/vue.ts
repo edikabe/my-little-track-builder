@@ -1,4 +1,6 @@
+import { bulleHabitants, bullesActives } from './bulle-habitants'
 import * as THREE from 'three'
+import { ajusterProfondeur, cameraPlateau, inclinaisonMax } from './camera-plateau'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
@@ -6,9 +8,17 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { modele, sommets, traitsDeJonction } from './rails'
 import { connexions, profil, rad, type Piece, type Point, type Pose, type Rail, type Reseau } from './reseau'
 import { installerPassage } from './passage-3d'
+import { graphismes, type Niveau } from './graphismes'
+import type { Espece, Pre } from './pres'
 import { paysage } from './paysage'
+import { referenceDecor } from './echelle'
+import type { Univers } from './univers'
 import { eclairerVoiture, rames, type Rame } from './rames'
+import { approche } from './rencontres'
+import { moteur } from './inertie'
 import { parcours } from './train'
+import { calqueVoiture, cameraTrain, fenetreDisponible, type Place } from './camera-train'
+import { horizon } from './horizon'
 import { lumiere, phares, type Meteo } from './eclairage'
 
 // Une seule série de traits par réseau, indépendante des rails sélectionnables.
@@ -45,10 +55,15 @@ function tracerJoints(scene: THREE.Scene, couleur: number, hauteur: number) {
 export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerSens: (recule: boolean) => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new THREE.Scene()
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000)
+  const camera = cameraPlateau()
   camera.position.set(408, 1250, 960)
+  camera.layers.enableAll()
+  const embarquee = cameraTrain()
+  let place: Place | undefined
+  let ciel: ReturnType<typeof horizon> | undefined
+  let meteoActive: Meteo = 'clair'
   const controls = new OrbitControls(camera, canvas)
-  controls.maxPolarAngle = Math.PI * 0.39
+  controls.maxPolarAngle = inclinaisonMax
   controls.minPolarAngle = 0.0001
   controls.screenSpacePanning = false
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
@@ -58,35 +73,52 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   let nuit = false
   let pharesManuels: boolean | undefined
   let enRecul = false
-  soleil.castShadow = true
-  Object.assign(soleil.shadow.camera, { left: -540, right: 540, bottom: -540, top: 540, near: 1, far: 2000 })
+  let details = graphismes.eleve
+  soleil.castShadow = details.ombres
+  // Garder les ombres jusque dans les nouveaux quartiers, loin du village initial.
+  const versSoleil = soleil.position.clone().normalize()
+  scene.add(soleil.target)
+  function cadrerOmbres() {
+    const hauteurAuSol = height / Math.cos(controls.getPolarAngle())
+    const rayon = Math.max(540, Math.hypot(width, hauteurAuSol) / (2 * camera.zoom) + 60)
+    soleil.target.position.copy(controls.target)
+    soleil.position.copy(controls.target).addScaledVector(versSoleil, rayon + 200)
+    const ombres = soleil.shadow.camera
+    if (ombres.right === rayon) return
+    Object.assign(ombres, { left: -rayon, right: rayon, bottom: -rayon, top: rayon, far: 2 * rayon + 400 })
+    ombres.updateProjectionMatrix()
+  }
   soleil.shadow.mapSize.set(2048, 2048)
   soleil.shadow.bias = -0.00025
   soleil.shadow.normalBias = 0.65
   soleil.shadow.radius = 3
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = details.ombres
   renderer.shadowMap.type = THREE.PCFShadowMap
   const decor = paysage(scene)
+  const afficherHabitant = bullesActives ? bulleHabitants(canvas, camera, decor, () => !!place) : undefined
+  const barrieres = new Map<Rail, () => boolean>()
   const passages: ReturnType<typeof installerPassage>[] = []
   let railsEnApercu: Rail[] = []
+  let pres: Pre[] = []
+  let signalerFaune: ((especes: Espece[]) => void) | undefined
   let replacerDecor = true
+  let densite = 50
+  let echelle = referenceDecor
+  let univers: Univers = 'village'
   const posees = new THREE.Group(),
     preview = new THREE.Group()
   scene.add(posees, preview)
   const hauteurApercu = 3
   const joints = tracerJoints(scene, 0x703510, 0)
   const jointsApercu = tracerJoints(scene, 0x06483e, hauteurApercu)
-  const depot = new Map<Rame, THREE.Group[]>()
   function modeles(rame: Rame) {
-    if (!depot.has(rame)) {
-      const liste = rame.modeles()
-      for (const groupe of liste)
-        groupe.traverse((o) => {
-          o.castShadow = o.receiveShadow = true
-        })
-      depot.set(rame, liste)
-    }
-    return depot.get(rame)!
+    const liste = rame.modeles()
+    for (const [i, groupe] of liste.entries())
+      groupe.traverse((o) => {
+        o.layers.set(calqueVoiture(i))
+        o.castShadow = o.receiveShadow = true
+      })
+    return liste
   }
   // Les points d'attelage sont solidaires de chaque châssis. Relier les deux
   // points en 3D, y compris si un véhicule est déjà en pente et l'autre à plat.
@@ -94,17 +126,17 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshLambertMaterial({ color: 0x252a38 }),
   )
-  const attelages = Array.from({ length: Math.max(...rames.map((r) => r.reculs.length)) - 1 }, () =>
-    timon.clone(),
-  )
+  const longueurMax = Math.max(...rames.map((r) => r.former(r.maximum).reculs.length))
+  const attelages = Array.from({ length: longueurMax - 1 }, () => timon.clone())
   scene.add(...attelages)
   const avant = new THREE.Vector3(),
     arriere = new THREE.Vector3()
   function atteler() {
+    rame.articuler?.(vehicules)
     attelages.forEach((lien, i) => {
       const a = vehicules[i],
         b = vehicules[i + 1]
-      lien.visible = !!(a?.visible && b?.visible)
+      lien.visible = !rame.articuler && !!(a?.visible && b?.visible)
       if (!lien.visible) return
       avant.set(-19, 11, 0).applyQuaternion(a.quaternion).add(a.position)
       arriere.set(19, 11, 0).applyQuaternion(b.quaternion).add(b.position)
@@ -113,6 +145,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       lien.lookAt(arriere)
     })
   }
+  let traction = moteur()
   let facteurVitesse = 1
   let rame = rames[0],
     vehicules = modeles(rame)
@@ -121,6 +154,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     scene.remove(...vehicules)
     rame = choix
     vehicules = modeles(rame)
+    if (place) embarquer(place)
     for (const v of vehicules) eclairerVoiture(v, nuit)
     scene.add(...vehicules)
     dessiner()
@@ -131,7 +165,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     creux.color.multiplyScalar(0.52)
     return { dessus: [dessus, creux], base: [creux, creux] }
   })
-  function teinter(g: THREE.Group, indice: number) {
+  function teinter(g: THREE.Object3D, indice: number) {
     const couleur = couleurs[indice]
     for (const m of g.children)
       if (m instanceof THREE.Mesh && !(m.material instanceof THREE.MeshBasicMaterial)) {
@@ -163,21 +197,25 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     g.rotation.set(0, Math.PI / 2 - pose.cap * rad, pose.pente ?? 0, 'YXZ')
   }
   const reduireMouvements = matchMedia('(prefers-reduced-motion: reduce)')
-  reduireMouvements.addEventListener('change', dessiner)
-  let reveil = 0,
-    imagePrairie = 0
+  reduireMouvements.addEventListener('change', () => {
+    if (reduireMouvements.matches) decor.reposer()
+    dessiner()
+  })
+  let imageDecor: number | undefined
   let renduMiniature = false
 
-  // À l’arrêt, ne rafraîchir que la scène, sans recalculer la rame, les boutons ou le menu.
+  // À l’arrêt, garder la cadence de l’écran pour le décor visible, sans recalculer la rame ni les commandes.
   function rendre(temps: number) {
-    const prairieAnimee = !reduireMouvements.matches && decor.animer(temps / 1000, camera)
-    renderer.render(scene, camera)
-    if (marche) dessiner()
-    else if (prairieAnimee) {
-      reveil = window.setTimeout(() => {
-        imagePrairie = requestAnimationFrame(rendre)
-      }, 60)
-    }
+    imageDecor = undefined
+    const pointDeVue = place ? embarquee.camera : camera
+    const convoi = traction.vitesse && trainVisible ? vehicules : undefined
+    const decorAnime = details.animations && !reduireMouvements.matches && decor.animer(
+      temps / 1000, pointDeVue, convoi, convoi && trajet ? approche(trajet, traction.vitesse) : undefined,
+    )
+    renderer.render(scene, pointDeVue)
+    afficherHabitant?.()
+    if (marche || traction.vitesse) dessiner()
+    else if (decorAnime) imageDecor = requestAnimationFrame(rendre)
   }
   // Les miniatures utilisent le même renderer : seule la scène complète compte.
   let signalerAffichage: (() => void) | undefined
@@ -190,32 +228,59 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     frame = 0
     // Une seule implantation par image, même si le réseau et l’aperçu changent ensemble.
     if (replacerDecor) {
-      decor.placer(rails.concat(railsEnApercu))
+      pres = decor.placer(rails, railsEnApercu, densite, univers, echelle, barrieres)
+      signalerFaune?.([...new Set(pres.map((p) => p.espece))])
       replacerDecor = false
     }
-    const dt = marche && precedent ? Math.min(60, temps - precedent) : 0
-    precedent = marche ? temps : 0
-    const poses = trainVisible ? trajet?.((dt * rame.vitesse * facteurVitesse) / 1000, rame.reculs) : undefined
+    const anime = marche || traction.vitesse > 0
+    const dt = anime && precedent ? Math.min(60, temps - precedent) : 0
+    precedent = anime ? temps : 0
+    const poses = trainVisible && trajet
+      ? traction.avancer(trajet, rame, marche ? facteurVitesse : 0, dt / 1000)
+      : undefined
+    if (!marche && !traction.vitesse) precedent = 0
     vehicules.forEach((v, i) => placer(v, poses?.[i]))
     atteler()
     for (const passage of passages) passage(dt / 1000, trainVisible ? trajet : undefined, reduireMouvements.matches)
-    const recule = trajet?.recule() ?? false
+    const recule = trajet ? traction.sens(trajet) : false
     if (recule !== enRecul) {
       enRecul = recule
       indiquerSens(recule)
     }
-    eclairerTrain(pharesManuels ?? nuit, rame, vehicules)
+    eclairerTrain(pharesManuels ?? nuit, rame, vehicules, place === 'conducteur')
+    if (place && trajet) embarquee.suivre(place, rame, vehicules, trajet, dt / 1000, reduireMouvements.matches)
+    ciel?.montrer(place ? embarquee.camera.position : undefined)
+    if (!place) ajusterProfondeur(camera, controls.target)
+    if (details.ombres) cadrerOmbres()
     rendre(temps)
     // À faible zoom, une courte de 50 mm peut être plus petite qu'un bouton.
     // Écarter les + en pixels, sans déplacer leurs raccords sur la grille.
     const boutons = Array.from(marqueurs, ([el, p]) => ({ el, ...projeter(p) }))
     const espace = boutons.length > 1 ? boutons[0].el.offsetWidth + 4 : 0
+    const duo = boutons[0]?.el.classList.contains('actions-bout')
+    const hauteur = duo ? boutons[0].el.offsetHeight + 4 : espace
     for (let i = 0; i < boutons.length; i++) {
       const a = boutons[i]
       for (let j = 0; j < i; j++) {
         const b = boutons[j]
         const dx = a.x - b.x,
           dy = a.y - b.y
+        // Pour les paires, séparer les rectangles sur l’axe le moins coûteux.
+        if (duo) {
+          const horizontal = espace - Math.abs(dx)
+          const vertical = hauteur - Math.abs(dy)
+          if (horizontal <= 0 || vertical <= 0) continue
+          if (horizontal <= vertical) {
+            const ecart = Math.sign(dx) * horizontal / 2
+            a.x += ecart
+            b.x -= ecart
+          } else {
+            const ecart = (dy < 0 ? -1 : 1) * vertical / 2
+            a.y += ecart
+            b.y -= ecart
+          }
+          continue
+        }
         const distance = Math.hypot(dx, dy)
         if (distance >= espace) continue
         const decalage = (espace - distance) / 2
@@ -239,14 +304,16 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   }
   function dessiner() {
     if (frame) return
-    clearTimeout(reveil)
-    cancelAnimationFrame(imagePrairie)
+    if (imageDecor !== undefined) cancelAnimationFrame(imageDecor)
     frame = requestAnimationFrame(afficher)
   }
   controls.addEventListener('change', dessiner)
 
   // Seul un cadrage explicite inclut éventuellement la pièce en aperçu.
   function cadrer(ajouts: Rail[] = []) {
+    // Le générateur peut changer la place disponible (miniatures, actions)
+    // sans redimensionner le canevas. Aligner aussi le centre de la caméra.
+    ajusterCadre()
     const w = cadre.clientWidth,
       h = cadre.clientHeight
     const points = rails.concat(ajouts).flatMap(sommets)
@@ -294,14 +361,22 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   function taille() {
     width = canvas.clientWidth
     height = canvas.clientHeight
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, details.ratioMax))
     renderer.setSize(width, height, false)
+    if (!width || !height) return
+    embarquee.dimensionner(width, height)
+    if (place) return dessiner()
+    // Le pare-brise n'a pas la hauteur du plateau. En descendant du train,
+    // retrouver le cadrage de l'éditeur plutôt que recentrer au ResizeObserver.
+    const memeFormat = camera.right === width / 2 && camera.top === height / 2
     camera.left = -width / 2
     camera.right = width / 2
     camera.top = height / 2
     camera.bottom = -height / 2
-    ajusterCadre()
-    cadrer()
+    if (memeFormat) {
+      ajusterCadre()
+      dessiner()
+    } else cadrer()
   }
   // Un changement de cadre sans redimensionnement (visite) est géré explicitement :
   // un second recadrage asynchrone écraserait le point de vue retrouvé à la sortie.
@@ -312,29 +387,29 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   const projTaille = new THREE.Vector2()
   const studio = new THREE.Scene(),
     portrait = new THREE.OrthographicCamera(-90, 90, 60, -60, 1, 1500)
+  portrait.layers.enableAll()
   lumiere(studio)
   function miniature(piece: Piece) {
     const objet = modele({ piece, x: 0, y: 0, cap: 0, miroir: false })
-    const angle = piece.famille === 'pont' ? 78 : piece.ports.length === 2 ? 52 : 20
+    const pont = piece.trajets[0].pont
+    const tunnel = piece.famille === 'tunnel'
+    const angle = pont ? 78 : tunnel ? 36 : piece.ports.length === 2 ? 52 : 20
     return photographier(
       objet,
-      new THREE.Vector3(300 * Math.sin(angle * rad), 430, 300 * Math.cos(angle * rad)),
+      new THREE.Vector3(300 * Math.sin(angle * rad), pont ? 145 : tunnel ? 190 : 430, 300 * Math.cos(angle * rad)),
       256,
       160,
     )
   }
   function imageTrain(choix: Rame, solo = false) {
     const ramePhoto = new THREE.Group()
-    modeles(choix).forEach((v, i) => {
+    // Des exemplaires de jour indépendants du plateau, y compris sur une voie courte.
+    choix.modeles().forEach((voiture, i) => {
       if (solo && i > 0) return
-      // Ne pas reprendre la pose du véhicule sur le plateau ni masquer la queue sur une voie courte.
-      const copie = v.clone()
-      eclairerVoiture(copie, false)
-      copie.position.set(-choix.reculs[i], 0, 0)
-      copie.rotation.set(0, 0, 0)
-      copie.visible = true
-      ramePhoto.add(copie)
+      voiture.position.set(-choix.reculs[i], 0, 0)
+      ramePhoto.add(voiture)
     })
+    choix.articuler?.(ramePhoto.children)
     return solo
       ? photographier(ramePhoto, new THREE.Vector3(260, 145, 385), 192, 120)
       : photographier(ramePhoto, new THREE.Vector3(250, 148, 410), 528, 220)
@@ -375,6 +450,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
   const souris = new THREE.Vector2(),
     rayon = new THREE.Raycaster()
   function pointer(e: PointerEvent | MouseEvent) {
+    if (place) return
     const rect = canvas.getBoundingClientRect()
     souris.set(((e.clientX - rect.left) * 2) / width - 1, 1 - ((e.clientY - rect.top) * 2) / height)
     rayon.setFromCamera(souris, camera)
@@ -384,29 +460,66 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     const rail = objet?.userData.rail as Rail | undefined
     if (rail) return { rail, point: { x: hit.point.x, y: -hit.point.z } }
   }
+  function embarquer(choix?: Place) {
+    place = choix && trajet && trainVisible ? choix : undefined
+    if ((place === 'gauche' || place === 'droite') && !fenetreDisponible(rame, trajet)) place = 'conducteur'
+    if (!place) embarquee.quitter()
+    controls.enabled = !place
+    if (place && !ciel) {
+      ciel = horizon(scene)
+      ciel.peindre(meteoActive, nuit)
+    }
+    dessiner()
+  }
   function circuit(liste: Rail[], reseau: Reseau, selection?: Rail, depart?: Rail) {
+    if (place) embarquer()
     rails = liste
     posees.clear()
     passages.length = 0
+    barrieres.clear()
     joints(reseau)
     trainVisible = !selection && rails.length >= 3
     for (const rail of rails) {
       const modeleRail = modele(rail)
       modeleRail.userData.rail = rail
       if (rail === selection) teinter(modeleRail, 2)
-      if (rail.passage) passages.push(installerPassage(rail, modeleRail))
+      if (rail.passage) {
+        const passage = installerPassage(rail, modeleRail)
+        passages.push(passage)
+        barrieres.set(rail, passage.libre)
+      }
       posees.add(modeleRail)
     }
+    traction = moteur()
+    precedent = 0
     trajet = rails.length ? parcours(depart ?? rails[0], reseau, !!depart) : undefined
     replacerDecor = true
     dessiner()
   }
   return {
     premierAffichage,
+    suivreFaune(rappel: (especes: Espece[]) => void) {
+      signalerFaune = rappel
+    },
+    observerAnimal(espece: Espece) {
+      const pre = pres.find((p) => p.espece === espece)
+      if (!pre || place || replacerDecor) return false
+      // Cadrer la promenade entière, sans suivre chaque pas ni déplacer le plateau ensuite.
+      const direction = camera.position.clone().sub(controls.target)
+      if (!plan) direction.y = Math.hypot(direction.x, direction.z) * 1.65
+      controls.target.set(pre.x * echelle, 9 * pre.taille * echelle, pre.z * echelle)
+      camera.position.copy(controls.target).add(direction)
+      const cote = Math.min(cadre.clientWidth, cadre.clientHeight)
+      camera.zoom = THREE.MathUtils.clamp(cote / (3 * pre.rayon * echelle), controls.minZoom, controls.maxZoom)
+      camera.updateProjectionMatrix()
+      controls.update()
+      dessiner()
+      return true
+    },
     // Garder aussi la fonction de parcours : elle contient le sens et la position exacte du train.
     suspendre() {
       const avant = {
-        plan, trajet, marche, trainVisible, pharesManuels, facteurVitesse,
+        plan, trajet, traction, marche, trainVisible, pharesManuels, facteurVitesse,
         min: controls.minZoom, max: controls.maxZoom,
       }
       pharesManuels = undefined
@@ -414,7 +527,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       controls.saveState()
       ajusterCadre()
       return () => {
-        ;({ plan, trajet, marche, trainVisible, pharesManuels, facteurVitesse } = avant)
+        ;({ plan, trajet, traction, marche, trainVisible, pharesManuels, facteurVitesse } = avant)
         precedent = 0
         controls.enableRotate = !plan
         controls.minZoom = avant.min
@@ -430,18 +543,63 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       controls.mouseButtons.LEFT = inverser ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
       controls.mouseButtons.RIGHT = inverser ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
     },
+    reglerUnivers(choix: Univers) {
+      univers = choix
+      replacerDecor = true
+      dessiner()
+    },
+    reglerGraphismes(niveau: Niveau) {
+      details = graphismes[niveau]
+      if (!details.animations) decor.reposer()
+      soleil.castShadow = renderer.shadowMap.enabled = details.ombres
+      // Ne pas appeler taille() : le changement de résolution doit conserver le cadrage.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, details.ratioMax))
+      dessiner()
+    },
+    reglerDensite(pourcentage: number) {
+      densite = pourcentage
+      replacerDecor = true
+      dessiner()
+    },
+    reglerEchelle(pourcentage: number) {
+      echelle = referenceDecor * pourcentage / 100
+      replacerDecor = true
+      dessiner()
+    },
     ambiance(meteo: Meteo, nocturne: boolean) {
       nuit = nocturne
+      meteoActive = meteo
+      ciel?.peindre(meteo, nuit)
       regler(meteo, nuit)
       for (const v of vehicules) eclairerVoiture(v, nuit)
       decor.ambiance(meteo, nuit)
       dessiner()
+    },
+    embarquer,
+    planSuivant() {
+      if (place !== 'cinema') return
+      embarquee.planSuivant()
+      dessiner()
+    },
+    get place() { return place },
+    get passagerPossible() { return trainVisible && !!fenetreDisponible(rame, trajet) },
+    rameTropLongue(choix: Rame) {
+      return !!trajet && !trajet.tient(choix.reculs[choix.reculs.length - 1])
     },
     choisirTrain,
     imageTrain,
     miniature,
     taille,
     circuit,
+    // Aperçu du réseau entier : pas de rail fantôme superposé aux remplacements.
+    proposition(liste: Rail[], teintes: ReadonlyMap<Rail, 0 | 2>) {
+      circuit(liste, connexions(liste))
+      for (const modele of posees.children) {
+        const indice = teintes.get(modele.userData.rail)
+        if (indice !== undefined) teinter(modele, indice)
+      }
+      cadrer()
+    },
     cadrer,
     pointer,
     boutons(liste: Map<HTMLElement, Point>, suivi?: typeof suivreMenu) {
@@ -463,7 +621,7 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
       dessiner()
     },
     inverserMarche() {
-      trajet?.inverser()
+      traction.inverser()
       dessiner()
     },
     reglerPhares(actif: boolean | undefined) {
@@ -473,7 +631,13 @@ export function atelier(canvas: HTMLCanvasElement, cadre: HTMLElement, indiquerS
     reglerVitesse(facteur: number) {
       facteurVitesse = facteur
     },
+    freiner() {
+      marche = false
+      dessiner()
+    },
     jouer(actif: boolean) {
+      // Les dialogues et l’édition doivent immobiliser immédiatement la scène.
+      if (!actif) traction = moteur()
       marche = actif
       if (actif) trainVisible = true
       dessiner()
